@@ -129,8 +129,8 @@ export const AdminVerificationPage: React.FC = () => {
             onClick={() => setTab(item.key as typeof tab)}
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
               tab === item.key
-                ? 'bg-forest-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'bg-[#126B43] text-white'
+                : 'border border-[#E5E9E6] bg-white text-[#46524E] hover:bg-[#F7F8F6]'
             }`}
           >
             {item.label}
@@ -160,7 +160,7 @@ export const AdminVerificationPage: React.FC = () => {
             return (
               <div
                 key={org.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
               >
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                   <div className="space-y-1.5">
@@ -168,15 +168,15 @@ export const AdminVerificationPage: React.FC = () => {
                       <h3 className="text-base font-bold text-navy-900">{org.name}</h3>
                       <StatusBadge status={org.verificationStatus} />
                       <StatusBadge status={org.organisationStatus} />
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#46524E]">
                         {org.organisationType}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-[#64716D]">
                       Reg: {org.registrationNumber} • Contact: {org.contactPerson} ({org.contactEmail}
                       ) • {org.city}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[#64716D]">
                       Submitted for Review:{' '}
                       <strong>{formatDateTime(org.submittedForReviewAt)}</strong> • Documents:{' '}
                       <strong>{activeDocs.length} active</strong> ({docs.length} total incl. history)
@@ -200,7 +200,7 @@ export const AdminVerificationPage: React.FC = () => {
                             key={d.id}
                             type="button"
                             onClick={() => setPreviewDoc({ doc: d, orgName: org.name })}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-slate-100"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-[#F1F5F3]"
                           >
                             <Eye className="h-3.5 w-3.5 text-forest-800" />
                             {DOCUMENT_TYPE_LABELS[d.documentType]}
@@ -215,7 +215,7 @@ export const AdminVerificationPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setInspectOrg(org)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-navy-900 hover:bg-slate-50"
+                      className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                     >
                       Full Details
                     </button>
@@ -225,7 +225,7 @@ export const AdminVerificationPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setApproveTarget(org)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-forest-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Approve
@@ -324,13 +324,13 @@ export const AdminVerificationPage: React.FC = () => {
       >
         <form onSubmit={handleRejectSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Rejection Reason *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Rejection Reason *</label>
             <textarea
               rows={3}
               required
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               placeholder="Explain missing or invalid verification details..."
             />
           </div>
@@ -338,7 +338,7 @@ export const AdminVerificationPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setRejectTarget(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
               Cancel
             </button>
@@ -360,19 +360,19 @@ export const AdminVerificationPage: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleStatusSubmit} className="space-y-4">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-[#64716D]">
             {statusTarget?.nextStatus === 'SUSPENDED'
               ? 'Suspending invalidates active sessions immediately while keeping prior verification approval intact.'
               : 'Reactivating restores operational access if verification is APPROVED.'}
           </p>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Reason / Status Note *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Reason / Status Note *</label>
             <textarea
               rows={3}
               required
               value={statusNote}
               onChange={(e) => setStatusNote(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               placeholder="Record administrative reason..."
             />
           </div>
@@ -380,7 +380,7 @@ export const AdminVerificationPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setStatusTarget(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
               Cancel
             </button>

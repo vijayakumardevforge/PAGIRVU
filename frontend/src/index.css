@@ -3,14 +3,71 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --pg-sidebar-bg: #073b35;
+    --pg-sidebar-hover: #174e43;
+    --pg-sidebar-active-bg: #ddf3d7;
+    --pg-sidebar-active-text: #174b38;
+    --pg-sidebar-text: #f1f5f3;
+
+    --pg-page-bg: #f7f8f6;
+    --pg-card-bg: #ffffff;
+    --pg-text-main: #182329;
+    --pg-text-secondary: #64716d;
+    --pg-border: #e5e9e6;
+    --pg-primary: #126b43;
+    --pg-primary-hover: #0e5837;
+
+    --pg-status-success-bg: #dff2e3;
+    --pg-status-success-text: #176b3c;
+    --pg-status-pending-bg: #fff0d2;
+    --pg-status-pending-text: #94600a;
+    --pg-status-error-bg: #fce5e3;
+    --pg-status-error-text: #b83d35;
+    --pg-status-info-bg: #e3effb;
+    --pg-status-info-text: #285d99;
+  }
+
   body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--pg-page-bg);
+    color: var(--pg-text-main);
+    font-size: 14px;
+    line-height: 1.5;
   }
 }
 
-/* Custom subtle scrollbar */
+@layer components {
+  .pg-card {
+    @apply rounded-xl border border-line bg-white shadow-card;
+  }
+
+  .pg-input {
+    @apply h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15;
+  }
+
+  .pg-textarea {
+    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15;
+  }
+
+  .pg-select {
+    @apply h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15;
+  }
+
+  .pg-btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .pg-btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-4 py-2 text-xs sm:text-sm font-medium text-ink transition-colors hover:bg-[#F7F8F6] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .pg-table-head {
+    @apply border-b border-line bg-[#F7F8F6] text-[11px] font-semibold uppercase tracking-wider text-ink-secondary;
+  }
+}
+
+/* Subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -21,10 +78,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #cfd7d4;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9aa8a3;
 }

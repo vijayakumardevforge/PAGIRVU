@@ -17,10 +17,12 @@ import {
 } from '../../types';
 import {
   areUnitsCompatible,
+  getFoodAllocatedQuantity,
   getFoodRemainingQuantity,
   getFoodSentForRequest,
   getGoodsRemainingQuantity,
   getGoodsSentForRequest,
+  isFoodExpired,
 } from '../../utils/format';
 
 export interface ServiceResult {
@@ -63,13 +65,26 @@ function recomputeFoodOfferStatus(
   offer: FoodDonation,
   requests: PagirvuDemoState['foodDonationRequests'],
 ): FoodDonation['status'] {
-  if (offer.status === 'CLOSED' || offer.status === 'EXPIRED') return offer.status;
+  if (offer.status === 'CLOSED') return 'CLOSED';
+  if (isFoodExpired(offer)) return 'EXPIRED';
   const allocated = requests
     .filter((r) => r.foodDonationId === offer.id && r.status === 'ACCEPTED')
     .reduce((sum, r) => sum + (r.agreedQuantity ?? 0), 0);
   if (allocated <= 0) return 'AVAILABLE';
   if (allocated >= offer.totalQuantity) return 'FULLY_ALLOCATED';
   return 'PARTIALLY_ALLOCATED';
+}
+
+export function normalizeExpiredFoodState(state: PagirvuDemoState): PagirvuDemoState {
+  let changed = false;
+  const nextFood = state.foodDonations.map((offer) => {
+    if (offer.status !== 'CLOSED' && offer.status !== 'EXPIRED' && isFoodExpired(offer)) {
+      changed = true;
+      return { ...offer, status: 'EXPIRED' as const };
+    }
+    return offer;
+  });
+  return changed ? { ...state, foodDonations: nextFood } : state;
 }
 
 function recomputeGoodsOfferStatus(
@@ -703,6 +718,17 @@ export const pagirvuMockService = {
     if (payload.totalQuantity <= 0) {
       throw new Error('Quantity must be greater than zero.');
     }
+    const prepDate = new Date(payload.preparationDatetime);
+    const consumeDate = new Date(payload.lastConsumptionDatetime);
+    if (Number.isNaN(prepDate.getTime()) || Number.isNaN(consumeDate.getTime())) {
+      throw new Error('Valid preparation and consume-by dates are required.');
+    }
+    if (consumeDate.getTime() <= prepDate.getTime()) {
+      throw new Error('Last-consumption deadline must be after preparation date/time.');
+    }
+    if (consumeDate.getTime() <= Date.now()) {
+      throw new Error('Last-consumption deadline must be in the future; expired food cannot be listed.');
+    }
 
     const ts = nowIso();
     const id = uid('food');
@@ -710,6 +736,10 @@ export const pagirvuMockService = {
       id,
       providerOrganisationId: orgId,
       ...payload,
+      preparationDatetime: payload.preparationDatetime.trim(),
+      lastConsumptionDatetime: payload.lastConsumptionDatetime.trim(),
+      availabilityDate: payload.availabilityDate.trim(),
+      deliveryTime: payload.deliveryTime.trim(),
       status: 'AVAILABLE',
       createdAt: ts,
     };
@@ -736,7 +766,33 @@ export const pagirvuMockService = {
   ): ServiceResult {
     const existing = state.foodDonations.find((f) => f.id === offerId);
     if (!existing) throw new Error('Food offer not found.');
-    const updated = { ...existing, ...updates };
+    const updated: FoodDonation = { ...existing, ...updates };
+    if (updates.status !== 'CLOSED') {
+      if (existing.status === 'CLOSED') {
+        throw new Error('Closed food listings cannot be edited.');
+      }
+      if (isFoodExpired(existing)) {
+        throw new Error('Expired food listings cannot be edited.');
+      }
+      const allocated = getFoodAllocatedQuantity(offerId, state.foodDonationRequests);
+      if (updated.totalQuantity < allocated) {
+        throw new Error(
+          `Total quantity cannot be reduced below already allocated quantity (${allocated} ${existing.quantityUnit}).`,
+        );
+      }
+      const prepDate = new Date(updated.preparationDatetime);
+      const consumeDate = new Date(updated.lastConsumptionDatetime);
+      if (Number.isNaN(prepDate.getTime()) || Number.isNaN(consumeDate.getTime())) {
+        throw new Error('Valid preparation and consume-by dates are required.');
+      }
+      if (consumeDate.getTime() <= prepDate.getTime()) {
+        throw new Error('Last-consumption deadline must be after preparation date/time.');
+      }
+      if (consumeDate.getTime() <= Date.now()) {
+        throw new Error('Last-consumption deadline must be in the future.');
+      }
+      updated.status = recomputeFoodOfferStatus(updated, state.foodDonationRequests);
+    }
     const nextState: PagirvuDemoState = {
       ...state,
       foodDonations: state.foodDonations.map((f) => (f.id === offerId ? updated : f)),
@@ -830,7 +886,7 @@ export const pagirvuMockService = {
   ): ServiceResult {
     const offer = state.foodDonations.find((f) => f.id === payload.foodDonationId);
     if (!offer) throw new Error('Selected food listing not found.');
-    if (offer.status === 'CLOSED' || offer.status === 'EXPIRED') {
+    if (offer.status === 'CLOSED' || isFoodExpired(offer)) {
       throw new Error('Cannot create request for a closed or expired food listing.');
     }
     assertApprovedActiveOrg(state, offer.providerOrganisationId);
@@ -906,6 +962,12 @@ export const pagirvuMockService = {
     if (!req) throw new Error('Food request not found.');
     const offer = state.foodDonations.find((f) => f.id === req.foodDonationId);
     if (!offer) throw new Error('Food listing not found.');
+    if (
+      (action === 'ACCEPT' || action === 'PROPOSE_REVISION' || action === 'ACCEPT_REVISION') &&
+      (offer.status === 'CLOSED' || isFoodExpired(offer))
+    ) {
+      throw new Error('Cannot accept, revise, or allocate an expired or closed food listing.');
+    }
     const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
     const ts = nowIso();
 
@@ -988,6 +1050,10 @@ export const pagirvuMockService = {
     const req = state.foodDonationRequests.find((r) => r.id === requestId);
     if (!req || req.status !== 'ACCEPTED' || !req.agreedQuantity) {
       throw new Error('Handover batches can only be created for ACCEPTED requests.');
+    }
+    const offer = state.foodDonations.find((f) => f.id === req.foodDonationId);
+    if (!offer || offer.status === 'CLOSED' || isFoodExpired(offer)) {
+      throw new Error('Cannot mark handover for an expired or closed food listing.');
     }
     const alreadySent = getFoodSentForRequest(requestId, state.foodHandovers);
     const maxAllowed = req.agreedQuantity - alreadySent;

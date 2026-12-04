@@ -37,17 +37,17 @@ export const OrgDetailModal: React.FC<OrgDetailModalProps> = ({
           {organisation.organisationType === 'PROVIDER' && (
             <>
               {organisation.offersFood && (
-                <span className="rounded-full bg-forest-50 px-2.5 py-0.5 text-xs font-medium text-forest-800 border border-forest-200">
+                <span className="rounded-full bg-[#DFF2E3] px-2.5 py-0.5 text-xs font-medium text-[#176B3C] border border-[#C6E6CC]">
                   Offers Food
                 </span>
               )}
               {organisation.offersGoods && (
-                <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-800 border border-sky-200">
+                <span className="rounded-full bg-[#FFF0D2] px-2.5 py-0.5 text-xs font-medium text-[#94600A] border border-[#F6DFB0]">
                   Offers Goods
                 </span>
               )}
               {organisation.providerClassification && (
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                <span className="rounded-full bg-[#F1F5F3] px-2.5 py-0.5 text-xs font-medium text-[#46524E]">
                   Classification: {organisation.providerClassification}
                 </span>
               )}
@@ -55,27 +55,27 @@ export const OrgDetailModal: React.FC<OrgDetailModalProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 text-sm sm:grid-cols-2">
           <div>
-            <p className="text-xs text-slate-500">Primary Contact Person</p>
+            <p className="text-xs text-[#64716D]">Primary Contact Person</p>
             <p className="font-medium text-navy-900">{organisation.contactPerson}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Contact Phone</p>
+            <p className="text-xs text-[#64716D]">Contact Phone</p>
             <p className="font-medium text-navy-900">{organisation.contactPhone}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Official Contact Email</p>
+            <p className="text-xs text-[#64716D]">Official Contact Email</p>
             <p className="font-medium text-navy-900">{organisation.contactEmail}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Submitted for Review</p>
+            <p className="text-xs text-[#64716D]">Submitted for Review</p>
             <p className="font-medium text-navy-900">
               {formatDateTime(organisation.submittedForReviewAt)}
             </p>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-xs text-slate-500">Address</p>
+            <p className="text-xs text-[#64716D]">Address</p>
             <p className="font-medium text-navy-900">{organisation.address}</p>
           </div>
           {organisation.rejectionReason && (
@@ -104,17 +104,17 @@ export const OrgDetailModal: React.FC<OrgDetailModalProps> = ({
               </p>
             </div>
           ) : documents.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-500">No verification documents uploaded yet.</p>
+            <p className="mt-2 text-xs text-[#64716D]">No verification documents uploaded yet.</p>
           ) : (
             <div className="mt-2 space-y-2">
               {documents.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#E5E9E6] bg-white p-3 text-xs"
                 >
                   <div>
                     <p className="font-semibold text-navy-900">{doc.originalFileName}</p>
-                    <p className="text-slate-500">
+                    <p className="text-[#64716D]">
                       {DOCUMENT_TYPE_LABELS[doc.documentType]} • {formatFileSize(doc.fileSizeBytes)} •{' '}
                       {formatDateTime(doc.submittedAt)}
                     </p>
@@ -125,7 +125,7 @@ export const OrgDetailModal: React.FC<OrgDetailModalProps> = ({
                       <button
                         type="button"
                         onClick={() => onPreviewDocument(doc)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium text-navy-900 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1 font-medium text-navy-900 hover:bg-[#F7F8F6]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         Preview

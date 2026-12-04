@@ -15,6 +15,7 @@ import {
   GOODS_UNITS,
   getGoodsAllocatedQuantity,
   getGoodsRemainingQuantity,
+  toDateInputValue,
 } from '../../utils/format';
 
 export const ProviderGoodsDonationsPage: React.FC = () => {
@@ -70,7 +71,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
           canDonate && currentOrganisation.offersGoods ? (
             <Link
               to="/provider/goods-donations/new"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               <Plus className="h-4 w-4" /> Add Goods Donation
             </Link>
@@ -84,7 +85,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
           type="button"
           onClick={() => setCatFilter('ALL')}
           className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-            catFilter === 'ALL' ? 'bg-forest-900 text-white' : 'border border-slate-200 bg-white'
+            catFilter === 'ALL' ? 'bg-[#126B43] text-white' : 'border border-[#E5E9E6] bg-white'
           }`}
         >
           All Categories
@@ -96,8 +97,8 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
             onClick={() => setCatFilter(c.value)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               catFilter === c.value
-                ? 'bg-forest-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-700'
+                ? 'bg-[#126B43] text-white'
+                : 'border border-[#E5E9E6] bg-white text-[#46524E]'
             }`}
           >
             {c.label}
@@ -119,7 +120,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
             return (
               <div
                 key={offer.id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+                className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
               >
                 <img
                   src={offer.imageUrl || PAGIRVU_IMAGES.goods}
@@ -130,13 +131,13 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge status="PENDING" label={offer.category} />
                     <StatusBadge status={offer.status} />
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">
+                    <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] text-[#46524E]">
                       Condition: {offer.condition}
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-navy-900">{offer.itemName}</h3>
-                  <p className="text-xs text-slate-600">{offer.description}</p>
-                  <div className="flex justify-between rounded-lg bg-slate-50 p-3 text-xs">
+                  <p className="text-xs text-[#64716D]">{offer.description}</p>
+                  <div className="flex justify-between rounded-lg bg-[#F7F8F6] p-3 text-xs">
                     <span>
                       Total: <strong>{offer.totalQuantity}</strong> {offer.quantityUnit}
                     </span>
@@ -157,7 +158,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openEdit(offer)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-slate-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                         >
                           <Edit2 className="h-3.5 w-3.5" /> Edit
                         </button>
@@ -186,17 +187,17 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
       >
         <form onSubmit={handleEditSave} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Item Name *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Item Name *</label>
             <input
               type="text"
               required
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-[#46524E]">
               Total Quantity ({editItem?.quantityUnit}) *
             </label>
             <input
@@ -209,30 +210,30 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
               required
               value={editQty}
               onChange={(e) => setEditQty(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Description *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Description *</label>
             <textarea
               rows={3}
               required
               value={editDesc}
               onChange={(e) => setEditDesc(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setEditItem(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
             >
               Save Changes
             </button>
@@ -270,7 +271,7 @@ export const ProviderAddGoodsPage: React.FC = () => {
   const [description, setDescription] = useState('');
   const [totalQuantity, setTotalQuantity] = useState(40);
   const [quantityUnit, setQuantityUnit] = useState<GoodsUnit>('PIECES');
-  const [availabilityDate, setAvailabilityDate] = useState('2026-12-03');
+  const [availabilityDate, setAvailabilityDate] = useState(() => toDateInputValue(new Date()));
   const [location, setLocation] = useState(currentOrganisation?.address ?? '');
 
   if (!currentUser || !currentOrganisation) return null;
@@ -312,26 +313,26 @@ export const ProviderAddGoodsPage: React.FC = () => {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
+          className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700">Item Name *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Item Name *</label>
               <input
                 type="text"
                 required
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 placeholder="e.g., School Stationery Kits or Fleece Blankets"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Category *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Category *</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as GoodsCategory)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {GOODS_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -343,23 +344,23 @@ export const ProviderAddGoodsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Description *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Description *</label>
             <textarea
               rows={3}
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Condition *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Condition *</label>
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value as GoodsCondition)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 <option value="NEW">New</option>
                 <option value="LIKE_NEW">Like New</option>
@@ -367,22 +368,22 @@ export const ProviderAddGoodsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Quantity *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
               <input
                 type="number"
                 min={1}
                 required
                 value={totalQuantity}
                 onChange={(e) => setTotalQuantity(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Controlled Unit *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Controlled Unit *</label>
               <select
                 value={quantityUnit}
                 onChange={(e) => setQuantityUnit(e.target.value as GoodsUnit)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {GOODS_UNITS.map((u) => (
                   <option key={u} value={u}>
@@ -392,38 +393,38 @@ export const ProviderAddGoodsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Available Date *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Available Date *</label>
               <input
                 type="date"
                 required
                 value={availabilityDate}
                 onChange={(e) => setAvailabilityDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Dispatch Location *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Dispatch Location *</label>
             <input
               type="text"
               required
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
 
           <div className="flex justify-end gap-2">
             <Link
               to="/provider/goods-donations"
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-sm font-medium text-[#46524E]"
             >
               Cancel
             </Link>
             <button
               type="submit"
-              className="rounded-lg bg-forest-900 px-6 py-2 text-sm font-semibold text-white hover:bg-forest-800"
+              className="rounded-lg bg-[#126B43] px-6 py-2 text-sm font-semibold text-white hover:bg-[#0E5837]"
             >
               Publish Goods Listing
             </button>
@@ -438,7 +439,7 @@ export const ProviderGoodsDetailPage: React.FC = () => {
   const { id } = useParams();
   const { state } = useDemoApp();
   const offer = state.goodsDonations.find((g) => g.id === id);
-  if (!offer) return <p className="text-sm text-slate-600">Goods listing not found.</p>;
+  if (!offer) return <p className="text-sm text-[#64716D]">Goods listing not found.</p>;
 
   const reqs = state.goodsDonationRequests.filter((r) => r.goodsDonationId === offer.id);
   const remaining = getGoodsRemainingQuantity(offer, state.goodsDonationRequests);
@@ -451,7 +452,7 @@ export const ProviderGoodsDetailPage: React.FC = () => {
       >
         <ArrowLeft className="h-4 w-4" /> Back to My Goods Donations
       </Link>
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm grid grid-cols-1 md:grid-cols-12">
+      <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] grid grid-cols-1 md:grid-cols-12">
         <img
           src={offer.imageUrl || PAGIRVU_IMAGES.goods}
           alt={offer.itemName}
@@ -463,16 +464,16 @@ export const ProviderGoodsDetailPage: React.FC = () => {
             <StatusBadge status={offer.status} />
           </div>
           <h1 className="text-2xl font-bold text-navy-900">{offer.itemName}</h1>
-          <p className="text-sm text-slate-600">{offer.description}</p>
-          <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-xs">
+          <p className="text-sm text-[#64716D]">{offer.description}</p>
+          <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F7F8F6] p-4 text-xs">
             <div>
-              <span className="text-slate-500">Total / Remaining</span>
+              <span className="text-[#64716D]">Total / Remaining</span>
               <p className="font-bold text-navy-900">
                 {offer.totalQuantity} / {remaining} {offer.quantityUnit}
               </p>
             </div>
             <div>
-              <span className="text-slate-500 flex items-center gap-1">
+              <span className="text-[#64716D] flex items-center gap-1">
                 <MapPin className="h-3 w-3" /> Location
               </span>
               <p className="font-medium">{offer.location}</p>
@@ -481,7 +482,7 @@ export const ProviderGoodsDetailPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <h2 className="mb-3 text-base font-semibold text-navy-900">
           Linked NGO Requests ({reqs.length})
         </h2>
@@ -491,7 +492,7 @@ export const ProviderGoodsDetailPage: React.FC = () => {
             return (
               <div
                 key={r.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-xs"
+                className="flex items-center justify-between rounded-lg border border-[#E5E9E6] p-3 text-xs"
               >
                 <span>
                   <strong>{ngo?.name}</strong> • Proposed: {r.proposedQuantity} {offer.quantityUnit}

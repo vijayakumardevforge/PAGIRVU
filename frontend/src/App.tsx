@@ -9,7 +9,7 @@ import { AppRouter } from './routes/AppRouter';
 export function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
+      <BrowserRouter useTransitions={false}>
         <ToastProvider>
           <DemoAppProvider>
             <AppRouter />

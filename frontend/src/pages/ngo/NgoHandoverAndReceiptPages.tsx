@@ -38,15 +38,15 @@ export const NgoIncomingDonationsPage: React.FC = () => {
           return (
             <div
               key={r.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center justify-between gap-3"
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-wrap items-center justify-between gap-3"
             >
               <div className="space-y-1 text-xs">
                 <p className="text-sm font-bold text-navy-900">{offer.foodName}</p>
-                <p className="text-slate-600">
+                <p className="text-[#64716D]">
                   Provider: <strong>{provider.name}</strong> ({provider.contactPerson} •{' '}
                   {provider.contactPhone})
                 </p>
-                <p className="text-slate-600">
+                <p className="text-[#64716D]">
                   Agreed Quantity:{' '}
                   <strong className="text-forest-800">
                     {r.agreedQuantity} {offer.quantityUnit}
@@ -69,15 +69,15 @@ export const NgoIncomingDonationsPage: React.FC = () => {
           return (
             <div
               key={r.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center justify-between gap-3"
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-wrap items-center justify-between gap-3"
             >
               <div className="space-y-1 text-xs">
                 <p className="text-sm font-bold text-navy-900">{offer.itemName}</p>
-                <p className="text-slate-600">
+                <p className="text-[#64716D]">
                   Provider: <strong>{provider.name}</strong> ({provider.contactPerson} •{' '}
                   {provider.contactPhone})
                 </p>
-                <p className="text-slate-600">
+                <p className="text-[#64716D]">
                   Agreed Quantity:{' '}
                   <strong className="text-forest-800">
                     {r.agreedQuantity} {offer.quantityUnit}
@@ -176,7 +176,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
           return (
             <div
               key={b.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center justify-between gap-4"
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-wrap items-center justify-between gap-4"
             >
               <div className="space-y-1 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
@@ -186,7 +186,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                   </span>
                   <StatusBadge status={b.confirmationStatus} />
                 </div>
-                <p className="text-slate-600">
+                <p className="text-[#64716D]">
                   From: <strong>{provider.name}</strong> • Sent:{' '}
                   <strong>
                     {b.quantitySent} {offer.quantityUnit}
@@ -216,7 +216,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                     setQtyReceived(b.quantitySent);
                     setConditionNote('Food arrived warm in sealed containers and intact.');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                 >
                   <ClipboardCheck className="h-4 w-4" /> Confirm Receipt
                 </button>
@@ -235,7 +235,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
           return (
             <div
               key={b.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-wrap items-center justify-between gap-4"
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-wrap items-center justify-between gap-4"
             >
               <div className="space-y-1 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
@@ -244,14 +244,14 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                   </span>
                   <StatusBadge status={b.confirmationStatus} />
                 </div>
-                <p className="text-slate-600">
+                <p className="text-[#64716D]">
                   From: <strong>{provider.name}</strong> • Sent:{' '}
                   <strong>
                     {b.quantitySent} {offer.quantityUnit}
                   </strong>
                 </p>
                 {b.quantityReceived !== null && (
-                  <p className="text-slate-700">
+                  <p className="text-[#46524E]">
                     Confirmed Received: <strong>{b.quantityReceived}</strong> / {b.quantitySent}{' '}
                     • Note: {b.conditionNote}
                   </p>
@@ -273,7 +273,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                     setQtyReceived(b.quantitySent);
                     setConditionNote('Items received in clean, usable condition.');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                 >
                   <ClipboardCheck className="h-4 w-4" /> Confirm Receipt &amp; Condition
                 </button>
@@ -293,7 +293,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
         {confirmTarget && (
           <form onSubmit={handleConfirm} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Actual Quantity Received (Max {confirmTarget.quantitySent} {confirmTarget.unit}) *
               </label>
               <input
@@ -303,7 +303,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                 required
                 value={qtyReceived}
                 onChange={(e) => setQtyReceived(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
               {qtyReceived < confirmTarget.quantitySent && (
                 <p className="mt-1 text-xs font-medium text-amber-800">
@@ -313,7 +313,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
               )}
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Condition &amp; Receipt Note *
               </label>
               <textarea
@@ -321,19 +321,19 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                 required
                 value={conditionNote}
                 onChange={(e) => setConditionNote(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             {qtyReceived < confirmTarget.quantitySent && (
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Discrepancy Explanation / Resolution Note
                 </label>
                 <input
                   type="text"
                   value={resolutionNote}
                   onChange={(e) => setResolutionNote(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   placeholder="e.g., Damaged items excluded upon inspection"
                 />
               </div>
@@ -342,13 +342,13 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmTarget(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+                className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+                className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
               >
                 Confirm Receipt
               </button>

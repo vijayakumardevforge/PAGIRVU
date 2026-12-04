@@ -1,6 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { INITIAL_MOCK_STATE } from '../data/mock/seedData';
-import { pagirvuMockService, ServiceResult } from '../services/mock/pagirvuMockService';
+import {
+  normalizeExpiredFoodState,
+  pagirvuMockService,
+  ServiceResult,
+} from '../services/mock/pagirvuMockService';
 import { Organisation, PagirvuDemoState, User } from '../types';
 import { useToast } from './ToastContext';
 
@@ -29,16 +33,16 @@ function loadInitialState(): PagirvuDemoState {
         Array.isArray(parsed.goodsDonations) &&
         Array.isArray(parsed.moneyDonations)
       ) {
-        return {
+        return normalizeExpiredFoodState({
           ...INITIAL_MOCK_STATE,
           ...parsed,
-        };
+        });
       }
     }
   } catch {
     // Fall back to default seed data if storage is unavailable or corrupted
   }
-  return INITIAL_MOCK_STATE;
+  return normalizeExpiredFoodState(INITIAL_MOCK_STATE);
 }
 
 export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -70,7 +74,7 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (fn: (s: PagirvuDemoState) => ServiceResult): boolean => {
       try {
         const result = fn(state);
-        setState(result.nextState);
+        setState(normalizeExpiredFoodState(result.nextState));
         addToast({ type: 'success', title: result.message });
         return true;
       } catch (err) {
@@ -83,10 +87,12 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const resetDemoData = useCallback(() => {
-    setState((prev) => ({
-      ...INITIAL_MOCK_STATE,
-      currentUserId: prev.currentUserId,
-    }));
+    setState((prev) =>
+      normalizeExpiredFoodState({
+        ...INITIAL_MOCK_STATE,
+        currentUserId: prev.currentUserId,
+      }),
+    );
     addToast({
       type: 'info',
       title: 'Demo data restored',

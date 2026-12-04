@@ -169,7 +169,7 @@ export const RegisterPage: React.FC = () => {
         <h1 className="mt-1 text-3xl font-bold text-navy-900">
           Register Your Organisation on Pagirvu
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-[#64716D]">
           Public registration supports Provider and Trust / NGO organisations only (1 organisation +
           1 primary user account). New registrations start in <strong>PENDING</strong> status.
         </p>
@@ -186,10 +186,10 @@ export const RegisterPage: React.FC = () => {
             key={item.num}
             className={`rounded-lg border px-3 py-2.5 text-center text-xs font-semibold ${
               step === item.num
-                ? 'border-forest-900 bg-forest-900 text-white'
+                ? 'border-[#126B43] bg-[#126B43] text-white'
                 : step > item.num
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-slate-200 bg-white text-slate-500'
+                  : 'border-[#E5E9E6] bg-white text-[#64716D]'
             }`}
           >
             {item.label}
@@ -199,7 +199,7 @@ export const RegisterPage: React.FC = () => {
 
       <form
         onSubmit={handleFinalSubmit}
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+        className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] sm:p-8"
       >
         {error && (
           <div className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
@@ -210,7 +210,7 @@ export const RegisterPage: React.FC = () => {
         {step === 1 && (
           <div className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#64716D]">
                 Select Organisation Type *
               </label>
               <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -222,14 +222,14 @@ export const RegisterPage: React.FC = () => {
                   }}
                   className={`flex items-start gap-3 rounded-xl border p-4 text-left ${
                     organisationType === 'PROVIDER'
-                      ? 'border-forest-900 bg-forest-50/70 ring-1 ring-forest-900'
-                      : 'border-slate-200 hover:bg-slate-50'
+                      ? 'border-[#126B43] bg-forest-50/70 ring-1 ring-forest-900'
+                      : 'border-[#E5E9E6] hover:bg-[#F7F8F6]'
                   }`}
                 >
                   <Building2 className="mt-0.5 h-5 w-5 text-forest-800" />
                   <div>
                     <p className="text-sm font-semibold text-navy-900">Donor / Provider</p>
-                    <p className="mt-0.5 text-xs text-slate-600">
+                    <p className="mt-0.5 text-xs text-[#64716D]">
                       Companies, cafeterias, hotels, caterers, or corporate goods donors.
                     </p>
                   </div>
@@ -243,14 +243,14 @@ export const RegisterPage: React.FC = () => {
                   }}
                   className={`flex items-start gap-3 rounded-xl border p-4 text-left ${
                     organisationType === 'NGO'
-                      ? 'border-forest-900 bg-forest-50/70 ring-1 ring-forest-900'
-                      : 'border-slate-200 hover:bg-slate-50'
+                      ? 'border-[#126B43] bg-forest-50/70 ring-1 ring-forest-900'
+                      : 'border-[#E5E9E6] hover:bg-[#F7F8F6]'
                   }`}
                 >
                   <Users className="mt-0.5 h-5 w-5 text-forest-800" />
                   <div>
                     <p className="text-sm font-semibold text-navy-900">Trust / NGO</p>
-                    <p className="mt-0.5 text-xs text-slate-600">
+                    <p className="mt-0.5 text-xs text-[#64716D]">
                       Charitable trusts and non-governmental organisations publishing needs.
                     </p>
                   </div>
@@ -260,26 +260,26 @@ export const RegisterPage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Legal Organisation Name *
                 </label>
                 <input
                   type="text"
                   value={orgName}
                   onChange={(e) => setOrgName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
                   placeholder="e.g., Horizon Hospitality Services"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Registration / Trust / CIN Number *
                 </label>
                 <input
                   type="text"
                   value={registrationNumber}
                   onChange={(e) => setRegistrationNumber(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
                   placeholder="e.g., UDYAM-TN-02-001122"
                 />
               </div>
@@ -287,50 +287,50 @@ export const RegisterPage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Registered Address *
                 </label>
                 <input
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
                   placeholder="Street, area, postal code"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">City *</label>
+                <label className="block text-xs font-medium text-[#46524E]">City *</label>
                 <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
                 />
               </div>
             </div>
 
             {organisationType === 'PROVIDER' && (
-              <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="space-y-4 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4">
                 <div>
                   <label className="block text-xs font-semibold text-navy-900">
                     Donation Capabilities (Select one or both) *
                   </label>
                   <div className="mt-2 flex flex-wrap gap-4">
-                    <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+                    <label className="inline-flex items-center gap-2 text-sm text-[#46524E]">
                       <input
                         type="checkbox"
                         checked={offersFood}
                         onChange={(e) => setOffersFood(e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-forest-900"
+                        className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                       />
                       Offers Prepared Food (Surplus / Planned)
                     </label>
-                    <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+                    <label className="inline-flex items-center gap-2 text-sm text-[#46524E]">
                       <input
                         type="checkbox"
                         checked={offersGoods}
                         onChange={(e) => setOffersGoods(e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-forest-900"
+                        className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                       />
                       Offers Essential Goods &amp; Gifts
                     </label>
@@ -346,7 +346,7 @@ export const RegisterPage: React.FC = () => {
                     onChange={(e) =>
                       setProviderClassification(e.target.value as ProviderClassification | '')
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm sm:max-w-xs"
+                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm sm:max-w-xs"
                   >
                     <option value="">Not applicable (Goods-only)</option>
                     <option value="REGULAR">Regular (Cafeteria / Hotel / Kitchen)</option>
@@ -361,7 +361,7 @@ export const RegisterPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => validateStep1() && setStep(2)}
-                className="rounded-lg bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800"
+                className="rounded-lg bg-[#126B43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837]"
               >
                 Continue to User &amp; Documents →
               </button>
@@ -373,36 +373,36 @@ export const RegisterPage: React.FC = () => {
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Primary User Name *
                 </label>
                 <input
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   placeholder="Full name"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Login Email (Read-only in Phase 1) *
                 </label>
                 <input
                   type="email"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   placeholder="login@org.demo"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">User Phone *</label>
+                <label className="block text-xs font-medium text-[#46524E]">User Phone *</label>
                 <input
                   type="tel"
                   value={userPhone}
                   onChange={(e) => setUserPhone(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   placeholder="+91 98400 00000"
                 />
               </div>
@@ -410,33 +410,33 @@ export const RegisterPage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Organisation Contact Email *
                 </label>
                 <input
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   placeholder="contact@org.demo"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Organisation Contact Phone *
                 </label>
                 <input
                   type="tel"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   placeholder="+91 98400 00000"
                 />
               </div>
             </div>
 
             {/* Verification Document Upload */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div className="rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
                   <FileUp className="h-4 w-4 text-forest-800" />
@@ -445,12 +445,12 @@ export const RegisterPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleAttachSampleDoc}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-slate-100"
+                  className="rounded-md border border-[#D8DFDA] bg-white px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-[#F1F5F3]"
                 >
                   Attach Demo File
                 </button>
               </div>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-[#64716D]">
                 {organisationType === 'PROVIDER' && offersFood
                   ? 'FSSAI license options are shown because food donation capability is enabled.'
                   : 'Select an appropriate supporting document for your organisation type.'}
@@ -458,11 +458,11 @@ export const RegisterPage: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Document Type</label>
+                  <label className="block text-xs font-medium text-[#46524E]">Document Type</label>
                   <select
                     value={docType}
                     onChange={(e) => setDocType(e.target.value as DocumentType)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
                   >
                     {availableDocTypes.map((dt) => (
                       <option key={dt} value={dt}>
@@ -472,26 +472,26 @@ export const RegisterPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Choose File</label>
+                  <label className="block text-xs font-medium text-[#46524E]">Choose File</label>
                   <input
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                     onChange={handleFileChange}
-                    className="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium"
+                    className="mt-1 block w-full text-xs text-[#64716D] file:mr-3 file:rounded-md file:border file:border-[#D8DFDA] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium"
                   />
                 </div>
               </div>
 
               {docType === 'OTHER' && (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#46524E]">
                     Custom Document Description
                   </label>
                   <input
                     type="text"
                     value={customDocLabel}
                     onChange={(e) => setCustomDocLabel(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
                     placeholder="e.g., Municipal Trade Permit"
                   />
                 </div>
@@ -509,7 +509,7 @@ export const RegisterPage: React.FC = () => {
                   type="checkbox"
                   checked={submitImmediately}
                   onChange={(e) => setSubmitImmediately(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-forest-900"
+                  className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                 />
                 Submit immediately for Admin verification queue (requires at least 1 document)
               </label>
@@ -519,14 +519,14 @@ export const RegisterPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-[#D8DFDA] bg-white px-4 py-2 text-sm font-medium text-[#46524E] hover:bg-[#F7F8F6]"
               >
                 ← Back
               </button>
               <button
                 type="button"
                 onClick={() => validateStep2() && setStep(3)}
-                className="rounded-lg bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800"
+                className="rounded-lg bg-[#126B43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837]"
               >
                 Review &amp; Submit →
               </button>
@@ -541,33 +541,33 @@ export const RegisterPage: React.FC = () => {
               Review Organisation Application Before Creating Simulated Account
             </div>
 
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 text-sm sm:grid-cols-2">
               <div>
-                <p className="text-xs text-slate-500">Organisation Type</p>
+                <p className="text-xs text-[#64716D]">Organisation Type</p>
                 <p className="font-semibold text-navy-900">{organisationType}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Organisation Name</p>
+                <p className="text-xs text-[#64716D]">Organisation Name</p>
                 <p className="font-semibold text-navy-900">{orgName}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Registration Number</p>
+                <p className="text-xs text-[#64716D]">Registration Number</p>
                 <p className="font-medium text-navy-900">{registrationNumber}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Primary User &amp; Login Email</p>
+                <p className="text-xs text-[#64716D]">Primary User &amp; Login Email</p>
                 <p className="font-medium text-navy-900">
                   {fullName} ({loginEmail})
                 </p>
               </div>
               <div className="sm:col-span-2">
-                <p className="text-xs text-slate-500">Address</p>
+                <p className="text-xs text-[#64716D]">Address</p>
                 <p className="font-medium text-navy-900">
                   {address}, {city}
                 </p>
               </div>
               <div className="sm:col-span-2">
-                <p className="text-xs text-slate-500">Document &amp; Initial Status</p>
+                <p className="text-xs text-[#64716D]">Document &amp; Initial Status</p>
                 <p className="font-medium text-navy-900">
                   {selectedFile ? `${selectedFile.fileName} (${DOCUMENT_TYPE_LABELS[docType]})` : 'None yet (Draft)'} •{' '}
                   {submitImmediately
@@ -581,13 +581,13 @@ export const RegisterPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-[#D8DFDA] bg-white px-4 py-2 text-sm font-medium text-[#46524E] hover:bg-[#F7F8F6]"
               >
                 ← Back
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-forest-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-forest-800"
+                className="rounded-lg bg-[#126B43] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837]"
               >
                 Create Simulated Account
               </button>

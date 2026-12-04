@@ -1,19 +1,36 @@
 import React from 'react';
-import { AlertCircle, CheckCircle2, Info, X, AlertTriangle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { ToastMessage } from '../../types';
 
-const STYLES = {
-  success: 'border-emerald-200 bg-white text-navy-900',
-  error: 'border-rose-200 bg-white text-navy-900',
-  warning: 'border-amber-200 bg-white text-navy-900',
-  info: 'border-sky-200 bg-white text-navy-900',
-};
-
-const ICONS = {
-  success: <CheckCircle2 className="h-5 w-5 text-emerald-600" />,
-  error: <AlertCircle className="h-5 w-5 text-rose-600" />,
-  warning: <AlertTriangle className="h-5 w-5 text-amber-600" />,
-  info: <Info className="h-5 w-5 text-sky-600" />,
+const TOAST_STYLES: Record<
+  ToastMessage['type'],
+  { wrapper: string; iconBg: string; iconColor: string; Icon: React.ElementType }
+> = {
+  success: {
+    wrapper: 'border-[#C6E6CC] bg-white',
+    iconBg: 'bg-[#DFF2E3]',
+    iconColor: 'text-[#176B3C]',
+    Icon: CheckCircle2,
+  },
+  error: {
+    wrapper: 'border-[#F4C8C4] bg-white',
+    iconBg: 'bg-[#FCE5E3]',
+    iconColor: 'text-[#B83D35]',
+    Icon: AlertCircle,
+  },
+  warning: {
+    wrapper: 'border-[#F6DFB0] bg-white',
+    iconBg: 'bg-[#FFF0D2]',
+    iconColor: 'text-[#94600A]',
+    Icon: AlertTriangle,
+  },
+  info: {
+    wrapper: 'border-[#C8DFF5] bg-white',
+    iconBg: 'bg-[#E3EFFB]',
+    iconColor: 'text-[#285D99]',
+    Icon: Info,
+  },
 };
 
 export const ToastContainer: React.FC = () => {
@@ -24,30 +41,39 @@ export const ToastContainer: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      className="fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0 pointer-events-none"
     >
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          className={`flex items-start gap-3 rounded-xl border p-3.5 shadow-lg ${STYLES[t.type]}`}
-        >
-          <div className="mt-0.5 shrink-0">{ICONS[t.type]}</div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{t.title}</p>
-            {t.description && (
-              <p className="mt-0.5 text-xs text-slate-600">{t.description}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => removeToast(t.id)}
-            aria-label="Close notification"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+      {toasts.map((toast) => {
+        const cfg = TOAST_STYLES[toast.type] || TOAST_STYLES.info;
+        const Icon = cfg.Icon;
+        return (
+          <div
+            key={toast.id}
+            role="status"
+            className={`pointer-events-auto flex items-start gap-3 rounded-[10px] border p-3.5 shadow-[0_8px_24px_rgba(24,35,41,0.12)] transition-all ${cfg.wrapper}`}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ))}
+            <div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${cfg.iconBg} ${cfg.iconColor}`}>
+              <Icon className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-semibold text-[#182329] leading-snug">{toast.title}</p>
+              {toast.description && (
+                <p className="mt-0.5 text-[12px] text-[#64716D] leading-relaxed">
+                  {toast.description}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => removeToast(toast.id)}
+              aria-label="Dismiss notification"
+              className="rounded-md p-1 text-[#9CA6A2] hover:bg-[#F7F8F6] hover:text-[#182329]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 };

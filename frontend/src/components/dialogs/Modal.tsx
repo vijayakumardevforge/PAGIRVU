@@ -32,18 +32,18 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className={`w-full ${WIDTH_MAP[maxWidth]} max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl`}
+        className={`w-full ${WIDTH_MAP[maxWidth]} max-h-[90vh] overflow-y-auto rounded-[10px] border border-[#E5E9E6] bg-white shadow-xl`}
       >
-        <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex items-start justify-between border-b border-[#E5E9E6] px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold text-navy-900">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-[#64716D]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-[#7E8985] hover:bg-[#F1F5F3] hover:text-[#64716D]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -83,13 +83,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         >
           <AlertTriangle className="h-5 w-5" />
         </div>
-        <p className="text-sm leading-relaxed text-slate-600">{message}</p>
+        <p className="text-sm leading-relaxed text-[#64716D]">{message}</p>
       </div>
       <div className="mt-6 flex justify-end gap-2.5">
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="rounded-lg border border-[#D8DFDA] bg-white px-4 py-2 text-sm font-medium text-[#46524E] hover:bg-[#F7F8F6]"
         >
           Cancel
         </button>
@@ -102,7 +102,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           className={`rounded-lg px-4 py-2 text-sm font-medium text-white ${
             tone === 'danger'
               ? 'bg-rose-600 hover:bg-rose-700'
-              : 'bg-forest-900 hover:bg-forest-800'
+              : 'bg-[#126B43] hover:bg-[#0E5837]'
           }`}
         >
           {confirmLabel}

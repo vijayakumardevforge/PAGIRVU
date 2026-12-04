@@ -120,13 +120,13 @@ export const LoginPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Standard Login Form */}
         <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+          <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-7 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-forest-800">
               <Lock className="h-3.5 w-3.5" />
               Pagirvu Portal Login
             </div>
             <h1 className="mt-2 text-2xl font-bold text-navy-900">Sign In to Pagirvu</h1>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#64716D]">
               Demo prototype sign-in. In production, Spring Security cookie sessions + CSRF protect all endpoints.
             </p>
 
@@ -138,7 +138,7 @@ export const LoginPage: React.FC = () => {
               )}
 
               <div>
-                <label htmlFor="login-email" className="block text-xs font-medium text-slate-700">
+                <label htmlFor="login-email" className="block text-xs font-medium text-[#46524E]">
                   Login Email
                 </label>
                 <input
@@ -146,7 +146,7 @@ export const LoginPage: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-forest-700 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3.5 py-2.5 text-sm focus:border-forest-700 focus:outline-none"
                   placeholder="user@organisation.demo"
                 />
               </div>
@@ -154,7 +154,7 @@ export const LoginPage: React.FC = () => {
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#46524E]"
                 >
                   Password (Simulated Demo)
                 </label>
@@ -164,14 +164,14 @@ export const LoginPage: React.FC = () => {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 pr-10 text-sm focus:border-forest-700 focus:outline-none"
+                    className="w-full rounded-lg border border-[#D8DFDA] px-3.5 py-2.5 pr-10 text-sm focus:border-forest-700 focus:outline-none"
                     placeholder="Enter password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3 top-2.5 text-[#7E8985] hover:text-[#64716D]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -180,18 +180,18 @@ export const LoginPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full rounded-lg bg-forest-900 py-2.5 text-sm font-semibold text-white hover:bg-forest-800 transition-colors"
+                className="w-full rounded-lg bg-[#126B43] py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837] transition-colors"
               >
                 Sign In
               </button>
             </form>
 
-            <div className="mt-5 border-t border-slate-200 pt-4 text-xs text-slate-600">
+            <div className="mt-5 border-t border-[#E5E9E6] pt-4 text-xs text-[#64716D]">
               New Provider or Trust / NGO?{' '}
               <Link to="/register" className="font-semibold text-forest-800 hover:underline">
                 Register an organisation
               </Link>
-              <p className="mt-2 text-[11px] text-slate-400">
+              <p className="mt-2 text-[11px] text-[#7E8985]">
                 Public registration never permits Manager or Admin roles. Forgotten-password recovery
                 is deferred until email verification is configured.
               </p>
@@ -201,7 +201,7 @@ export const LoginPage: React.FC = () => {
 
         {/* Demo Access Section */}
         <div className="lg:col-span-7">
-          <div className="rounded-2xl border border-amber-200 bg-white p-7 shadow-sm">
+          <div className="rounded-xl border border-amber-200 bg-white p-7 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <MonitorPlay className="h-5 w-5 text-amber-600" />
@@ -213,7 +213,7 @@ export const LoginPage: React.FC = () => {
                 Frontend Prototype Only
               </span>
             </div>
-            <p className="mt-1.5 text-xs text-slate-600">
+            <p className="mt-1.5 text-xs text-[#64716D]">
               Click any persona card below to enter its role-specific dashboard immediately and
               demonstrate Pagirvu workflows to your project guide.
             </p>
@@ -224,17 +224,17 @@ export const LoginPage: React.FC = () => {
                   key={acct.userId}
                   type="button"
                   onClick={() => handleQuickDemo(acct.userId)}
-                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-left hover:border-forest-700 hover:bg-forest-50/40 transition-all"
+                  className="flex flex-col justify-between rounded-xl border border-[#E5E9E6] bg-[#F7F8F6]/70 p-4 text-left hover:border-forest-700 hover:bg-forest-50/40 transition-all"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-navy-900">{acct.title}</span>
                       <StatusBadge status={acct.badge} />
                     </div>
-                    <p className="mt-1 text-xs text-slate-600">{acct.subtitle}</p>
+                    <p className="mt-1 text-xs text-[#64716D]">{acct.subtitle}</p>
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-200/80 pt-2 text-[11px]">
-                    <span className="font-mono text-slate-500">{acct.email}</span>
+                  <div className="mt-3 flex items-center justify-between border-t border-[#E5E9E6]/80 pt-2 text-[11px]">
+                    <span className="font-mono text-[#64716D]">{acct.email}</span>
                     <span className="font-semibold text-forest-800">Enter →</span>
                   </div>
                 </button>
@@ -242,7 +242,7 @@ export const LoginPage: React.FC = () => {
             </div>
 
             {state.users.some((u) => u.id.startsWith('user-') && !DEMO_ACCOUNTS.some((d) => d.userId === u.id) && (u.role === 'PROVIDER' || u.role === 'NGO')) && (
-              <div className="mt-5 border-t border-slate-200 pt-4">
+              <div className="mt-5 border-t border-[#E5E9E6] pt-4">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-navy-900">
                   <ShieldCheck className="h-4 w-4 text-forest-700" />
                   Newly Registered / Additional Demo Organisations
@@ -259,7 +259,7 @@ export const LoginPage: React.FC = () => {
                         key={u.id}
                         type="button"
                         onClick={() => handleQuickDemo(u.id)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:border-forest-700"
+                        className="rounded-lg border border-[#E5E9E6] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:border-forest-700"
                       >
                         {ROLE_LABELS[u.role]}: {u.fullName}
                       </button>

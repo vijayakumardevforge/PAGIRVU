@@ -13,9 +13,9 @@ export const OrgStatusGateBanner: React.FC = () => {
 
   if (organisationStatus === 'SUSPENDED') {
     return (
-      <div className="mb-6 rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-950">
+      <div className="mb-6 rounded-[10px] border border-[#F4C8C4] bg-[#FCE5E3] p-4 text-[#8E2A23]">
         <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B83D35]" />
           <div className="flex-1">
             <h3 className="text-sm font-semibold">Organisation Account Suspended</h3>
             <p className="mt-1 text-xs leading-relaxed">
@@ -34,10 +34,10 @@ export const OrgStatusGateBanner: React.FC = () => {
 
   if (verificationStatus === 'REJECTED') {
     return (
-      <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-950">
+      <div className="mb-6 rounded-[10px] border border-[#F4C8C4] bg-[#FCE5E3] p-4 text-[#8E2A23]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B83D35]" />
             <div>
               <h3 className="text-sm font-semibold">Verification Application Rejected</h3>
               <p className="mt-1 text-xs leading-relaxed">
@@ -47,7 +47,7 @@ export const OrgStatusGateBanner: React.FC = () => {
           </div>
           <Link
             to={profilePath}
-            className="shrink-0 rounded-lg bg-rose-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-rose-800"
+            className="shrink-0 rounded-lg bg-[#B83D35] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#9C312A]"
           >
             Correct Details &amp; Resubmit
           </Link>
@@ -58,10 +58,10 @@ export const OrgStatusGateBanner: React.FC = () => {
 
   if (verificationStatus === 'PENDING') {
     return (
-      <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+      <div className="mb-6 rounded-[10px] border border-[#F6DFB0] bg-[#FFF0D2] p-4 text-[#6F4604]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#94600A]" />
             <div>
               <h3 className="text-sm font-semibold">
                 {submittedForReviewAt
@@ -77,7 +77,7 @@ export const OrgStatusGateBanner: React.FC = () => {
           </div>
           <Link
             to={profilePath}
-            className="shrink-0 rounded-lg bg-amber-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-amber-800"
+            className="shrink-0 rounded-lg bg-[#94600A] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#7A4E07]"
           >
             {submittedForReviewAt ? 'View Profile & Docs' : 'Upload Docs & Submit'}
           </Link>
@@ -87,9 +87,9 @@ export const OrgStatusGateBanner: React.FC = () => {
   }
 
   return (
-    <div className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-900">
+    <div className="mb-6 flex items-center justify-between gap-2 rounded-[10px] border border-[#C6E6CC] bg-[#DFF2E3] px-4 py-2.5 text-xs text-[#176B3C]">
       <div className="flex items-center gap-2">
-        <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+        <CheckCircle2 className="h-4 w-4 text-[#176B3C]" />
         <span>
           <strong>Verified &amp; Active Organisation:</strong> Eligible for all Food, Goods, and Direct Money workflows.
         </span>

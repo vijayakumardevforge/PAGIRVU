@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useDemoApp } from '../context/DemoAppContext';
 import { DashboardLayout } from '../layouts/DashboardLayout/DashboardLayout';
 import { PublicLayout } from '../layouts/PublicLayout/PublicLayout';
@@ -13,6 +13,7 @@ import { HelpFaqPage } from '../pages/public/HelpFaqPage';
 import { PolicyPage } from '../pages/public/PolicyPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
+import { AccessDeniedPage } from '../pages/errors/AccessDeniedPage';
 import { NotFoundPage } from '../pages/errors/NotFoundPage';
 import { OrganisationProfilePage } from '../pages/common/OrganisationProfilePage';
 
@@ -79,23 +80,17 @@ import {
   NgoMoneyContributionsPage,
 } from '../pages/ngo/NgoMoneyAndDistributionPages';
 
-const HOME_BY_ROLE: Record<UserRole, string> = {
-  MANAGER_OWNER: '/manager',
-  ADMIN: '/admin',
-  PROVIDER: '/provider',
-  NGO: '/ngo',
-};
-
 const RequireRole: React.FC<{ role: UserRole; children: React.ReactElement }> = ({
   role,
   children,
 }) => {
   const { currentUser } = useDemoApp();
+  const location = useLocation();
   if (!currentUser) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
   if (currentUser.role !== role) {
-    return <Navigate to={HOME_BY_ROLE[currentUser.role]} replace />;
+    return <AccessDeniedPage requiredRole={role} attemptedPath={location.pathname} />;
   }
   return children;
 };
@@ -131,6 +126,7 @@ export const AppRouter: React.FC = () => {
         <Route path="reports" element={<ManagerReportsPage />} />
         <Route path="audit-logs" element={<ManagerAuditLogsPage />} />
         <Route path="settings" element={<ManagerSettingsPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Admin Routes */}
@@ -152,6 +148,7 @@ export const AppRouter: React.FC = () => {
         <Route path="reports" element={<AdminReportsPage />} />
         <Route path="audit-history" element={<AdminAuditHistoryPage />} />
         <Route path="profile" element={<AdminProfilePage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Donor / Provider Routes */}
@@ -176,6 +173,7 @@ export const AppRouter: React.FC = () => {
         <Route path="money" element={<ProviderMoneyPage />} />
         <Route path="history" element={<ProviderHistoryPage />} />
         <Route path="profile" element={<OrganisationProfilePage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Trust / NGO Routes */}
@@ -199,6 +197,7 @@ export const AppRouter: React.FC = () => {
         <Route path="distribution" element={<NgoDistributionRecordsPage />} />
         <Route path="history" element={<NgoHistoryPage />} />
         <Route path="profile" element={<OrganisationProfilePage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Fallback */}

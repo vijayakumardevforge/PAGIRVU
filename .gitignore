@@ -19,7 +19,7 @@ logs/
 *.log
 npm-debug.log*
 
-# OS and editor artifacts
+# Editor / local planning docs
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -27,3 +27,4 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+documentation/

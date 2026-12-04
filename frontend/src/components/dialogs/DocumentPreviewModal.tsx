@@ -29,16 +29,16 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       maxWidth="xl"
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-900 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#126B43] text-white">
               <FileText className="h-5 w-5" />
             </div>
             <div>
               <p className="text-sm font-semibold text-navy-900">
                 {document.originalFileName}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#64716D]">
                 {DOCUMENT_TYPE_LABELS[document.documentType]}
                 {document.customDocumentLabel ? ` (${document.customDocumentLabel})` : ''} •{' '}
                 {formatFileSize(document.fileSizeBytes)}
@@ -48,23 +48,23 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
           <StatusBadge status={document.reviewStatus} />
         </div>
 
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6">
+        <div className="rounded-xl border border-dashed border-[#D8DFDA] bg-[#F7F8F6] p-6">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-forest-800">
             <ShieldCheck className="h-4 w-4" />
             Protected Backend Document Simulation
           </div>
-          <div className="mt-3 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mt-3 rounded-lg border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
             <p className="text-sm font-medium text-navy-900">
               {document.mockPreviewSummary}
             </p>
-            <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[#F1F5F3] pt-3 text-xs text-[#64716D] sm:grid-cols-2">
               <span>Content Type: {document.contentType}</span>
               <span>Submitted: {formatDateTime(document.submittedAt)}</span>
               <span>Reviewed: {formatDateTime(document.reviewedAt)}</span>
               <span>Access Policy: Owning Org &amp; Admin Only</span>
             </div>
             {document.reviewNote && (
-              <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+              <div className="mt-3 rounded-lg bg-[#F7F8F6] p-3 text-xs text-[#46524E]">
                 <strong>Reviewer Note:</strong> {document.reviewNote}
               </div>
             )}
@@ -72,7 +72,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#64716D]">
             Manager / Owner accounts are restricted from opening private verification document files.
           </p>
           <div className="flex items-center gap-2">
@@ -85,7 +85,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                   description: `In production, "${document.originalFileName}" streams via authenticated backend verification endpoint.`,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-navy-900 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8DFDA] bg-white px-3.5 py-2 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
             >
               <Download className="h-4 w-4" />
               Simulate Secure Download
@@ -93,7 +93,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-medium text-white hover:bg-forest-800"
+              className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-medium text-white hover:bg-[#0E5837]"
             >
               Close Preview
             </button>

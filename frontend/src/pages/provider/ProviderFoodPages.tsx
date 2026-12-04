@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -24,9 +24,12 @@ import { FoodDonation, FoodType, FoodUnit, MealCategory } from '../../types';
 import {
   FOOD_UNITS,
   formatDateTime,
+  getEffectiveFoodStatus,
   getFoodAllocatedQuantity,
   getFoodRemainingQuantity,
   MEAL_CATEGORIES,
+  toDateInputValue,
+  toDateTimeInputValue,
 } from '../../utils/format';
 
 export const ProviderFoodDonationsPage: React.FC = () => {
@@ -34,10 +37,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SURPLUS' | 'PLANNED'>('ALL');
   const [editItem, setEditItem] = useState<FoodDonation | null>(null);
   const [closeTarget, setCloseTarget] = useState<FoodDonation | null>(null);
-
-  const [editName, setEditName] = useState('');
-  const [editQty, setEditQty] = useState(1);
-  const [editDesc, setEditDesc] = useState('');
+  const [editError, setEditError] = useState('');
 
   if (!currentOrganisation || !currentUser) return null;
 
@@ -52,22 +52,61 @@ export const ProviderFoodDonationsPage: React.FC = () => {
   );
 
   const openEdit = (f: FoodDonation) => {
+    setEditError('');
     setEditItem(f);
-    setEditName(f.foodName);
-    setEditQty(f.totalQuantity);
-    setEditDesc(f.description);
   };
 
-  const handleEditSave = (e: React.FormEvent) => {
+  const handleEditSave = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editItem) return;
+    setEditError('');
+    const fd = new FormData(e.currentTarget);
+    const foodName = String(fd.get('foodName') ?? '').trim();
+    const totalQuantity = Number(fd.get('totalQuantity'));
+    const description = String(fd.get('description') ?? '').trim();
+    const preparationDatetime = String(fd.get('preparationDatetime') ?? '').trim();
+    const lastConsumptionDatetime = String(fd.get('lastConsumptionDatetime') ?? '').trim();
+    const deliveryTime = String(fd.get('deliveryTime') ?? '').trim();
+    const availabilityDate = String(fd.get('availabilityDate') ?? '').trim();
+
+    if (
+      !foodName ||
+      !description ||
+      !preparationDatetime ||
+      !lastConsumptionDatetime ||
+      !deliveryTime ||
+      !availabilityDate
+    ) {
+      setEditError('Please fill in all required listing and date/time fields.');
+      return;
+    }
+
     const allocated = getFoodAllocatedQuantity(editItem.id, state.foodDonationRequests);
-    if (editQty < allocated) return;
+    if (!Number.isFinite(totalQuantity) || totalQuantity < Math.max(1, allocated)) {
+      setEditError(`Total quantity must be at least ${Math.max(1, allocated)} ${editItem.quantityUnit}.`);
+      return;
+    }
+
+    const prepDate = new Date(preparationDatetime);
+    const consumeDate = new Date(lastConsumptionDatetime);
+    if (Number.isNaN(prepDate.getTime()) || Number.isNaN(consumeDate.getTime())) {
+      setEditError('Please provide valid preparation and consume-by dates.');
+      return;
+    }
+    if (consumeDate.getTime() <= prepDate.getTime()) {
+      setEditError('Last-consumption deadline must be after preparation date/time.');
+      return;
+    }
+
     const ok = runAction((s) =>
       pagirvuMockService.updateFoodOffer(s, currentUser.id, editItem.id, {
-        foodName: editName.trim(),
-        totalQuantity: editQty,
-        description: editDesc.trim(),
+        foodName,
+        totalQuantity,
+        description,
+        preparationDatetime,
+        lastConsumptionDatetime,
+        deliveryTime,
+        availabilityDate,
       }),
     );
     if (ok) setEditItem(null);
@@ -82,7 +121,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
           canDonate && currentOrganisation.offersFood ? (
             <Link
               to="/provider/food-donations/new"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               <Plus className="h-4 w-4" /> Add Food Donation
             </Link>
@@ -100,8 +139,8 @@ export const ProviderFoodDonationsPage: React.FC = () => {
             onClick={() => setTypeFilter(t)}
             className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
               typeFilter === t
-                ? 'bg-forest-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-700'
+                ? 'bg-[#126B43] text-white'
+                : 'border border-[#E5E9E6] bg-white text-[#46524E]'
             }`}
           >
             {t === 'ALL' ? 'All Food Types' : `${t} Food`}
@@ -120,10 +159,11 @@ export const ProviderFoodDonationsPage: React.FC = () => {
           {myFood.map((offer) => {
             const allocated = getFoodAllocatedQuantity(offer.id, state.foodDonationRequests);
             const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
+            const effectiveStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
             return (
               <div
                 key={offer.id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+                className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
               >
                 <img
                   src={offer.imageUrl || PAGIRVU_IMAGES.food}
@@ -135,13 +175,18 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge status={offer.foodType} />
-                        <StatusBadge status={offer.status} />
+                        <StatusBadge status={effectiveStatus} />
                       </div>
                       <h3 className="mt-2 text-base font-bold text-navy-900">{offer.foodName}</h3>
                     </div>
                   </div>
-                  <p className="text-xs leading-relaxed text-slate-600">{offer.description}</p>
-                  <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs">
+                  <p className="text-xs leading-relaxed text-[#64716D]">{offer.description}</p>
+                  {effectiveStatus === 'EXPIRED' && (
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+                      Consume-by deadline passed. This listing is EXPIRED and blocked from new requests, acceptance, and handovers.
+                    </div>
+                  )}
+                  <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#F7F8F6] p-3 text-xs">
                     <span>
                       Total: <strong>{offer.totalQuantity}</strong> {offer.quantityUnit}
                     </span>
@@ -149,8 +194,12 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                       Allocated: <strong>{allocated}</strong> • Left:{' '}
                       <strong className="text-forest-800">{remaining}</strong>
                     </span>
-                    <span className="col-span-2 flex items-center gap-1 text-slate-500">
-                      <Clock className="h-3.5 w-3.5" /> Best before:{' '}
+                    <span className="col-span-2 flex items-center gap-1 text-[#64716D]">
+                      <Calendar className="h-3.5 w-3.5" /> Prepared:{' '}
+                      {formatDateTime(offer.preparationDatetime)}
+                    </span>
+                    <span className="col-span-2 flex items-center gap-1 text-rose-700 font-medium">
+                      <Clock className="h-3.5 w-3.5" /> Consume by:{' '}
                       {formatDateTime(offer.lastConsumptionDatetime)}
                     </span>
                   </div>
@@ -161,12 +210,12 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                     >
                       <Eye className="h-3.5 w-3.5" /> View Details
                     </Link>
-                    {offer.status !== 'CLOSED' && offer.status !== 'EXPIRED' && (
+                    {effectiveStatus !== 'CLOSED' && effectiveStatus !== 'EXPIRED' && (
                       <>
                         <button
                           type="button"
                           onClick={() => openEdit(offer)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-slate-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                         >
                           <Edit2 className="h-3.5 w-3.5" /> Edit
                         </button>
@@ -191,62 +240,117 @@ export const ProviderFoodDonationsPage: React.FC = () => {
         open={Boolean(editItem)}
         onClose={() => setEditItem(null)}
         title="Edit Food Donation Listing"
-        maxWidth="md"
+        maxWidth="lg"
       >
-        <form onSubmit={handleEditSave} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Food Name *</label>
-            <input
-              type="text"
-              required
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Total Quantity ({editItem?.quantityUnit}) *
-            </label>
-            <input
-              type="number"
-              min={
-                editItem
-                  ? Math.max(1, getFoodAllocatedQuantity(editItem.id, state.foodDonationRequests))
-                  : 1
-              }
-              required
-              value={editQty}
-              onChange={(e) => setEditQty(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Description *</label>
-            <textarea
-              rows={3}
-              required
-              value={editDesc}
-              onChange={(e) => setEditDesc(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditItem(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
-            >
-              Save Changes
-            </button>
-          </div>
-        </form>
+        {editItem && (
+          <form key={editItem.id} onSubmit={handleEditSave} className="space-y-4">
+            {editError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                {editError}
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#46524E]">Food Name *</label>
+                <input
+                  name="foodName"
+                  type="text"
+                  required
+                  defaultValue={editItem.foodName}
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#46524E]">
+                  Total Quantity ({editItem.quantityUnit}) *
+                </label>
+                <input
+                  name="totalQuantity"
+                  type="number"
+                  min={Math.max(1, getFoodAllocatedQuantity(editItem.id, state.foodDonationRequests))}
+                  required
+                  defaultValue={editItem.totalQuantity}
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#46524E]">
+                  Preparation Date &amp; Time *
+                </label>
+                <input
+                  name="preparationDatetime"
+                  type="datetime-local"
+                  required
+                  defaultValue={toDateTimeInputValue(editItem.preparationDatetime)}
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#46524E]">
+                  Last-Consumption Deadline *
+                </label>
+                <input
+                  name="lastConsumptionDatetime"
+                  type="datetime-local"
+                  required
+                  defaultValue={toDateTimeInputValue(editItem.lastConsumptionDatetime)}
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#46524E]">
+                  Direct Delivery Time *
+                </label>
+                <input
+                  name="deliveryTime"
+                  type="datetime-local"
+                  required
+                  defaultValue={toDateTimeInputValue(editItem.deliveryTime)}
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#46524E]">
+                  Availability Date *
+                </label>
+                <input
+                  name="availabilityDate"
+                  type="date"
+                  required
+                  defaultValue={toDateInputValue(editItem.availabilityDate)}
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#46524E]">Description *</label>
+              <textarea
+                name="description"
+                rows={3}
+                required
+                defaultValue={editItem.description}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditItem(null)}
+                className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       <ConfirmDialog
@@ -273,18 +377,18 @@ export const ProviderAddFoodPage: React.FC = () => {
   const { currentUser, currentOrganisation, runAction } = useDemoApp();
   const navigate = useNavigate();
 
-  const [foodName, setFoodName] = useState('');
-  const [description, setDescription] = useState('');
-  const [foodType, setFoodType] = useState<FoodType>('SURPLUS');
-  const [mealCategory, setMealCategory] = useState<MealCategory>('LUNCH');
-  const [totalQuantity, setTotalQuantity] = useState(50);
-  const [quantityUnit, setQuantityUnit] = useState<FoodUnit>('SERVINGS');
-  const [estimatedServings, setEstimatedServings] = useState(50);
-  const [preparationDatetime, setPreparationDatetime] = useState('2026-12-03T11:30');
-  const [lastConsumptionDatetime, setLastConsumptionDatetime] = useState('2026-12-03T19:30');
-  const [availabilityDate, setAvailabilityDate] = useState('2026-12-03');
-  const [location, setLocation] = useState(currentOrganisation?.address ?? '');
-  const [deliveryTime, setDeliveryTime] = useState('2026-12-03T14:00');
+  const initialDates = useMemo(() => {
+    const now = new Date();
+    const delivery = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+    const consumeBy = new Date(now.getTime() + 6 * 60 * 60 * 1000);
+    return {
+      preparationDatetime: toDateTimeInputValue(now),
+      lastConsumptionDatetime: toDateTimeInputValue(consumeBy),
+      deliveryTime: toDateTimeInputValue(delivery),
+      availabilityDate: toDateInputValue(now),
+    };
+  }, []);
+
   const [safetyAccepted, setSafetyAccepted] = useState(true);
   const [error, setError] = useState('');
 
@@ -295,21 +399,53 @@ export const ProviderAddFoodPage: React.FC = () => {
     currentOrganisation.organisationStatus === 'ACTIVE' &&
     currentOrganisation.offersFood;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
-    if (!foodName.trim() || !description.trim() || !location.trim()) {
-      setError('Please complete all required fields.');
+    const fd = new FormData(e.currentTarget);
+    const foodName = String(fd.get('foodName') ?? '').trim();
+    const description = String(fd.get('description') ?? '').trim();
+    const foodType = String(fd.get('foodType') ?? 'SURPLUS') as FoodType;
+    const mealCategory = String(fd.get('mealCategory') ?? 'LUNCH') as MealCategory;
+    const totalQuantity = Number(fd.get('totalQuantity'));
+    const quantityUnit = String(fd.get('quantityUnit') ?? 'SERVINGS') as FoodUnit;
+    const estimatedServings = Number(fd.get('estimatedServings'));
+    const preparationDatetime = String(fd.get('preparationDatetime') ?? '').trim();
+    const lastConsumptionDatetime = String(fd.get('lastConsumptionDatetime') ?? '').trim();
+    const availabilityDate = String(fd.get('availabilityDate') ?? '').trim();
+    const location = String(fd.get('location') ?? '').trim();
+    const deliveryTime = String(fd.get('deliveryTime') ?? '').trim();
+
+    if (
+      !foodName ||
+      !description ||
+      !location ||
+      !preparationDatetime ||
+      !lastConsumptionDatetime ||
+      !availabilityDate ||
+      !deliveryTime
+    ) {
+      setError('Please complete all required fields and date/time values.');
       return;
     }
-    if (new Date(lastConsumptionDatetime) <= new Date(preparationDatetime)) {
+    const prepDate = new Date(preparationDatetime);
+    const consumeDate = new Date(lastConsumptionDatetime);
+    if (Number.isNaN(prepDate.getTime()) || Number.isNaN(consumeDate.getTime())) {
+      setError('Please enter valid preparation and last-consumption dates.');
+      return;
+    }
+    if (consumeDate.getTime() <= prepDate.getTime()) {
       setError('Last-consumption deadline must be after preparation date/time.');
+      return;
+    }
+    if (consumeDate.getTime() <= Date.now()) {
+      setError('Last-consumption deadline must be in the future; expired food cannot be listed.');
       return;
     }
     const ok = runAction((s) =>
       pagirvuMockService.createFoodOffer(s, currentUser.id, currentOrganisation.id, {
-        foodName: foodName.trim(),
-        description: description.trim(),
+        foodName,
+        description,
         foodType,
         mealCategory,
         totalQuantity,
@@ -318,7 +454,7 @@ export const ProviderAddFoodPage: React.FC = () => {
         preparationDatetime,
         lastConsumptionDatetime,
         availabilityDate,
-        location: location.trim(),
+        location,
         deliveryTime,
         safetyDeclarationAccepted: safetyAccepted,
       }),
@@ -342,7 +478,7 @@ export const ProviderAddFoodPage: React.FC = () => {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5"
+          className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-5"
         >
           {error && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
@@ -352,22 +488,22 @@ export const ProviderAddFoodPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700">Food Name / Title *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Food Name / Title *</label>
               <input
+                name="foodName"
                 type="text"
                 required
-                value={foodName}
-                onChange={(e) => setFoodName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                defaultValue=""
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 placeholder="e.g., Steamed Rice, Sambar & Vegetable Curry Meals"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Food Type *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Food Type *</label>
               <select
-                value={foodType}
-                onChange={(e) => setFoodType(e.target.value as FoodType)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                name="foodType"
+                defaultValue="SURPLUS"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 <option value="SURPLUS">Surplus Food (Prepared, Unserved)</option>
                 <option value="PLANNED">Planned Food (Prepared for NGO)</option>
@@ -376,26 +512,26 @@ export const ProviderAddFoodPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-[#46524E]">
               Preparation &amp; Packaging Description *
             </label>
             <textarea
+              name="description"
               rows={3}
               required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              defaultValue=""
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               placeholder="Describe meal contents, allergen/veg info, and hygienic container packing..."
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Meal Category *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Meal Category *</label>
               <select
-                value={mealCategory}
-                onChange={(e) => setMealCategory(e.target.value as MealCategory)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                name="mealCategory"
+                defaultValue="LUNCH"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {MEAL_CATEGORIES.map((m) => (
                   <option key={m.value} value={m.value}>
@@ -405,22 +541,22 @@ export const ProviderAddFoodPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Quantity *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
               <input
+                name="totalQuantity"
                 type="number"
                 min={1}
                 required
-                value={totalQuantity}
-                onChange={(e) => setTotalQuantity(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                defaultValue={50}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Controlled Unit *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Controlled Unit *</label>
               <select
-                value={quantityUnit}
-                onChange={(e) => setQuantityUnit(e.target.value as FoodUnit)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                name="quantityUnit"
+                defaultValue="SERVINGS"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {FOOD_UNITS.map((u) => (
                   <option key={u} value={u}>
@@ -430,82 +566,82 @@ export const ProviderAddFoodPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Estimated Servings *
               </label>
               <input
+                name="estimatedServings"
                 type="number"
                 min={0}
                 required
-                value={estimatedServings}
-                onChange={(e) => setEstimatedServings(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                defaultValue={50}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Preparation Date &amp; Time *
               </label>
               <input
+                name="preparationDatetime"
                 type="datetime-local"
                 required
-                value={preparationDatetime}
-                onChange={(e) => setPreparationDatetime(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                defaultValue={initialDates.preparationDatetime}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Last-Consumption Deadline *
               </label>
               <input
+                name="lastConsumptionDatetime"
                 type="datetime-local"
                 required
-                value={lastConsumptionDatetime}
-                onChange={(e) => setLastConsumptionDatetime(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                defaultValue={initialDates.lastConsumptionDatetime}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Direct Delivery Time *
               </label>
               <input
+                name="deliveryTime"
                 type="datetime-local"
                 required
-                value={deliveryTime}
-                onChange={(e) => setDeliveryTime(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                defaultValue={initialDates.deliveryTime}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Availability Date *
               </label>
               <input
+                name="availabilityDate"
                 type="date"
                 required
-                value={availabilityDate}
-                onChange={(e) => setAvailabilityDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                defaultValue={initialDates.availabilityDate}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Pickup / Dispatch Location *
               </label>
               <input
+                name="location"
                 type="text"
                 required
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                defaultValue={currentOrganisation?.address ?? ''}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -535,13 +671,13 @@ export const ProviderAddFoodPage: React.FC = () => {
           <div className="flex justify-end gap-3">
             <Link
               to="/provider/food-donations"
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-sm font-medium text-[#46524E]"
             >
               Cancel
             </Link>
             <button
               type="submit"
-              className="rounded-lg bg-forest-900 px-6 py-2 text-sm font-semibold text-white hover:bg-forest-800"
+              className="rounded-lg bg-[#126B43] px-6 py-2 text-sm font-semibold text-white hover:bg-[#0E5837]"
             >
               Publish Food Listing
             </button>
@@ -566,7 +702,7 @@ export const ProviderFoodDetailPage: React.FC = () => {
         >
           <ArrowLeft className="h-4 w-4" /> Back to Food Donations
         </Link>
-        <p className="text-sm text-slate-600">Food donation listing not found.</p>
+        <p className="text-sm text-[#64716D]">Food donation listing not found.</p>
       </div>
     );
   }
@@ -574,6 +710,7 @@ export const ProviderFoodDetailPage: React.FC = () => {
   const reqs = state.foodDonationRequests.filter((r) => r.foodDonationId === offer.id);
   const allocated = getFoodAllocatedQuantity(offer.id, state.foodDonationRequests);
   const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
+  const effectiveStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
 
   return (
     <div className="space-y-6">
@@ -584,7 +721,7 @@ export const ProviderFoodDetailPage: React.FC = () => {
         <ArrowLeft className="h-4 w-4" /> Back to My Food Donations
       </Link>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="grid grid-cols-1 md:grid-cols-12">
           <img
             src={offer.imageUrl || PAGIRVU_IMAGES.food}
@@ -594,37 +731,42 @@ export const ProviderFoodDetailPage: React.FC = () => {
           <div className="p-6 md:col-span-7 space-y-4">
             <div className="flex flex-wrap gap-2">
               <StatusBadge status={offer.foodType} />
-              <StatusBadge status={offer.status} />
+              <StatusBadge status={effectiveStatus} />
             </div>
             <h1 className="text-2xl font-bold text-navy-900">{offer.foodName}</h1>
-            <p className="text-sm text-slate-600">{offer.description}</p>
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-3">
+            <p className="text-sm text-[#64716D]">{offer.description}</p>
+            {effectiveStatus === 'EXPIRED' && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+                This food listing has passed its consume-by deadline and is EXPIRED. New NGO requests, acceptances, and handover dispatches are blocked.
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F7F8F6] p-4 text-xs sm:grid-cols-3">
               <div>
-                <span className="text-slate-500">Total Quantity</span>
+                <span className="text-[#64716D]">Total Quantity</span>
                 <p className="font-bold text-navy-900">
                   {offer.totalQuantity} {offer.quantityUnit}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">Allocated</span>
+                <span className="text-[#64716D]">Allocated</span>
                 <p className="font-bold text-navy-900">
                   {allocated} {offer.quantityUnit}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">Remaining Available</span>
+                <span className="text-[#64716D]">Remaining Available</span>
                 <p className="font-bold text-forest-800">
                   {remaining} {offer.quantityUnit}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 flex items-center gap-1">
+                <span className="text-[#64716D] flex items-center gap-1">
                   <Calendar className="h-3 w-3" /> Prepared
                 </span>
                 <p className="font-medium">{formatDateTime(offer.preparationDatetime)}</p>
               </div>
               <div>
-                <span className="text-slate-500 flex items-center gap-1">
+                <span className="text-[#64716D] flex items-center gap-1">
                   <Clock className="h-3 w-3" /> Consume By
                 </span>
                 <p className="font-medium text-rose-700">
@@ -632,7 +774,7 @@ export const ProviderFoodDetailPage: React.FC = () => {
                 </p>
               </div>
               <div>
-                <span className="text-slate-500 flex items-center gap-1">
+                <span className="text-[#64716D] flex items-center gap-1">
                   <MapPin className="h-3 w-3" /> Location
                 </span>
                 <p className="font-medium">{offer.location}</p>
@@ -642,12 +784,12 @@ export const ProviderFoodDetailPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <h2 className="mb-3 text-base font-semibold text-navy-900">
           NGO Allocations &amp; Requests Linked to This Offer ({reqs.length})
         </h2>
         {reqs.length === 0 ? (
-          <p className="text-sm text-slate-500">No requests linked yet.</p>
+          <p className="text-sm text-[#64716D]">No requests linked yet.</p>
         ) : (
           <div className="space-y-3">
             {reqs.map((r) => {
@@ -656,16 +798,16 @@ export const ProviderFoodDetailPage: React.FC = () => {
               return (
                 <div
                   key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5E9E6] p-3.5 text-xs"
                 >
                   <div>
                     <p className="text-sm font-semibold text-navy-900">{ngo?.name}</p>
-                    <p className="text-slate-600">
+                    <p className="text-[#64716D]">
                       Initiated by {r.initiatedBy} • Proposed: {r.proposedQuantity}{' '}
                       {offer.quantityUnit}
                       {r.agreedQuantity ? ` • Agreed: ${r.agreedQuantity} ${offer.quantityUnit}` : ''}
                     </p>
-                    <p className="text-slate-500">
+                    <p className="text-[#64716D]">
                       Handover Batches: {batches.length}
                     </p>
                   </div>

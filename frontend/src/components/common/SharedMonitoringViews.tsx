@@ -35,17 +35,17 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
   const { page, setPage, totalPages, totalItems, paginatedItems } = usePagination(filtered, 8);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-navy-900">{title}</h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#64716D]">
             Immutable action log capturing actor, target, action, and timestamp (no passwords or secrets stored).
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#7E8985]" />
             <input
               type="text"
               value={search}
@@ -54,7 +54,7 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
                 setPage(1);
               }}
               placeholder="Search actor or action..."
-              className="rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:border-forest-700 focus:outline-none"
+              className="rounded-lg border border-[#D8DFDA] bg-white py-1.5 pl-8 pr-3 text-sm focus:border-forest-700 focus:outline-none"
             />
           </div>
           <select
@@ -63,7 +63,7 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
               setRoleFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-forest-700 focus:outline-none"
+            className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-sm focus:border-forest-700 focus:outline-none"
           >
             <option value="ALL">All Roles</option>
             <option value="MANAGER_OWNER">Manager / Owner</option>
@@ -77,7 +77,7 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr className="border-b border-[#E5E9E6] text-xs font-semibold uppercase tracking-wider text-[#64716D]">
               <th className="py-2.5 pr-4">Timestamp</th>
               <th className="py-2.5 pr-4">Actor</th>
               <th className="py-2.5 pr-4">Role</th>
@@ -85,22 +85,22 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
               <th className="py-2.5">Summary</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#F1F5F3]">
             {paginatedItems.map((rec) => (
-              <tr key={rec.id} className="hover:bg-slate-50/80">
-                <td className="whitespace-nowrap py-3 pr-4 text-xs text-slate-500">
+              <tr key={rec.id} className="hover:bg-[#F7F8F6]/80">
+                <td className="whitespace-nowrap py-3 pr-4 text-xs text-[#64716D]">
                   {formatDateTime(rec.actionTime)}
                 </td>
                 <td className="whitespace-nowrap py-3 pr-4 font-medium text-navy-900">
                   {rec.actorName}
                 </td>
-                <td className="whitespace-nowrap py-3 pr-4 text-xs text-slate-600">
+                <td className="whitespace-nowrap py-3 pr-4 text-xs text-[#64716D]">
                   {rec.actorRole === 'SYSTEM' ? 'System' : ROLE_LABELS[rec.actorRole]}
                 </td>
                 <td className="whitespace-nowrap py-3 pr-4">
                   <StatusBadge status="PENDING" label={formatEnumLabel(rec.actionType)} />
                 </td>
-                <td className="py-3 text-xs leading-relaxed text-slate-700">{rec.summary}</td>
+                <td className="py-3 text-xs leading-relaxed text-[#46524E]">{rec.summary}</td>
               </tr>
             ))}
           </tbody>
@@ -178,12 +178,12 @@ export const SharedReportsPanel: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div>
-          <h2 className="text-base font-semibold text-navy-900">
+          <h2 className="text-[16px] font-semibold text-[#182329]">
             Phase 5 Monitoring Summary (Demo Data)
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="mt-0.5 text-[13px] text-[#64716D]">
             Reuses Phase 2 Food and Phase 3 Goods handover confirmations; clearly distinguishes donor-reported vs. NGO-confirmed external money.
           </p>
         </div>
@@ -196,54 +196,72 @@ export const SharedReportsPanel: React.FC = () => {
               description: 'Report export generated in prototype mode (no backend file written).',
             })
           }
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-navy-900 hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#D8DFDA] bg-white px-3.5 py-2 text-[13px] font-medium text-[#182329] hover:bg-[#F7F8F6] transition-colors"
         >
-          <Download className="h-4 w-4" />
+          <Download className="h-4 w-4 text-[#64716D]" />
           Export Summary (Demo)
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">Food Distributed (Confirmed Receipts)</p>
-          <p className="mt-1 text-2xl font-bold text-forest-900">{totalFoodDistributed} units</p>
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <div className="flex items-center justify-between">
+            <p className="text-[12px] font-medium text-[#64716D]">Food Distributed (Confirmed)</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#126B43]" />
+          </div>
+          <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#126B43] tabular-nums">
+            {totalFoodDistributed} units
+          </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">Goods Distributed (Confirmed Receipts)</p>
-          <p className="mt-1 text-2xl font-bold text-navy-900">{totalGoodsDistributed} units</p>
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <div className="flex items-center justify-between">
+            <p className="text-[12px] font-medium text-[#64716D]">Goods Distributed (Confirmed)</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />
+          </div>
+          <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#D97706] tabular-nums">
+            {totalGoodsDistributed} units
+          </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">Donor-Reported Money (All)</p>
-          <p className="mt-1 text-2xl font-bold text-amber-700">{formatCurrency(totalReportedMoney)}</p>
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <div className="flex items-center justify-between">
+            <p className="text-[12px] font-medium text-[#64716D]">Donor-Reported Money (All)</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#94600A]" />
+          </div>
+          <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#94600A] tabular-nums">
+            {formatCurrency(totalReportedMoney)}
+          </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">NGO-Confirmed Money (Verified)</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700">
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <div className="flex items-center justify-between">
+            <p className="text-[12px] font-medium text-[#64716D]">NGO-Confirmed Money (Verified)</p>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#285D99]" />
+          </div>
+          <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#285D99] tabular-nums">
             {formatCurrency(totalConfirmedMoney)}
           </p>
-          <p className="mt-0.5 text-[11px] text-rose-600">
+          <p className="mt-1 text-[11px] font-medium text-[#B83D35]">
             Disputed: {formatCurrency(totalDisputedMoney)}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold text-navy-900">
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <h3 className="mb-3 text-[15px] font-semibold text-[#182329]">
             Donation Volume Trends (Illustrative + Live Prototype State)
           </h3>
           <DonationTrendsChart data={trendData} />
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold text-navy-900">
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <h3 className="mb-3 text-[15px] font-semibold text-[#182329]">
             Direct Money: Donor-Reported vs. NGO-Confirmed
           </h3>
           <MoneyComparisonChart data={moneyChartData} />
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 className="mb-3 text-sm font-semibold text-navy-900">
+      <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+        <h3 className="mb-3 text-[15px] font-semibold text-[#182329]">
           Organisation Verification &amp; Status Breakdown
         </h3>
         <OrganisationStatusChart data={orgChartData} />

@@ -68,7 +68,7 @@ export const AdminManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
           >
             <Plus className="h-4 w-4" />
             Create Admin Account
@@ -76,11 +76,11 @@ export const AdminManagementPage: React.FC = () => {
         }
       />
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-[#E5E9E6] bg-[#F7F8F6] text-xs font-semibold uppercase tracking-wider text-[#64716D]">
                 <th className="px-5 py-3">Admin Name</th>
                 <th className="px-5 py-3">Login Email</th>
                 <th className="px-5 py-3">Phone</th>
@@ -89,16 +89,16 @@ export const AdminManagementPage: React.FC = () => {
                 <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#F1F5F3]">
               {admins.map((adm) => (
-                <tr key={adm.id} className="hover:bg-slate-50/70">
+                <tr key={adm.id} className="hover:bg-[#F7F8F6]/70">
                   <td className="px-5 py-3.5 font-medium text-navy-900">{adm.fullName}</td>
-                  <td className="px-5 py-3.5 font-mono text-xs text-slate-600">{adm.email}</td>
-                  <td className="px-5 py-3.5 text-xs text-slate-600">{adm.phone}</td>
+                  <td className="px-5 py-3.5 font-mono text-xs text-[#64716D]">{adm.email}</td>
+                  <td className="px-5 py-3.5 text-xs text-[#64716D]">{adm.phone}</td>
                   <td className="px-5 py-3.5">
                     <StatusBadge status={adm.accountStatus} />
                   </td>
-                  <td className="px-5 py-3.5 text-xs text-slate-500">
+                  <td className="px-5 py-3.5 text-xs text-[#64716D]">
                     {formatDateTime(adm.createdAt)}
                   </td>
                   <td className="px-5 py-3.5 text-right">
@@ -106,7 +106,7 @@ export const AdminManagementPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openEdit(adm)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                         Edit
@@ -149,35 +149,35 @@ export const AdminManagementPage: React.FC = () => {
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Full Name *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Full Name *</label>
             <input
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               placeholder="e.g., Priya Natarajan"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Admin Email *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Admin Email *</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               placeholder="name@pagirvu.demo"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Phone Number *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Phone Number *</label>
             <input
               type="tel"
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               placeholder="+91 98400 00000"
             />
           </div>
@@ -185,13 +185,13 @@ export const AdminManagementPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+              className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               Create Admin
             </button>
@@ -209,36 +209,36 @@ export const AdminManagementPage: React.FC = () => {
       >
         <form onSubmit={handleEditSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Full Name *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Full Name *</label>
             <input
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Phone Number *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Phone Number *</label>
             <input
               type="tel"
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setEditAdmin(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+              className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               Save Changes
             </button>

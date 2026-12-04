@@ -15,13 +15,13 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   action,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+    <div className="flex flex-col items-center justify-center rounded-[10px] border border-dashed border-[#D3DAD5] bg-white px-6 py-12 text-center">
+      <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#F1F5F3] text-[#64716D]">
         <Icon className="h-6 w-6" />
       </div>
-      <h3 className="mt-4 text-base font-semibold text-navy-900">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-slate-500">{description}</p>
-      {action && <div className="mt-5">{action}</div>}
+      <h3 className="text-[15px] font-semibold text-[#182329]">{title}</h3>
+      <p className="mt-1 max-w-md text-[13px] text-[#64716D] leading-relaxed">{description}</p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 };

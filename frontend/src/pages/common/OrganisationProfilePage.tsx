@@ -6,12 +6,14 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { DocumentPreviewModal } from '../../components/dialogs/DocumentPreviewModal';
 import { ConfirmDialog } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useToast } from '../../context/ToastContext';
 import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
 import { DocumentType, ProviderClassification, VerificationDocument } from '../../types';
 import { DOCUMENT_TYPE_LABELS, formatDateTime, formatFileSize } from '../../utils/format';
 
 export const OrganisationProfilePage: React.FC = () => {
   const { currentUser, currentOrganisation, state, runAction } = useDemoApp();
+  const { addToast } = useToast();
   const [previewDoc, setPreviewDoc] = useState<VerificationDocument | null>(null);
   const [confirmSensitiveSave, setConfirmSensitiveSave] = useState(false);
 
@@ -148,7 +150,14 @@ export const OrganisationProfilePage: React.FC = () => {
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 8) return;
+    if (newPassword.length < 8) {
+      addToast({
+        type: 'error',
+        title: 'Password too short',
+        description: 'New password must be at least 8 characters long.',
+      });
+      return;
+    }
     const ok = runAction((s) => pagirvuMockService.changeDemoPassword(s, currentUser.id));
     if (ok) {
       setCurrentPassword('');
@@ -199,24 +208,24 @@ export const OrganisationProfilePage: React.FC = () => {
         {/* Profile Form */}
         <form
           onSubmit={handleSaveSubmit}
-          className="lg:col-span-7 space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="lg:col-span-7 space-y-5 rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-base font-semibold text-navy-900">Organisation Details</h2>
-            <span className="text-xs text-slate-500">
+          <div className="flex items-center justify-between border-b border-[#E5E9E6] pb-3">
+            <h2 className="text-[16px] font-semibold text-[#182329]">1. Organisation Information</h2>
+            <span className="text-xs text-[#64716D]">
               Submitted: {formatDateTime(currentOrganisation.submittedForReviewAt)}
             </span>
           </div>
 
-          <fieldset disabled={isSuspendedOrInactive} className="space-y-4 disabled:opacity-60">
-            <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950">
+          <fieldset disabled={isSuspendedOrInactive} className="space-y-5 disabled:opacity-60">
+            <div className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2]/70 p-3 text-xs text-[#6F4604]">
               <strong>Sensitive Fields (Trigger Admin Re-Verification if Approved):</strong> Legal
               Name, Registration Number, Address, Provider Capabilities / Classification.
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#182329]">
                   Legal Organisation Name *
                 </label>
                 <input
@@ -224,11 +233,11 @@ export const OrganisationProfilePage: React.FC = () => {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="pg-input mt-1"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#182329]">
                   Registration Number *
                 </label>
                 <input
@@ -236,61 +245,137 @@ export const OrganisationProfilePage: React.FC = () => {
                   required
                   value={registrationNumber}
                   onChange={(e) => setRegistrationNumber(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="pg-input mt-1"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-700">Address *</label>
+                <label className="block text-xs font-medium text-[#182329]">Address *</label>
                 <input
                   type="text"
                   required
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="pg-input mt-1"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">City *</label>
+                <label className="block text-xs font-medium text-[#182329]">City *</label>
                 <input
                   type="text"
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="pg-input mt-1"
                 />
               </div>
             </div>
 
-            {currentOrganisation.organisationType === 'PROVIDER' && (
-              <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+            {/* Section 2: Contact Information */}
+            <div className="border-t border-[#E5E9E6] pt-4 space-y-4">
+              <div>
+                <h3 className="text-[14px] font-semibold text-[#182329]">
+                  2. Contact Information
+                </h3>
+                <p className="text-[12px] text-[#64716D]">
+                  Ordinary contact details — retains approved verification status and logs an audit entry.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-semibold text-navy-900">
-                    Donation Capabilities
+                  <label className="block text-xs font-medium text-[#182329]">
+                    Contact Person *
                   </label>
-                  <div className="mt-2 flex flex-col gap-1.5 text-sm">
-                    <label className="inline-flex items-center gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={contactPerson}
+                    onChange={(e) => setContactPerson(e.target.value)}
+                    className="pg-input mt-1"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#182329]">
+                    Contact Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    className="pg-input mt-1"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#182329]">
+                    Contact Phone *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    className="pg-input mt-1"
+                  />
+                </div>
+              </div>
+
+              {currentOrganisation.organisationType === 'NGO' && (
+                <div>
+                  <label className="block text-xs font-medium text-[#182329]">
+                    Official Contact &amp; Direct Money Donation Instructions (Phase 4 Display)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={officialDonationInstructions}
+                    onChange={(e) => setOfficialDonationInstructions(e.target.value)}
+                    className="pg-textarea mt-1"
+                    placeholder="Official Trust bank/UPI handle or office cheque contact details. Never store bank passwords or UPI PINs."
+                  />
+                </div>
+              )}
+
+              <div className="flex items-center justify-between rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-3.5 py-2.5 text-xs text-[#64716D]">
+                <span className="flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 text-[#7E8985]" />
+                  Login Email (Read-only in Phase 1):{' '}
+                  <strong className="font-mono text-[#182329]">{currentUser.email}</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Section 3: Donation Capabilities */}
+            {currentOrganisation.organisationType === 'PROVIDER' && (
+              <div className="grid grid-cols-1 gap-4 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#182329]">
+                    3. Donation Capabilities
+                  </label>
+                  <div className="mt-2 flex flex-col gap-2 text-sm text-[#182329]">
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={offersFood}
                         onChange={(e) => setOffersFood(e.target.checked)}
+                        className="h-4 w-4 rounded border-[#D8DFDA] text-[#126B43] focus:ring-[#126B43]"
                       />
                       Offers Food
                     </label>
-                    <label className="inline-flex items-center gap-2">
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={offersGoods}
                         onChange={(e) => setOffersGoods(e.target.checked)}
+                        className="h-4 w-4 rounded border-[#D8DFDA] text-[#126B43] focus:ring-[#126B43]"
                       />
                       Offers Goods
                     </label>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-navy-900">
+                  <label className="block text-xs font-semibold text-[#182329]">
                     Provider Classification
                   </label>
                   <select
@@ -298,7 +383,7 @@ export const OrganisationProfilePage: React.FC = () => {
                     onChange={(e) =>
                       setProviderClassification(e.target.value as ProviderClassification | '')
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="pg-select mt-1"
                   >
                     <option value="">Optional (Goods-only)</option>
                     <option value="REGULAR">REGULAR</option>
@@ -309,116 +394,46 @@ export const OrganisationProfilePage: React.FC = () => {
               </div>
             )}
 
-            <div className="border-t border-slate-100 pt-4">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-forest-800">
-                Ordinary Contact Details (Retains Approved Status &amp; Audited)
-              </p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Contact Person *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={contactPerson}
-                    onChange={(e) => setContactPerson(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Contact Email *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={contactEmail}
-                    onChange={(e) => setContactEmail(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">
-                    Contact Phone *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {currentOrganisation.organisationType === 'NGO' && (
-              <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Official Contact &amp; Direct Money Donation Instructions (Phase 4 Display)
-                </label>
-                <textarea
-                  rows={3}
-                  value={officialDonationInstructions}
-                  onChange={(e) => setOfficialDonationInstructions(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  placeholder="Official Trust bank/UPI handle or office cheque contact details. Never store bank passwords or UPI PINs."
-                />
-              </div>
-            )}
-
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-slate-400" />
-                Login Email (Read-only in Phase 1):{' '}
-                <strong className="font-mono text-navy-900">{currentUser.email}</strong>
-              </span>
-            </div>
-
-            <button
-              type="submit"
-              className="rounded-lg bg-forest-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800"
-            >
+            <button type="submit" className="pg-btn-primary">
               Save Profile Changes
             </button>
           </fieldset>
         </form>
 
-        {/* Right Column: Documents + Password */}
+        {/* Right Column: Section 4 Documents + Section 5 Status & Account Security */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-navy-900">
-                Verification Documents ({activeDocs.length} active)
+              <h2 className="text-[16px] font-semibold text-[#182329]">
+                4. Verification Documents ({activeDocs.length} active)
               </h2>
-              <ShieldCheck className="h-5 w-5 text-forest-800" />
+              <ShieldCheck className="h-5 w-5 text-[#126B43]" />
             </div>
 
             {!isSuspendedOrInactive && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-navy-900">
-                    <FileUp className="h-4 w-4 text-forest-800" />
+              <div className="rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[#182329]">
+                    <FileUp className="h-4 w-4 text-[#126B43]" />
                     Upload / Replace Document (PDF/JPG/PNG ≤ 5 MB)
                   </span>
                   <button
                     type="button"
                     onClick={handleUploadDemoFile}
-                    className="rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-navy-900 hover:bg-slate-100"
+                    className="rounded-md border border-[#D8DFDA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#182329] hover:bg-[#F7F8F6]"
                   >
                     Upload Demo File
                   </button>
                 </div>
 
                 {uploadError && (
-                  <p className="text-xs text-rose-700">{uploadError}</p>
+                  <p className="text-xs font-medium text-[#B83D35]">{uploadError}</p>
                 )}
 
                 <select
                   value={docType}
                   onChange={(e) => setDocType(e.target.value as DocumentType)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                  className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs text-[#182329]"
                 >
                   {availableDocTypes.map((dt) => (
                     <option key={dt} value={dt}>
@@ -433,7 +448,7 @@ export const OrganisationProfilePage: React.FC = () => {
                     value={customDocLabel}
                     onChange={(e) => setCustomDocLabel(e.target.value)}
                     placeholder="Custom document description"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs text-[#182329]"
                   />
                 )}
 
@@ -441,7 +456,7 @@ export const OrganisationProfilePage: React.FC = () => {
                   <select
                     value={replaceDocId}
                     onChange={(e) => setReplaceDocId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                    className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs text-[#182329]"
                   >
                     <option value="">Add as new additional document</option>
                     {orgDocs
@@ -458,7 +473,7 @@ export const OrganisationProfilePage: React.FC = () => {
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                   onChange={handleFileUpload}
-                  className="block w-full text-xs text-slate-600 file:mr-2 file:rounded file:border file:border-slate-300 file:bg-white file:px-2.5 file:py-1 file:text-xs"
+                  className="block w-full text-xs text-[#64716D] file:mr-2 file:rounded-md file:border file:border-[#D8DFDA] file:bg-white file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-[#182329]"
                 />
               </div>
             )}
@@ -467,30 +482,30 @@ export const OrganisationProfilePage: React.FC = () => {
               {orgDocs.map((doc) => (
                 <div
                   key={doc.id}
-                  className="rounded-lg border border-slate-200 p-3 text-xs"
+                  className="rounded-lg border border-[#E5E9E6] p-3 text-xs bg-white"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-navy-900">{doc.originalFileName}</p>
-                      <p className="text-slate-500">
+                      <p className="font-semibold text-[#182329]">{doc.originalFileName}</p>
+                      <p className="text-[#64716D]">
                         {DOCUMENT_TYPE_LABELS[doc.documentType]} • {formatFileSize(doc.fileSizeBytes)}
                       </p>
                     </div>
                     <StatusBadge status={doc.reviewStatus} />
                   </div>
                   {doc.reviewNote && (
-                    <p className="mt-1.5 text-[11px] text-slate-600">
+                    <p className="mt-1.5 text-[11px] text-[#46524E]">
                       Review Note: {doc.reviewNote}
                     </p>
                   )}
                   <div className="mt-2 flex items-center justify-between">
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-[#7E8985]">
                       {formatDateTime(doc.submittedAt)}
                     </span>
                     <button
                       type="button"
                       onClick={() => setPreviewDoc(doc)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-forest-800 hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#126B43] hover:underline"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       Preview
@@ -504,7 +519,7 @@ export const OrganisationProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSubmitForReview}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-navy-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-navy-800"
+                className="pg-btn-primary w-full text-xs"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Submit / Resubmit Application for Admin Review
@@ -514,23 +529,44 @@ export const OrganisationProfilePage: React.FC = () => {
 
           <form
             onSubmit={handlePasswordSubmit}
-            className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3"
+            className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4"
           >
-            <h2 className="text-base font-semibold text-navy-900">
-              Change Password (Simulated)
-            </h2>
+            <div className="flex items-center justify-between border-b border-[#E5E9E6] pb-3">
+              <h2 className="text-[16px] font-semibold text-[#182329]">
+                5. Verification Status &amp; Account Security
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-3.5 text-xs">
+              <div>
+                <div className="text-[#64716D]">Verification Status</div>
+                <div className="mt-1">
+                  <StatusBadge status={currentOrganisation.verificationStatus} />
+                </div>
+              </div>
+              <div>
+                <div className="text-[#64716D]">Account Status</div>
+                <div className="mt-1">
+                  <StatusBadge status={currentOrganisation.organisationStatus} />
+                </div>
+              </div>
+              <div className="col-span-2 text-[11px] text-[#64716D]">
+                Verified At: {formatDateTime(currentOrganisation.verifiedAt)}
+              </div>
+            </div>
+
             <div>
-              <label className="block text-xs font-medium text-slate-700">Current Password</label>
+              <label className="block text-xs font-medium text-[#182329]">Current Password</label>
               <input
                 type="password"
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="pg-input mt-1"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#182329]">
                 New Password (min 8 chars)
               </label>
               <input
@@ -539,13 +575,10 @@ export const OrganisationProfilePage: React.FC = () => {
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="pg-input mt-1"
               />
             </div>
-            <button
-              type="submit"
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-navy-900 hover:bg-slate-50"
-            >
+            <button type="submit" className="pg-btn-secondary text-xs">
               Update Password
             </button>
           </form>

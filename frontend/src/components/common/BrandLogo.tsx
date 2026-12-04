@@ -1,6 +1,6 @@
 import React from 'react';
-import { Leaf } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Leaf } from 'lucide-react';
 
 interface BrandLogoProps {
   to?: string;
@@ -8,34 +8,36 @@ interface BrandLogoProps {
   compact?: boolean;
 }
 
-export const BrandLogo: React.FC<BrandLogoProps> = ({
-  to = '/',
-  dark = false,
-  compact = false,
-}) => {
+export const BrandLogo: React.FC<BrandLogoProps> = ({ to = '/', dark = false, compact = false }) => {
   return (
     <Link to={to} className="inline-flex items-center gap-2.5 group focus:outline-none">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-forest-900 text-white shadow-sm ring-1 ring-forest-800 group-hover:bg-forest-800 transition-colors">
-        <Leaf className="h-5 w-5 text-amber-400" />
+      <div
+        className={`flex items-center justify-center w-9 h-9 rounded-lg border transition-colors ${
+          dark
+            ? 'bg-[#DDF3D7] border-[#DDF3D7]/80 text-[#073B35]'
+            : 'bg-[#126B43] border-[#0E5837] text-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] group-hover:bg-[#0E5837]'
+        }`}
+      >
+        <Leaf className="w-5 h-5" />
       </div>
-      <div className="flex flex-col leading-tight">
-        <span
-          className={`text-lg font-bold tracking-tight ${
-            dark ? 'text-white' : 'text-navy-900'
-          }`}
-        >
-          PAGIRVU
-        </span>
-        {!compact && (
-          <span
+      {!compact && (
+        <div className="leading-tight">
+          <div
+            className={`text-[15px] font-bold tracking-tight ${
+              dark ? 'text-[#F1F5F3]' : 'text-[#182329]'
+            }`}
+          >
+            PAGIRVU
+          </div>
+          <div
             className={`text-[11px] font-medium ${
-              dark ? 'text-slate-300' : 'text-slate-500'
+              dark ? 'text-[#B9CFC8]' : 'text-[#64716D]'
             }`}
           >
             Resource Donation Platform
-          </span>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
     </Link>
   );
 };

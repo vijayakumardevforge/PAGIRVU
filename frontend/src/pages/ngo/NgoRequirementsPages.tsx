@@ -13,6 +13,7 @@ import {
   GOODS_CATEGORIES,
   GOODS_UNITS,
   MEAL_CATEGORIES,
+  toDateInputValue,
 } from '../../utils/format';
 
 export const NgoFoodRequirementsPage: React.FC = () => {
@@ -21,7 +22,9 @@ export const NgoFoodRequirementsPage: React.FC = () => {
 
   const [title, setTitle] = useState('');
   const [mealCategory, setMealCategory] = useState<MealCategory>('LUNCH');
-  const [requiredDate, setRequiredDate] = useState('2026-12-06');
+  const [requiredDate, setRequiredDate] = useState(() =>
+    toDateInputValue(new Date(Date.now() + 3 * 86400000)),
+  );
   const [requiredQuantity, setRequiredQuantity] = useState(50);
   const [quantityUnit, setQuantityUnit] = useState<FoodUnit>('SERVINGS');
   const [estimatedPeople, setEstimatedPeople] = useState(50);
@@ -69,7 +72,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setOpenCreate(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               <Plus className="h-4 w-4" /> Publish Food Requirement
             </button>
@@ -86,12 +89,12 @@ export const NgoFoodRequirementsPage: React.FC = () => {
           return (
             <div
               key={req.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-2.5"
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-2.5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-base font-bold text-navy-900">{req.title}</h3>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-[#64716D]">
                     Needed: <strong>{req.requiredQuantity} {req.quantityUnit}</strong> •{' '}
                     {req.mealCategory} • Required Date: {formatDate(req.requiredDate)} •{' '}
                     {req.location}
@@ -112,14 +115,14 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                           ),
                         )
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] px-2.5 py-1 text-xs font-medium text-[#46524E] hover:bg-[#F7F8F6]"
                     >
                       <XCircle className="h-3.5 w-3.5" /> Close
                     </button>
                   )}
                 </div>
               </div>
-              <p className="text-xs text-slate-500">{req.notes}</p>
+              <p className="text-xs text-[#64716D]">{req.notes}</p>
               <p className="text-xs font-medium text-forest-800">
                 Linked Provider Responses / Requests: {responses.length}
               </p>
@@ -137,7 +140,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Requirement Title / Food Need *
               </label>
               <input
@@ -145,16 +148,16 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 placeholder="e.g., Community Children's Lunch"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Meal Category *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Meal Category *</label>
               <select
                 value={mealCategory}
                 onChange={(e) => setMealCategory(e.target.value as MealCategory)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {MEAL_CATEGORIES.map((m) => (
                   <option key={m.value} value={m.value}>
@@ -167,32 +170,32 @@ export const NgoFoodRequirementsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Required Date *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Required Date *</label>
               <input
                 type="date"
                 required
                 value={requiredDate}
                 onChange={(e) => setRequiredDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Quantity *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
               <input
                 type="number"
                 min={1}
                 required
                 value={requiredQuantity}
                 onChange={(e) => setRequiredQuantity(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Unit *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Unit *</label>
               <select
                 value={quantityUnit}
                 onChange={(e) => setQuantityUnit(e.target.value as FoodUnit)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {FOOD_UNITS.map((u) => (
                   <option key={u} value={u}>
@@ -202,36 +205,36 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Est. People *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Est. People *</label>
               <input
                 type="number"
                 min={1}
                 required
                 value={estimatedPeople}
                 onChange={(e) => setEstimatedPeople(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Delivery Location *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Delivery Location *</label>
             <input
               type="text"
               required
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Notes</label>
+            <label className="block text-xs font-medium text-[#46524E]">Notes</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
 
@@ -239,13 +242,13 @@ export const NgoFoodRequirementsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setOpenCreate(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
             >
               Publish Requirement
             </button>
@@ -264,7 +267,9 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
   const [category, setCategory] = useState<GoodsCategory>('BLANKETS');
   const [requiredQuantity, setRequiredQuantity] = useState(50);
   const [quantityUnit, setQuantityUnit] = useState<GoodsUnit>('PIECES');
-  const [requiredByDate, setRequiredByDate] = useState('2026-12-12');
+  const [requiredByDate, setRequiredByDate] = useState(() =>
+    toDateInputValue(new Date(Date.now() + 7 * 86400000)),
+  );
   const [location, setLocation] = useState(currentOrganisation?.address ?? '');
   const [description, setDescription] = useState('');
 
@@ -308,7 +313,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setOpenCreate(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               <Plus className="h-4 w-4" /> Publish Goods Requirement
             </button>
@@ -321,12 +326,12 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
         {myReqs.map((req) => (
           <div
             key={req.id}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-2"
+            className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-2"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h3 className="text-base font-bold text-navy-900">{req.itemName}</h3>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-[#64716D]">
                   {req.category} • Needed: <strong>{req.requiredQuantity} {req.quantityUnit}</strong>{' '}
                   • By: {formatDate(req.requiredByDate)} • {req.location}
                 </p>
@@ -346,14 +351,14 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
                         ),
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] px-2.5 py-1 text-xs font-medium text-[#46524E]"
                   >
                     <XCircle className="h-3.5 w-3.5" /> Close
                   </button>
                 )}
               </div>
             </div>
-            <p className="text-xs text-slate-500">{req.description}</p>
+            <p className="text-xs text-[#64716D]">{req.description}</p>
           </div>
         ))}
       </div>
@@ -367,21 +372,21 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Item Name *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Item Name *</label>
               <input
                 type="text"
                 required
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Category *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Category *</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as GoodsCategory)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {GOODS_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -394,22 +399,22 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Quantity *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
               <input
                 type="number"
                 min={1}
                 required
                 value={requiredQuantity}
                 onChange={(e) => setRequiredQuantity(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Unit *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Unit *</label>
               <select
                 value={quantityUnit}
                 onChange={(e) => setQuantityUnit(e.target.value as GoodsUnit)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {GOODS_UNITS.map((u) => (
                   <option key={u} value={u}>
@@ -419,36 +424,36 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Required By *</label>
+              <label className="block text-xs font-medium text-[#46524E]">Required By *</label>
               <input
                 type="date"
                 required
                 value={requiredByDate}
                 onChange={(e) => setRequiredByDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Location *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Location *</label>
             <input
               type="text"
               required
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Description *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Description *</label>
             <textarea
               rows={2}
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
 
@@ -456,13 +461,13 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setOpenCreate(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
             >
               Publish Requirement
             </button>

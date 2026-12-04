@@ -1,88 +1,94 @@
 import React from 'react';
-import { RotateCcw, MonitorPlay } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { RotateCcw, Sparkles } from 'lucide-react';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
 import { UserRole } from '../../types';
-import { ROLE_LABELS } from '../../utils/format';
 
-const HOME_BY_ROLE: Record<UserRole, string> = {
-  MANAGER_OWNER: '/manager',
-  ADMIN: '/admin',
-  PROVIDER: '/provider',
-  NGO: '/ngo',
-};
-
-const QUICK_SWITCH_USERS = [
-  { userId: 'user-mgr-1', label: 'Manager / Owner (Arjun S.)', role: 'MANAGER_OWNER' as UserRole },
-  { userId: 'user-adm-1', label: 'Admin (Kavitha R.)', role: 'ADMIN' as UserRole },
-  { userId: 'user-prv-1', label: 'Provider – GreenLeaf (Approved)', role: 'PROVIDER' as UserRole },
-  { userId: 'user-prv-3', label: 'Provider – FreshBite (Event)', role: 'PROVIDER' as UserRole },
-  { userId: 'user-prv-4', label: 'Provider – Harvest (Pending)', role: 'PROVIDER' as UserRole },
-  { userId: 'user-prv-5', label: 'Provider – Metro Events (Rejected)', role: 'PROVIDER' as UserRole },
-  { userId: 'user-ngo-1', label: 'NGO – Hope Foundation (Approved)', role: 'NGO' as UserRole },
-  { userId: 'user-ngo-2', label: 'NGO – Helping Hands (Approved)', role: 'NGO' as UserRole },
-  { userId: 'user-ngo-3', label: 'NGO – Annai Charitable (Receipts)', role: 'NGO' as UserRole },
+export const QUICK_SWITCH_USERS = [
+  { userId: 'user-mgr-1', label: 'Manager / Owner — Arjun Sundaram' },
+  { userId: 'user-adm-1', label: 'Admin — Kavitha Raman' },
+  { userId: 'user-prv-1', label: 'Provider (Approved) — GreenLeaf Services' },
+  { userId: 'user-prv-2', label: 'Provider (Approved) — Sunrise Tech' },
+  { userId: 'user-prv-3', label: 'Provider (Events) — FreshBite Catering' },
+  { userId: 'user-prv-4', label: 'Provider (Pending Review) — Harvest Kitchens' },
+  { userId: 'user-prv-5', label: 'Provider (Rejected) — Metro Events' },
+  { userId: 'user-prv-6', label: 'Provider (Draft Docs) — BlueWave Foods' },
+  { userId: 'user-ngo-1', label: 'NGO (Approved) — Hope Foundation' },
+  { userId: 'user-ngo-2', label: 'NGO (Approved) — Helping Hands' },
+  { userId: 'user-ngo-4', label: 'NGO (Pending) — Vidya Jyothi Trust' },
 ];
+
+function homeRouteForRole(role: UserRole): string {
+  switch (role) {
+    case 'MANAGER_OWNER':
+      return '/manager';
+    case 'ADMIN':
+      return '/admin';
+    case 'PROVIDER':
+      return '/provider';
+    case 'NGO':
+      return '/ngo';
+  }
+}
 
 export const DemoModeBar: React.FC = () => {
   const { state, currentUser, runAction, resetDemoData } = useDemoApp();
   const navigate = useNavigate();
 
-  const handleSwitch = (userId: string) => {
+  const handleQuickSwitch = (userId: string) => {
+    if (!userId || userId === currentUser?.id) return;
     const targetUser = state.users.find((u) => u.id === userId);
-    if (!targetUser) return;
     const ok = runAction((s) => pagirvuMockService.loginDemoUser(s, userId));
-    if (ok) {
-      navigate(HOME_BY_ROLE[targetUser.role]);
+    if (ok && targetUser) {
+      navigate(homeRouteForRole(targetUser.role));
     }
   };
 
   return (
-    <div className="border-b border-amber-200 bg-amber-50/95 px-4 py-2 text-xs text-amber-950">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-md bg-amber-200/80 px-2 py-0.5 font-semibold text-amber-950">
-            <MonitorPlay className="h-3.5 w-3.5" />
-            INTERACTIVE DEMO MODE
+    <div className="border-b border-[#E5E9E6] bg-[#F1F4F1] px-4 py-1.5 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+        <div className="flex items-center gap-2 text-[#5B6763]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0D2] px-2 py-0.5 text-[11px] font-semibold text-[#94600A] border border-[#F6DFB0]">
+            <Sparkles className="h-3 w-3" />
+            Demo Prototype
           </span>
-          <span className="hidden text-amber-900 sm:inline">
-            Frontend prototype with simulated React state &amp; fictional data (no live backend or real payments).
+          <span className="hidden sm:inline">
+            Simulated browser state persisted locally · No external backend or real payment processing
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {currentUser && (
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="demo-role-switcher" className="font-medium text-amber-900">
-                Demo Switcher:
-              </label>
-              <select
-                id="demo-role-switcher"
-                value={currentUser.id}
-                onChange={(e) => handleSwitch(e.target.value)}
-                className="rounded-md border border-amber-300 bg-white px-2 py-1 text-xs font-medium text-navy-900 focus:border-forest-700 focus:outline-none"
-              >
-                {QUICK_SWITCH_USERS.map((item) => (
-                  <option key={item.userId} value={item.userId}>
-                    {item.label}
-                  </option>
-                ))}
-                {!QUICK_SWITCH_USERS.some((q) => q.userId === currentUser.id) && (
-                  <option value={currentUser.id}>
-                    {ROLE_LABELS[currentUser.role]} – {currentUser.fullName}
-                  </option>
-                )}
-              </select>
-            </div>
-          )}
+          <label htmlFor="demo-role-switcher" className="text-[11px] font-medium text-[#64716D]">
+            Demo Switcher:
+          </label>
+          <select
+            id="demo-role-switcher"
+            aria-label="Demo Switcher"
+            value={currentUser?.id ?? ''}
+            onChange={(e) => handleQuickSwitch(e.target.value)}
+            className="max-w-[230px] rounded-md border border-[#D4DCD7] bg-white px-2.5 py-1 text-[12px] font-medium text-[#182329] focus:border-[#126B43] focus:outline-none"
+          >
+            {QUICK_SWITCH_USERS.filter((q) => state.users.some((u) => u.id === q.userId)).map(
+              (item) => (
+                <option key={item.userId} value={item.userId}>
+                  {item.label}
+                </option>
+              ),
+            )}
+            {currentUser && !QUICK_SWITCH_USERS.some((q) => q.userId === currentUser.id) && (
+              <option value={currentUser.id}>
+                Current: {currentUser.fullName} ({currentUser.role})
+              </option>
+            )}
+          </select>
 
           <button
             type="button"
             onClick={resetDemoData}
-            className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-white px-2.5 py-1 font-medium text-amber-950 hover:bg-amber-100 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#D4DCD7] bg-white px-2.5 py-1 text-[12px] font-medium text-[#182329] hover:bg-[#F7F8F6] transition-colors"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="h-3 w-3 text-[#64716D]" />
             Reset Demo Data
           </button>
         </div>

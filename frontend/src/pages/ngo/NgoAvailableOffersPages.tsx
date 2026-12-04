@@ -10,9 +10,11 @@ import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
 import { FoodDonation, GoodsDonation } from '../../types';
 import {
   formatDateTime,
+  getEffectiveFoodStatus,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
   GOODS_CATEGORIES,
+  isFoodExpired,
 } from '../../utils/format';
 
 export const NgoAvailableFoodPage: React.FC = () => {
@@ -34,13 +36,11 @@ export const NgoAvailableFoodPage: React.FC = () => {
   const getProviderName = (id: string) =>
     state.organisations.find((o) => o.id === id)?.name ?? id;
 
-  const visibleOffers = state.foodDonations.filter((f) => {
+  const matchingOffers = state.foodDonations.filter((f) => {
     const provider = state.organisations.find((o) => o.id === f.providerOrganisationId);
     if (!provider || provider.verificationStatus !== 'APPROVED' || provider.organisationStatus !== 'ACTIVE') {
       return false;
     }
-    const rem = getFoodRemainingQuantity(f, state.foodDonationRequests);
-    if (f.status === 'CLOSED' || f.status === 'EXPIRED' || rem <= 0) return false;
     const matchType = typeFilter === 'ALL' || f.foodType === typeFilter;
     const q = search.trim().toLowerCase();
     const matchSearch =
@@ -49,6 +49,17 @@ export const NgoAvailableFoodPage: React.FC = () => {
       f.location.toLowerCase().includes(q) ||
       provider.name.toLowerCase().includes(q);
     return matchType && matchSearch;
+  });
+
+  const visibleOffers = matchingOffers.filter((f) => {
+    const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
+    const rem = getFoodRemainingQuantity(f, state.foodDonationRequests);
+    return effectiveStatus !== 'CLOSED' && effectiveStatus !== 'EXPIRED' && rem > 0;
+  });
+
+  const expiredOffers = matchingOffers.filter((f) => {
+    const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
+    return effectiveStatus === 'EXPIRED';
   });
 
   const compatibleMyReqs = requestOffer
@@ -89,21 +100,21 @@ export const NgoAvailableFoodPage: React.FC = () => {
       />
       <OrgStatusGateBanner />
 
-      <div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7E8985]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search food name, provider, or location..."
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
+            className="w-full rounded-lg border border-[#D8DFDA] py-2 pl-9 pr-3 text-sm"
           />
         </div>
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as 'ALL' | 'SURPLUS' | 'PLANNED')}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
           <option value="ALL">All Food Types</option>
           <option value="SURPLUS">Surplus Food</option>
@@ -114,10 +125,11 @@ export const NgoAvailableFoodPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {visibleOffers.map((offer) => {
           const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
+          const effectiveStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
           return (
             <div
               key={offer.id}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
             >
               <img
                 src={offer.imageUrl || PAGIRVU_IMAGES.food}
@@ -131,12 +143,12 @@ export const NgoAvailableFoodPage: React.FC = () => {
                   </span>
                   <div className="flex gap-1.5">
                     <StatusBadge status={offer.foodType} />
-                    <StatusBadge status={offer.status} />
+                    <StatusBadge status={effectiveStatus} />
                   </div>
                 </div>
                 <h3 className="text-base font-bold text-navy-900">{offer.foodName}</h3>
-                <p className="text-xs text-slate-600">{offer.description}</p>
-                <div className="rounded-lg bg-slate-50 p-3 text-xs space-y-1">
+                <p className="text-xs text-[#64716D]">{offer.description}</p>
+                <div className="rounded-lg bg-[#F7F8F6] p-3 text-xs space-y-1">
                   <p>
                     Remaining Available:{' '}
                     <strong className="text-forest-800">
@@ -144,11 +156,15 @@ export const NgoAvailableFoodPage: React.FC = () => {
                     </strong>{' '}
                     (of {offer.totalQuantity} total)
                   </p>
-                  <p className="flex items-center gap-1 text-slate-500">
-                    <Clock className="h-3.5 w-3.5" /> Best Before:{' '}
+                  <p className="flex items-center gap-1 text-[#64716D]">
+                    <Clock className="h-3.5 w-3.5" /> Prepared:{' '}
+                    {formatDateTime(offer.preparationDatetime)}
+                  </p>
+                  <p className="flex items-center gap-1 text-rose-700 font-medium">
+                    <Clock className="h-3.5 w-3.5" /> Consume By:{' '}
                     {formatDateTime(offer.lastConsumptionDatetime)}
                   </p>
-                  <p className="flex items-center gap-1 text-slate-500">
+                  <p className="flex items-center gap-1 text-[#64716D]">
                     <MapPin className="h-3.5 w-3.5" /> {offer.location}
                   </p>
                 </div>
@@ -156,7 +172,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setDetailOffer(offer)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                   >
                     <Eye className="h-3.5 w-3.5" /> Details
                   </button>
@@ -168,7 +184,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
                         setReqQty(Math.min(remaining, 30));
                         setLinkedReqId('');
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-forest-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-forest-800"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0E5837]"
                     >
                       <Send className="h-3.5 w-3.5" /> Request Food
                     </button>
@@ -180,6 +196,68 @@ export const NgoAvailableFoodPage: React.FC = () => {
         })}
       </div>
 
+      {visibleOffers.length === 0 && (
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 text-center text-sm text-[#64716D]">
+          No active non-expired food listings are currently available matching your filter.
+        </div>
+      )}
+
+      {expiredOffers.length > 0 && (
+        <div className="space-y-3 pt-2">
+          <div>
+            <h2 className="text-base font-semibold text-navy-900">
+              Expired Food Listings (Unavailable for Requests)
+            </h2>
+            <p className="text-xs text-[#64716D]">
+              Food offers whose consume-by deadline has passed are automatically marked EXPIRED and cannot be requested.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {expiredOffers.map((offer) => {
+              const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
+              return (
+                <div
+                  key={offer.id}
+                  className="overflow-hidden rounded-xl border border-rose-200 bg-[#F7F8F6]/80 shadow-[0_1px_2px_rgba(24,35,41,0.04)] opacity-90"
+                >
+                  <div className="p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#64716D]">
+                        {getProviderName(offer.providerOrganisationId)}
+                      </span>
+                      <div className="flex gap-1.5">
+                        <StatusBadge status={offer.foodType} />
+                        <StatusBadge status="EXPIRED" />
+                      </div>
+                    </div>
+                    <h3 className="text-base font-bold text-navy-900">{offer.foodName}</h3>
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                      Expired — Consume-by deadline ({formatDateTime(offer.lastConsumptionDatetime)}) has passed. Remaining {remaining} {offer.quantityUnit} cannot be requested.
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDetailOffer(offer)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
+                      >
+                        <Eye className="h-3.5 w-3.5" /> Details
+                      </button>
+                      <button
+                        type="button"
+                        disabled
+                        className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg bg-[#E5E9E6] px-3.5 py-1.5 text-xs font-semibold text-[#64716D]"
+                      >
+                        <Send className="h-3.5 w-3.5" /> Request Food (Expired)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <Modal
         open={Boolean(detailOffer)}
         onClose={() => setDetailOffer(null)}
@@ -189,33 +267,33 @@ export const NgoAvailableFoodPage: React.FC = () => {
       >
         {detailOffer && (
           <div className="space-y-4 text-sm">
-            <p className="text-slate-600">{detailOffer.description}</p>
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-xs">
+            <p className="text-[#64716D]">{detailOffer.description}</p>
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F7F8F6] p-4 text-xs">
               <div>
-                <span className="text-slate-500">Food Type / Meal</span>
+                <span className="text-[#64716D]">Food Type / Meal</span>
                 <p className="font-semibold">
                   {detailOffer.foodType} • {detailOffer.mealCategory}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">Remaining Quantity</span>
+                <span className="text-[#64716D]">Remaining Quantity</span>
                 <p className="font-bold text-forest-800">
                   {getFoodRemainingQuantity(detailOffer, state.foodDonationRequests)}{' '}
                   {detailOffer.quantityUnit}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">Prepared At</span>
+                <span className="text-[#64716D]">Prepared At</span>
                 <p className="font-medium">{formatDateTime(detailOffer.preparationDatetime)}</p>
               </div>
               <div>
-                <span className="text-slate-500">Last Consumption Deadline</span>
+                <span className="text-[#64716D]">Last Consumption Deadline</span>
                 <p className="font-medium text-rose-700">
                   {formatDateTime(detailOffer.lastConsumptionDatetime)}
                 </p>
               </div>
               <div className="col-span-2">
-                <span className="text-slate-500">Dispatch Address</span>
+                <span className="text-[#64716D]">Dispatch Address</span>
                 <p className="font-medium">{detailOffer.location}</p>
               </div>
             </div>
@@ -237,7 +315,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
         {requestOffer && (
           <form onSubmit={handleRequestSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Requested Quantity ({requestOffer.quantityUnit}) *
               </label>
               <input
@@ -247,19 +325,19 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 required
                 value={reqQty}
                 onChange={(e) => setReqQty(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
 
             {compatibleMyReqs.length > 0 && (
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Link to Existing Requirement (Optional)
                 </label>
                 <select
                   value={linkedReqId}
                   onChange={(e) => setLinkedReqId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
                 >
                   <option value="">Standalone request (no linked requirement)</option>
                   {compatibleMyReqs.map((r) => (
@@ -272,12 +350,12 @@ export const NgoAvailableFoodPage: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Note for Provider</label>
+              <label className="block text-xs font-medium text-[#46524E]">Note for Provider</label>
               <textarea
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 placeholder="Preferred receiving window or shelter note..."
               />
             </div>
@@ -286,13 +364,14 @@ export const NgoAvailableFoodPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRequestOffer(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+                className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+                disabled={isFoodExpired(requestOffer) || requestOffer.status === 'CLOSED'}
+                className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Submit Request
               </button>
@@ -374,7 +453,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
           type="button"
           onClick={() => setCatFilter('ALL')}
           className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-            catFilter === 'ALL' ? 'bg-forest-900 text-white' : 'border border-slate-200 bg-white'
+            catFilter === 'ALL' ? 'bg-[#126B43] text-white' : 'border border-[#E5E9E6] bg-white'
           }`}
         >
           All Categories
@@ -386,8 +465,8 @@ export const NgoAvailableGoodsPage: React.FC = () => {
             onClick={() => setCatFilter(c.value)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               catFilter === c.value
-                ? 'bg-forest-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-700'
+                ? 'bg-[#126B43] text-white'
+                : 'border border-[#E5E9E6] bg-white text-[#46524E]'
             }`}
           >
             {c.label}
@@ -401,7 +480,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
           return (
             <div
               key={offer.id}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
             >
               <img
                 src={offer.imageUrl || PAGIRVU_IMAGES.goods}
@@ -419,8 +498,8 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                   </div>
                 </div>
                 <h3 className="text-base font-bold text-navy-900">{offer.itemName}</h3>
-                <p className="text-xs text-slate-600">{offer.description}</p>
-                <div className="rounded-lg bg-slate-50 p-3 text-xs space-y-1">
+                <p className="text-xs text-[#64716D]">{offer.description}</p>
+                <div className="rounded-lg bg-[#F7F8F6] p-3 text-xs space-y-1">
                   <p>
                     Available:{' '}
                     <strong className="text-forest-800">
@@ -428,7 +507,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                     </strong>{' '}
                     • Condition: <strong>{offer.condition}</strong>
                   </p>
-                  <p className="text-slate-500">{offer.location}</p>
+                  <p className="text-[#64716D]">{offer.location}</p>
                 </div>
                 {canDonate && (
                   <button
@@ -438,7 +517,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                       setReqQty(Math.min(remaining, 25));
                       setLinkedReqId('');
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-forest-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                   >
                     <Send className="h-3.5 w-3.5" /> Request Goods
                   </button>
@@ -463,7 +542,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
         {requestOffer && (
           <form onSubmit={handleRequestSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#46524E]">
                 Requested Quantity ({requestOffer.quantityUnit}) *
               </label>
               <input
@@ -473,19 +552,19 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                 required
                 value={reqQty}
                 onChange={(e) => setReqQty(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
 
             {compatibleMyReqs.length > 0 && (
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   Link to Existing Requirement (Optional)
                 </label>
                 <select
                   value={linkedReqId}
                   onChange={(e) => setLinkedReqId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
                 >
                   <option value="">Standalone request</option>
                   {compatibleMyReqs.map((r) => (
@@ -498,12 +577,12 @@ export const NgoAvailableGoodsPage: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Note</label>
+              <label className="block text-xs font-medium text-[#46524E]">Note</label>
               <textarea
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
 
@@ -511,13 +590,14 @@ export const NgoAvailableGoodsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRequestOffer(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+                className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+                disabled={requestOffer.status === 'CLOSED'}
+                className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Submit Request
               </button>

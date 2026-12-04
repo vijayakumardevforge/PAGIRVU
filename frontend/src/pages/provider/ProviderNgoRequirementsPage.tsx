@@ -11,6 +11,7 @@ import {
   formatDate,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
+  isFoodExpired,
 } from '../../utils/format';
 
 export const ProviderNgoRequirementsPage: React.FC = () => {
@@ -39,7 +40,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
           f.providerOrganisationId === currentOrganisation.id &&
           f.quantityUnit === respondFoodReq.quantityUnit &&
           f.status !== 'CLOSED' &&
-          f.status !== 'EXPIRED' &&
+          !isFoodExpired(f) &&
           getFoodRemainingQuantity(f, state.foodDonationRequests) > 0,
       )
     : [];
@@ -109,8 +110,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
             onClick={() => setCatTab('FOOD')}
             className={`rounded-lg px-4 py-2 text-xs font-semibold ${
               catTab === 'FOOD'
-                ? 'bg-forest-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-700'
+                ? 'bg-[#126B43] text-white'
+                : 'border border-[#E5E9E6] bg-white text-[#46524E]'
             }`}
           >
             Food Requirements ({state.foodRequirements.length})
@@ -120,8 +121,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
             onClick={() => setCatTab('GOODS')}
             className={`rounded-lg px-4 py-2 text-xs font-semibold ${
               catTab === 'GOODS'
-                ? 'bg-forest-900 text-white'
-                : 'border border-slate-200 bg-white text-slate-700'
+                ? 'bg-[#126B43] text-white'
+                : 'border border-[#E5E9E6] bg-white text-[#46524E]'
             }`}
           >
             Goods Requirements ({state.goodsRequirements.length})
@@ -133,7 +134,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
           value={locationFilter}
           onChange={(e) => setLocationFilter(e.target.value)}
           placeholder="Filter by location..."
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+          className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-xs"
         />
       </div>
 
@@ -148,7 +149,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
             .map((req) => (
               <div
                 key={req.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
+                className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -159,8 +160,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   </div>
                   <StatusBadge status={req.status} />
                 </div>
-                <p className="text-xs text-slate-600">{req.notes}</p>
-                <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+                <p className="text-xs text-[#64716D]">{req.notes}</p>
+                <div className="flex flex-wrap gap-3 text-xs text-[#64716D]">
                   <span>
                     Needed: <strong>{req.requiredQuantity} {req.quantityUnit}</strong>
                   </span>
@@ -178,7 +179,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                       setProposedQty(req.requiredQuantity);
                       setSelectedOfferId('');
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                   >
                     <Send className="h-3.5 w-3.5" /> Respond with Food Listing
                   </button>
@@ -197,7 +198,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
             .map((req) => (
               <div
                 key={req.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
+                className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -208,8 +209,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   </div>
                   <StatusBadge status={req.status} />
                 </div>
-                <p className="text-xs text-slate-600">{req.description}</p>
-                <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+                <p className="text-xs text-[#64716D]">{req.description}</p>
+                <div className="flex flex-wrap gap-3 text-xs text-[#64716D]">
                   <span>
                     Needed: <strong>{req.requiredQuantity} {req.quantityUnit}</strong>
                   </span>
@@ -227,7 +228,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                       setProposedQty(req.requiredQuantity);
                       setSelectedOfferId('');
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+                    className="pg-btn-primary px-3.5 py-2 text-[12px]"
                   >
                     <Send className="h-3.5 w-3.5" /> Respond with Goods Listing
                   </button>
@@ -247,21 +248,21 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
       >
         <form onSubmit={handleFoodRespond} className="space-y-4">
           {myCompatibleFoodOffers.length === 0 ? (
-            <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+            <p className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2] p-3 text-[12px] text-[#94600A]">
               No active food listings match unit <strong>{respondFoodReq?.quantityUnit}</strong> with
               remaining capacity. Publish a compatible food listing first.
             </p>
           ) : (
             <>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-[12px] font-medium text-[#182329]">
                   Select Published Food Listing *
                 </label>
                 <select
                   required
                   value={selectedOfferId}
                   onChange={(e) => setSelectedOfferId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="pg-select mt-1"
                 >
                   <option value="">Choose a compatible listing...</option>
                   {myCompatibleFoodOffers.map((f) => (
@@ -273,7 +274,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-[12px] font-medium text-[#182329]">
                   Proposed Quantity ({respondFoodReq?.quantityUnit}) *
                 </label>
                 <input
@@ -282,29 +283,29 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   required
                   value={proposedQty}
                   onChange={(e) => setProposedQty(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="pg-input mt-1"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">Response Note</label>
+                <label className="block text-[12px] font-medium text-[#182329]">Response Note</label>
                 <textarea
                   rows={2}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="pg-textarea mt-1"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setRespondFoodReq(null)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+                  className="pg-btn-secondary text-[12px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+                  className="pg-btn-primary text-[12px]"
                 >
                   Submit Offer Response
                 </button>
@@ -324,21 +325,21 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
       >
         <form onSubmit={handleGoodsRespond} className="space-y-4">
           {myCompatibleGoodsOffers.length === 0 ? (
-            <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+            <p className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2] p-3 text-[12px] text-[#94600A]">
               No active goods listings match unit <strong>{respondGoodsReq?.quantityUnit}</strong>{' '}
               with remaining capacity.
             </p>
           ) : (
             <>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-[12px] font-medium text-[#182329]">
                   Select Published Goods Listing *
                 </label>
                 <select
                   required
                   value={selectedOfferId}
                   onChange={(e) => setSelectedOfferId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="pg-select mt-1"
                 >
                   <option value="">Choose a compatible listing...</option>
                   {myCompatibleGoodsOffers.map((g) => (
@@ -350,7 +351,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-[12px] font-medium text-[#182329]">
                   Proposed Quantity ({respondGoodsReq?.quantityUnit}) *
                 </label>
                 <input
@@ -359,29 +360,29 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   required
                   value={proposedQty}
                   onChange={(e) => setProposedQty(Number(e.target.value))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="pg-input mt-1"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">Response Note</label>
+                <label className="block text-[12px] font-medium text-[#182329]">Response Note</label>
                 <textarea
                   rows={2}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="pg-textarea mt-1"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setRespondGoodsReq(null)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+                  className="pg-btn-secondary text-[12px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+                  className="pg-btn-primary text-[12px]"
                 >
                   Submit Offer Response
                 </button>

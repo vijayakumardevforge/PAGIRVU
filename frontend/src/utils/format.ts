@@ -53,6 +53,68 @@ export function areUnitsCompatible(a: QuantityUnit, b: QuantityUnit): boolean {
   return a === b;
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+export function toDateInputValue(input?: Date | string | null): string {
+  if (typeof input === 'string') {
+    const dateMatch = /^(\d{4}-\d{2}-\d{2})/.exec(input.trim());
+    if (dateMatch && !input.includes('Z')) {
+      return dateMatch[1];
+    }
+  }
+  const d = input instanceof Date ? input : input ? new Date(input) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const fallback = new Date();
+    return `${fallback.getFullYear()}-${pad2(fallback.getMonth() + 1)}-${pad2(fallback.getDate())}`;
+  }
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+export function toDateTimeInputValue(input?: Date | string | null): string {
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    const localMatch = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(trimmed);
+    if (localMatch && !trimmed.endsWith('Z')) {
+      return localMatch[1];
+    }
+  }
+  const d = input instanceof Date ? input : input ? new Date(input) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    const fallback = new Date();
+    return `${fallback.getFullYear()}-${pad2(fallback.getMonth() + 1)}-${pad2(fallback.getDate())}T${pad2(fallback.getHours())}:${pad2(fallback.getMinutes())}`;
+  }
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+export function isFoodExpired(
+  offer: Pick<FoodDonation, 'lastConsumptionDatetime' | 'status'>,
+  now: Date = new Date(),
+): boolean {
+  if (offer.status === 'EXPIRED') return true;
+  if (!offer.lastConsumptionDatetime) return false;
+  const deadline = new Date(offer.lastConsumptionDatetime);
+  if (Number.isNaN(deadline.getTime())) return false;
+  return deadline.getTime() <= now.getTime();
+}
+
+export function getEffectiveFoodStatus(
+  offer: FoodDonation,
+  requests?: FoodDonationRequest[],
+  now: Date = new Date(),
+): FoodDonation['status'] {
+  if (offer.status === 'CLOSED') return 'CLOSED';
+  if (isFoodExpired(offer, now)) return 'EXPIRED';
+  if (requests) {
+    const allocated = getFoodAllocatedQuantity(offer.id, requests);
+    if (allocated <= 0) return 'AVAILABLE';
+    if (allocated >= offer.totalQuantity) return 'FULLY_ALLOCATED';
+    return 'PARTIALLY_ALLOCATED';
+  }
+  return offer.status;
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -68,7 +130,10 @@ export function formatDateTime(iso: string | null | undefined): string {
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
-  const d = new Date(iso);
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  const d = dateOnlyMatch
+    ? new Date(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3]))
+    : new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('en-IN', {
     day: '2-digit',

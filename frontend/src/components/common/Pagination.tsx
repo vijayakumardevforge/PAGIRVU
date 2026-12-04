@@ -5,7 +5,7 @@ interface PaginationProps {
   page: number;
   totalPages: number;
   totalItems: number;
-  onPageChange: (page: number) => void;
+  onPageChange: (nextPage: number) => void;
 }
 
 export const Pagination: React.FC<PaginationProps> = ({
@@ -14,29 +14,30 @@ export const Pagination: React.FC<PaginationProps> = ({
   totalItems,
   onPageChange,
 }) => {
-  if (totalPages <= 1) return null;
+  if (totalPages <= 1 && totalItems === 0) return null;
 
   return (
-    <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-3 text-xs text-slate-600 sm:flex-row">
-      <span>
-        Showing page <strong>{page}</strong> of <strong>{totalPages}</strong> (
-        {totalItems} total records)
-      </span>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E9E6] pt-3.5 text-[13px] text-[#64716D]">
+      <div>
+        Showing page <span className="font-semibold text-[#182329]">{page}</span> of{' '}
+        <span className="font-semibold text-[#182329]">{Math.max(1, totalPages)}</span> ({totalItems}{' '}
+        total record{totalItems === 1 ? '' : 's'})
+      </div>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#182329] hover:bg-[#F7F8F6] disabled:opacity-45 disabled:pointer-events-none"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
-          Prev
+          Previous
         </button>
         <button
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#182329] hover:bg-[#F7F8F6] disabled:opacity-45 disabled:pointer-events-none"
         >
           Next
           <ChevronRight className="h-3.5 w-3.5" />

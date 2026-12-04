@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { getEffectiveFoodStatus } from '../../utils/format';
 
 export const NgoRequestsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
@@ -35,7 +36,7 @@ export const NgoRequestsPage: React.FC = () => {
           type="button"
           onClick={() => setTab('FOOD')}
           className={`rounded-lg px-4 py-2 text-xs font-semibold ${
-            tab === 'FOOD' ? 'bg-forest-900 text-white' : 'border border-slate-200 bg-white'
+            tab === 'FOOD' ? 'bg-[#126B43] text-white' : 'border border-[#E5E9E6] bg-white'
           }`}
         >
           Food Requests ({myFoodReqs.length})
@@ -44,7 +45,7 @@ export const NgoRequestsPage: React.FC = () => {
           type="button"
           onClick={() => setTab('GOODS')}
           className={`rounded-lg px-4 py-2 text-xs font-semibold ${
-            tab === 'GOODS' ? 'bg-forest-900 text-white' : 'border border-slate-200 bg-white'
+            tab === 'GOODS' ? 'bg-[#126B43] text-white' : 'border border-[#E5E9E6] bg-white'
           }`}
         >
           Goods Requests ({myGoodsReqs.length})
@@ -55,6 +56,9 @@ export const NgoRequestsPage: React.FC = () => {
         <div className="space-y-4">
           {myFoodReqs.map((r) => {
             const offer = state.foodDonations.find((f) => f.id === r.foodDonationId)!;
+            const effectiveOfferStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
+            const offerBlocked =
+              effectiveOfferStatus === 'EXPIRED' || effectiveOfferStatus === 'CLOSED';
             const canDecideProviderResponse =
               r.initiatedBy === 'PROVIDER' && r.status === 'PENDING';
             const canDecideRevision = r.status === 'REVISION_PROPOSED';
@@ -62,18 +66,19 @@ export const NgoRequestsPage: React.FC = () => {
             return (
               <div
                 key={r.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
               >
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-navy-900">{offer.foodName}</span>
                       <StatusBadge status={r.status} />
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      {offerBlocked && <StatusBadge status={effectiveOfferStatus} />}
+                      <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#46524E]">
                         Initiated by: {r.initiatedBy}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-[#64716D]">
                       Provider: <strong>{getProviderName(offer.providerOrganisationId)}</strong> •{' '}
                       Proposed: <strong>{r.proposedQuantity} {offer.quantityUnit}</strong>
                       {r.revisedQuantity !== null && (
@@ -96,7 +101,12 @@ export const NgoRequestsPage: React.FC = () => {
                       )}
                     </p>
                     {r.decisionNote && (
-                      <p className="text-xs text-slate-500">Note: {r.decisionNote}</p>
+                      <p className="text-xs text-[#64716D]">Note: {r.decisionNote}</p>
+                    )}
+                    {offerBlocked && (canDecideProviderResponse || canDecideRevision) && (
+                      <p className="text-xs font-medium text-rose-700">
+                        This food listing is {effectiveOfferStatus.toLowerCase()} — acceptance is disabled.
+                      </p>
                     )}
                   </div>
 
@@ -104,12 +114,13 @@ export const NgoRequestsPage: React.FC = () => {
                     <div className="flex gap-2">
                       <button
                         type="button"
+                        disabled={offerBlocked}
                         onClick={() =>
                           runAction((s) =>
                             pagirvuMockService.decideFoodRequest(s, currentUser.id, r.id, 'ACCEPT'),
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" /> Accept Offer
                       </button>
@@ -131,6 +142,7 @@ export const NgoRequestsPage: React.FC = () => {
                     <div className="flex gap-2">
                       <button
                         type="button"
+                        disabled={offerBlocked}
                         onClick={() =>
                           runAction((s) =>
                             pagirvuMockService.decideFoodRequest(
@@ -141,7 +153,7 @@ export const NgoRequestsPage: React.FC = () => {
                             ),
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" /> Accept Revised ({r.revisedQuantity})
                       </button>
@@ -179,18 +191,18 @@ export const NgoRequestsPage: React.FC = () => {
             return (
               <div
                 key={r.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
               >
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-navy-900">{offer.itemName}</span>
                       <StatusBadge status={r.status} />
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#46524E]">
                         Initiated by: {r.initiatedBy}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-[#64716D]">
                       Provider: <strong>{getProviderName(offer.providerOrganisationId)}</strong> •{' '}
                       Proposed: <strong>{r.proposedQuantity} {offer.quantityUnit}</strong>
                       {r.revisedQuantity !== null && ` • Revised: ${r.revisedQuantity}`}
@@ -207,7 +219,7 @@ export const NgoRequestsPage: React.FC = () => {
                             pagirvuMockService.decideGoodsRequest(s, currentUser.id, r.id, 'ACCEPT'),
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white"
                       >
                         <Check className="h-3.5 w-3.5" /> Accept Offer
                       </button>
@@ -239,7 +251,7 @@ export const NgoRequestsPage: React.FC = () => {
                             ),
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-forest-900 px-3 py-1.5 text-xs font-semibold text-white"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white"
                       >
                         <Check className="h-3.5 w-3.5" /> Accept Revised ({r.revisedQuantity})
                       </button>

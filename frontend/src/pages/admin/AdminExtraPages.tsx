@@ -48,39 +48,39 @@ export const AdminProfilePage: React.FC = () => {
         description="Account details and password settings for the active Admin session."
       />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3 text-sm">
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3 text-sm">
           <h2 className="text-base font-semibold text-navy-900">Admin Account Info</h2>
           <div>
-            <p className="text-xs text-slate-500">Full Name</p>
+            <p className="text-xs text-[#64716D]">Full Name</p>
             <p className="font-medium text-navy-900">{currentUser.fullName}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Login Email (Read-only)</p>
-            <p className="font-mono text-xs text-slate-700">{currentUser.email}</p>
+            <p className="text-xs text-[#64716D]">Login Email (Read-only)</p>
+            <p className="font-mono text-xs text-[#46524E]">{currentUser.email}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Phone</p>
+            <p className="text-xs text-[#64716D]">Phone</p>
             <p className="font-medium text-navy-900">{currentUser.phone}</p>
           </div>
         </div>
 
         <form
           onSubmit={handlePw}
-          className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4"
+          className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4"
         >
           <h2 className="text-base font-semibold text-navy-900">Change Password (Simulated)</h2>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Current Password</label>
+            <label className="block text-xs font-medium text-[#46524E]">Current Password</label>
             <input
               type="password"
               required
               value={currentPw}
               onChange={(e) => setCurrentPw(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-[#46524E]">
               New Password (min 8 chars)
             </label>
             <input
@@ -89,12 +89,12 @@ export const AdminProfilePage: React.FC = () => {
               minLength={8}
               value={newPw}
               onChange={(e) => setNewPw(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+            className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
           >
             Change Password
           </button>

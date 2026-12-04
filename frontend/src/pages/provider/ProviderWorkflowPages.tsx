@@ -10,8 +10,10 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
+  getEffectiveFoodStatus,
   getFoodSentForRequest,
   getGoodsSentForRequest,
+  toDateInputValue,
 } from '../../utils/format';
 
 export const ProviderHandoverPage: React.FC = () => {
@@ -92,16 +94,22 @@ export const ProviderHandoverPage: React.FC = () => {
           const sent = getFoodSentForRequest(r.id, state.foodHandovers);
           const remaining = (r.agreedQuantity ?? 0) - sent;
           const batches = state.foodHandovers.filter((h) => h.foodDonationRequestId === r.id);
+          const effectiveOfferStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
+          const dispatchBlocked =
+            effectiveOfferStatus === 'EXPIRED' || effectiveOfferStatus === 'CLOSED';
 
           return (
             <div
               key={r.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-navy-900">{offer.foodName}</h3>
-                  <p className="text-xs text-slate-600">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold text-navy-900">{offer.foodName}</h3>
+                    {dispatchBlocked && <StatusBadge status={effectiveOfferStatus} />}
+                  </div>
+                  <p className="text-xs text-[#64716D]">
                     Recipient NGO: <strong>{getNgoName(r.ngoOrganisationId)}</strong> • Agreed:{' '}
                     <strong>
                       {r.agreedQuantity} {offer.quantityUnit}
@@ -109,10 +117,16 @@ export const ProviderHandoverPage: React.FC = () => {
                     • Sent: <strong>{sent}</strong> • Remaining to dispatch:{' '}
                     <strong className="text-forest-800">{remaining}</strong>
                   </p>
+                  {dispatchBlocked && remaining > 0 && (
+                    <p className="mt-1 text-xs font-medium text-rose-700">
+                      This food listing is {effectiveOfferStatus.toLowerCase()} — further handover dispatch is disabled.
+                    </p>
+                  )}
                 </div>
                 {remaining > 0 && (
                   <button
                     type="button"
+                    disabled={dispatchBlocked}
                     onClick={() => {
                       setBatchModal({
                         category: 'FOOD',
@@ -124,7 +138,7 @@ export const ProviderHandoverPage: React.FC = () => {
                       setBatchLabel(`Batch #${batches.length + 1}`);
                       setQuantitySent(remaining);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Plus className="h-3.5 w-3.5" /> Create &amp; Mark Handover Batch
                   </button>
@@ -132,11 +146,11 @@ export const ProviderHandoverPage: React.FC = () => {
               </div>
 
               {batches.length > 0 && (
-                <div className="space-y-2 border-t border-slate-100 pt-3">
+                <div className="space-y-2 border-t border-[#F1F5F3] pt-3">
                   {batches.map((b) => (
                     <div
                       key={b.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F7F8F6] px-3.5 py-2.5 text-xs"
                     >
                       <div>
                         <span className="font-semibold text-navy-900">{b.batchLabel}</span> • Sent:{' '}
@@ -151,7 +165,7 @@ export const ProviderHandoverPage: React.FC = () => {
                           </span>
                         )}
                         {b.conditionNote && (
-                          <p className="mt-0.5 text-[11px] text-slate-500">
+                          <p className="mt-0.5 text-[11px] text-[#64716D]">
                             NGO Note: {b.conditionNote}
                           </p>
                         )}
@@ -177,12 +191,12 @@ export const ProviderHandoverPage: React.FC = () => {
           return (
             <div
               key={r.id}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-bold text-navy-900">{offer.itemName}</h3>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-[#64716D]">
                     Recipient NGO: <strong>{getNgoName(r.ngoOrganisationId)}</strong> • Agreed:{' '}
                     <strong>
                       {r.agreedQuantity} {offer.quantityUnit}
@@ -204,7 +218,7 @@ export const ProviderHandoverPage: React.FC = () => {
                       setBatchLabel(`Batch #${batches.length + 1}`);
                       setQuantitySent(remaining);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-forest-800"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                   >
                     <Truck className="h-3.5 w-3.5" /> Create &amp; Mark Handover Batch
                   </button>
@@ -212,11 +226,11 @@ export const ProviderHandoverPage: React.FC = () => {
               </div>
 
               {batches.length > 0 && (
-                <div className="space-y-2 border-t border-slate-100 pt-3">
+                <div className="space-y-2 border-t border-[#F1F5F3] pt-3">
                   {batches.map((b) => (
                     <div
                       key={b.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F7F8F6] px-3.5 py-2.5 text-xs"
                     >
                       <div>
                         <span className="font-semibold text-navy-900">{b.batchLabel}</span> • Sent:{' '}
@@ -255,17 +269,17 @@ export const ProviderHandoverPage: React.FC = () => {
       >
         <form onSubmit={handleBatchSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Batch Label *</label>
+            <label className="block text-xs font-medium text-[#46524E]">Batch Label *</label>
             <input
               type="text"
               required
               value={batchLabel}
               onChange={(e) => setBatchLabel(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-[#46524E]">
               Quantity Sent ({batchModal?.unit}) *
             </label>
             <input
@@ -275,20 +289,20 @@ export const ProviderHandoverPage: React.FC = () => {
               required
               value={quantitySent}
               onChange={(e) => setQuantitySent(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setBatchModal(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium"
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-forest-900 px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
             >
               Mark Handed Over
             </button>
@@ -310,7 +324,7 @@ export const ProviderMoneyPage: React.FC = () => {
 
   const [selectedNgoId, setSelectedNgoId] = useState(approvedNgos[0]?.id ?? '');
   const [reportedAmount, setReportedAmount] = useState(25000);
-  const [contributionDate, setContributionDate] = useState('2026-12-03');
+  const [contributionDate, setContributionDate] = useState(() => toDateInputValue(new Date()));
   const [referenceNote, setReferenceNote] = useState('');
   const [donorNote, setDonorNote] = useState('');
 
@@ -363,14 +377,14 @@ export const ProviderMoneyPage: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3">
             <h2 className="text-sm font-semibold text-navy-900">
               Verified NGO Contact &amp; Donation Details
             </h2>
             <select
               value={selectedNgoId}
               onChange={(e) => setSelectedNgoId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
             >
               {approvedNgos.map((n) => (
                 <option key={n.id} value={n.id}>
@@ -379,11 +393,11 @@ export const ProviderMoneyPage: React.FC = () => {
               ))}
             </select>
             {selectedNgo && (
-              <div className="rounded-lg bg-slate-50 p-4 text-xs space-y-1.5">
+              <div className="rounded-lg bg-[#F7F8F6] p-4 text-xs space-y-1.5">
                 <p className="font-semibold text-navy-900">{selectedNgo.name}</p>
                 <p>Contact: {selectedNgo.contactPerson} ({selectedNgo.contactPhone})</p>
                 <p>Email: {selectedNgo.contactEmail}</p>
-                <div className="mt-2 rounded border border-slate-200 bg-white p-3 text-slate-700 leading-relaxed">
+                <div className="mt-2 rounded border border-[#E5E9E6] bg-white p-3 text-[#46524E] leading-relaxed">
                   {selectedNgo.officialDonationInstructions ||
                     'Contact NGO office directly for official direct transfer details.'}
                 </div>
@@ -394,7 +408,7 @@ export const ProviderMoneyPage: React.FC = () => {
           {canDonate && (
             <form
               onSubmit={handleSubmit}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4"
             >
               <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
                 <Coins className="h-4 w-4 text-amber-600" />
@@ -402,7 +416,7 @@ export const ProviderMoneyPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#46524E]">
                     Reported Amount (INR) *
                   </label>
                   <input
@@ -411,22 +425,22 @@ export const ProviderMoneyPage: React.FC = () => {
                     required
                     value={reportedAmount}
                     onChange={(e) => setReportedAmount(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Date Paid *</label>
+                  <label className="block text-xs font-medium text-[#46524E]">Date Paid *</label>
                   <input
                     type="date"
                     required
                     value={contributionDate}
                     onChange={(e) => setContributionDate(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#46524E]">
                   External Reference / Channel Note *
                 </label>
                 <input
@@ -435,21 +449,21 @@ export const ProviderMoneyPage: React.FC = () => {
                   value={referenceNote}
                   onChange={(e) => setReferenceNote(e.target.value)}
                   placeholder="e.g., Direct NEFT Ref / Cheque # / Direct UPI Ref"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">Purpose Note</label>
+                <label className="block text-xs font-medium text-[#46524E]">Purpose Note</label>
                 <textarea
                   rows={2}
                   value={donorNote}
                   onChange={(e) => setDonorNote(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full rounded-lg bg-forest-900 py-2.5 text-xs font-semibold text-white hover:bg-forest-800"
+                className="w-full rounded-lg bg-[#126B43] py-2.5 text-xs font-semibold text-white hover:bg-[#0E5837]"
               >
                 Log Reported Contribution
               </button>
@@ -457,7 +471,7 @@ export const ProviderMoneyPage: React.FC = () => {
           )}
         </div>
 
-        <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="lg:col-span-7 rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <h2 className="mb-4 text-base font-semibold text-navy-900">
             My Recorded Direct Money Contributions ({myMoney.length})
           </h2>
@@ -467,13 +481,13 @@ export const ProviderMoneyPage: React.FC = () => {
               return (
                 <div
                   key={m.id}
-                  className="rounded-lg border border-slate-200 p-4 text-xs space-y-1.5"
+                  className="rounded-lg border border-[#E5E9E6] p-4 text-xs space-y-1.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-bold text-navy-900">{ngo?.name}</span>
                     <StatusBadge status={m.confirmationStatus} />
                   </div>
-                  <p className="text-slate-700">
+                  <p className="text-[#46524E]">
                     Donor-Reported: <strong>{formatCurrency(m.reportedAmount)}</strong>
                     {m.confirmedAmount !== null && (
                       <>
@@ -486,9 +500,9 @@ export const ProviderMoneyPage: React.FC = () => {
                     )}
                     {' '}• Paid on {formatDate(m.contributionDate)}
                   </p>
-                  <p className="text-slate-500">Reference: {m.referenceNote}</p>
+                  <p className="text-[#64716D]">Reference: {m.referenceNote}</p>
                   {m.ngoNote && (
-                    <p className="rounded bg-slate-50 p-2 text-slate-700">
+                    <p className="rounded bg-[#F7F8F6] p-2 text-[#46524E]">
                       <strong>NGO Feedback:</strong> {m.ngoNote}
                     </p>
                   )}
@@ -519,19 +533,19 @@ export const ProviderHistoryPage: React.FC = () => {
         title="Provider Donation History"
         description="Complete timeline of offers, responses, handovers, and account events for your organisation."
       />
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy-900">
           <History className="h-4 w-4 text-forest-800" />
           Organisation Activity Records ({myAudit.length})
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-[#F1F5F3]">
           {myAudit.map((rec) => (
             <div key={rec.id} className="flex flex-wrap justify-between gap-2 py-3 text-xs">
               <div>
                 <StatusBadge status="PENDING" label={rec.actionType} className="mr-2" />
-                <span className="text-slate-700">{rec.summary}</span>
+                <span className="text-[#46524E]">{rec.summary}</span>
               </div>
-              <span className="text-slate-400">{formatDateTime(rec.actionTime)}</span>
+              <span className="text-[#7E8985]">{formatDateTime(rec.actionTime)}</span>
             </div>
           ))}
         </div>

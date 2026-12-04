@@ -44,21 +44,21 @@ export const ManagerOrganisationsPage: React.FC = () => {
         }
       />
 
-      <div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7E8985]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search organisation name or city..."
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-forest-700 focus:outline-none"
+            className="w-full rounded-lg border border-[#D8DFDA] py-2 pl-9 pr-3 text-sm focus:border-forest-700 focus:outline-none"
           />
         </div>
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
           <option value="ALL">All Types</option>
           <option value="PROVIDER">Providers</option>
@@ -67,7 +67,7 @@ export const ManagerOrganisationsPage: React.FC = () => {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
           <option value="ALL">All Verification</option>
           <option value="APPROVED">Approved</option>
@@ -77,7 +77,7 @@ export const ManagerOrganisationsPage: React.FC = () => {
         <select
           value={orgStatusFilter}
           onChange={(e) => setOrgStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
           <option value="ALL">All Account Status</option>
           <option value="ACTIVE">Active</option>
@@ -86,20 +86,20 @@ export const ManagerOrganisationsPage: React.FC = () => {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <th className="px-5 py-3">Organisation</th>
-                <th className="px-5 py-3">Type</th>
-                <th className="px-5 py-3">Verification</th>
-                <th className="px-5 py-3">Org Status</th>
-                <th className="px-5 py-3">Activity</th>
-                <th className="px-5 py-3 text-right">Details</th>
+          <table className="w-full text-left text-[13px]">
+            <thead className="pg-table-head">
+              <tr>
+                <th className="px-5 py-3 font-semibold">Organisation</th>
+                <th className="px-5 py-3 font-semibold">Type</th>
+                <th className="px-5 py-3 font-semibold">Verification</th>
+                <th className="px-5 py-3 font-semibold">Org Status</th>
+                <th className="px-5 py-3 font-semibold">Activity</th>
+                <th className="px-5 py-3 text-right font-semibold">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#F1F5F3]">
               {filtered.map((org) => {
                 const foodOffers = state.foodDonations.filter(
                   (f) => f.providerOrganisationId === org.id,
@@ -111,14 +111,14 @@ export const ManagerOrganisationsPage: React.FC = () => {
                   state.foodRequirements.filter((r) => r.ngoOrganisationId === org.id).length +
                   state.goodsRequirements.filter((r) => r.ngoOrganisationId === org.id).length;
                 return (
-                  <tr key={org.id} className="hover:bg-slate-50/70">
+                  <tr key={org.id} className="hover:bg-[#F7F8F6]/70">
                     <td className="px-5 py-3.5">
-                      <p className="font-semibold text-navy-900">{org.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="font-semibold text-[#182329]">{org.name}</p>
+                      <p className="text-[12px] text-[#64716D]">
                         {org.contactPerson} • {org.city}
                       </p>
                     </td>
-                    <td className="px-5 py-3.5 text-xs font-medium text-slate-700">
+                    <td className="px-5 py-3.5 text-[12px] font-medium text-[#46524E]">
                       {org.organisationType}
                     </td>
                     <td className="px-5 py-3.5">
@@ -127,7 +127,7 @@ export const ManagerOrganisationsPage: React.FC = () => {
                     <td className="px-5 py-3.5">
                       <StatusBadge status={org.organisationStatus} />
                     </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-600">
+                    <td className="px-5 py-3.5 text-[12px] text-[#64716D]">
                       {org.organisationType === 'PROVIDER'
                         ? `${foodOffers} Food • ${goodsOffers} Goods`
                         : `${ngoReqs} Published Requirements`}
@@ -136,7 +136,7 @@ export const ManagerOrganisationsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelectedOrg(org)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-slate-50"
+                        className="pg-btn-secondary px-3 py-1.5 text-[12px]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         Inspect
