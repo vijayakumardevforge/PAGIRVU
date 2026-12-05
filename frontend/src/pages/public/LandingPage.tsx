@@ -2,12 +2,10 @@ import React from 'react';
 import {
   ArrowRight,
   Building2,
-  CheckCircle2,
   ClipboardCheck,
   Coins,
   HeartHandshake,
   Package,
-  ShieldCheck,
   Truck,
   Utensils,
 } from 'lucide-react';
@@ -30,69 +28,82 @@ export const LandingPage: React.FC = () => {
   return (
     <div>
       {/* Hero Section */}
-      <section className="border-b border-[#E5E9E6] bg-white">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
-          <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-forest-200 bg-forest-50 px-3 py-1 text-xs font-semibold text-forest-900">
-              <ShieldCheck className="h-3.5 w-3.5 text-forest-700" />
-              Verified Organisation-to-NGO Coordination
-            </span>
-            <h1 className="mt-4 text-3xl font-bold tracking-tight text-navy-900 sm:text-4xl lg:text-5xl">
-              Pagirvu – Food and Essential Resource Donation Management Platform
+      <section className="relative overflow-hidden border-b border-[#E5E9E6] bg-gradient-to-b from-white via-[#FAFDF9] to-[#F2F7F2]">
+        {/* Subtle brand corner leaf accent matching internal workspace */}
+        <img
+          src={PAGIRVU_IMAGES.cornerLeaf}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="pg-protected-media absolute right-0 top-0 z-0 w-[260px] sm:w-[360px] lg:w-[440px] max-w-full h-auto object-contain object-right-top opacity-75"
+        />
+
+        <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-16">
+          <div className="lg:col-span-5">
+            <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.11em] text-[#126B43]">
+              <span className="h-[2px] w-6 bg-[#126B43]" aria-hidden="true" />
+              <span>Tamil Nadu Food &amp; Resource Exchange</span>
+            </div>
+            <h1 className="mt-3.5 text-3xl font-bold tracking-tight text-[#182329] sm:text-4xl lg:text-[42px] lg:leading-[1.13]">
+              Share surplus meals and essentials directly with local NGOs.
             </h1>
-            <p className="mt-4 text-base leading-relaxed text-[#64716D] sm:text-lg">
-              Connecting verified corporate cafeterias, caterers, and resource providers directly
-              with trusted NGOs. Coordinate surplus and planned food, essential goods, direct
-              handovers, and transparent confirmation records in one place.
+            <p className="mt-4 text-base leading-relaxed text-[#576561]">
+              When a corporate kitchen, hotel, or event caterer ends service with untouched food or
+              useful supplies, Pagirvu connects you straight to nearby vetted trusts—logging each
+              dispatch batch and confirmation receipt without middlemen.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
-              <Link
-                to="/register"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#126B43] px-5 py-3 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] hover:bg-[#0E5837] transition-colors"
-              >
-                Register Organisation
-                <ArrowRight className="h-4 w-4" />
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link to="/register" className="pg-hero-cta">
+                <span>Register Organisation</span>
+                <span className="pg-cta-arrow">
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </Link>
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-2 rounded-lg border border-[#D8DFDA] bg-white px-5 py-3 text-sm font-semibold text-navy-900 hover:bg-[#F7F8F6] transition-colors"
-              >
-                Demo Login (All 4 Roles)
+              <Link to="/login" className="pg-hero-link">
+                Portal Sign In (4 Roles)
               </Link>
               <Link
                 to="/how-it-works"
-                className="text-sm font-medium text-forest-800 hover:text-forest-950 underline underline-offset-4"
+                className="px-1.5 text-sm font-medium text-[#126B43] hover:text-[#073B35] underline underline-offset-4"
               >
-                Explore Workflows
+                See Workflow
               </Link>
             </div>
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#64716D]">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-forest-700" />
-                Organisation-Based Only
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-forest-700" />
-                Direct Provider-to-NGO Delivery
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-forest-700" />
-                No Payment Gateway or Wallet
-              </span>
+            <div className="mt-7 grid grid-cols-1 gap-3 border-t border-[#DCE3DD] pt-4 text-xs sm:grid-cols-3">
+              <div>
+                <p className="font-semibold text-[#182329]">Organisations Only</p>
+                <p className="mt-0.5 text-[#64716D]">Verified donors &amp; trusts</p>
+              </div>
+              <div>
+                <p className="font-semibold text-[#182329]">Direct Handover</p>
+                <p className="mt-0.5 text-[#64716D]">Straight to NGO site</p>
+              </div>
+              <div>
+                <p className="font-semibold text-[#182329]">No Wallets or Fees</p>
+                <p className="mt-0.5 text-[#64716D]">Zero payment intermediaries</p>
+              </div>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-xl border border-[#E5E9E6] bg-[#F1F5F3] shadow-lg">
-              <img
-                src={PAGIRVU_IMAGES.hero}
-                alt="Packed nutritious meals and essential care boxes ready for NGO coordination"
-                className="h-72 w-full object-cover sm:h-96"
-              />
-              <div className="flex items-center justify-between border-t border-[#E5E9E6] bg-white px-5 py-3 text-xs text-[#64716D]">
-                <span>Transparent coordination without platform-held funds or logistics</span>
-                <span className="font-semibold text-forest-900">Pagirvu v1.1 Prototype</span>
-              </div>
+          <div
+            className="relative select-none lg:col-span-7"
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-10 inset-y-4 rounded-full bg-[#DDF3D7]/45 blur-3xl"
+            />
+            <img
+              src={PAGIRVU_IMAGES.hero}
+              alt="Hands holding a heart donation box connecting community food and resource sharing"
+              draggable={false}
+              className="pg-protected-media relative z-10 mx-auto h-auto w-full object-contain drop-shadow-[0_10px_24px_rgba(7,59,53,0.07)]"
+            />
+            <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-[#64716D]">
+              <span>Direct provider-to-trust handovers</span>
+              <span aria-hidden="true">•</span>
+              <span className="font-semibold text-[#073B35]">Batch &amp; receipt logs without middlemen</span>
             </div>
           </div>
         </div>
@@ -145,11 +156,16 @@ export const LandingPage: React.FC = () => {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-          <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <div
+            className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+          >
             <img
               src={PAGIRVU_IMAGES.food}
-              alt="Prepared surplus and planned food trays"
-              className="h-44 w-full object-cover"
+              alt="Prepared stainless steel Indian meal thali with rice, curry, and salad"
+              draggable={false}
+              className="pg-protected-media h-44 w-full object-cover"
             />
             <div className="p-5">
               <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#DFF2E3] text-[#176B3C]">
@@ -165,11 +181,16 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <div
+            className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+          >
             <img
               src={PAGIRVU_IMAGES.goods}
-              alt="Essential blankets, books, stationery, and clothes"
-              className="h-44 w-full object-cover"
+              alt="Stacked notebooks and stationery supplies prepared for donation"
+              draggable={false}
+              className="pg-protected-media h-44 w-full object-cover"
             />
             <div className="p-5">
               <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFF0D2] text-[#94600A]">
@@ -217,7 +238,7 @@ export const LandingPage: React.FC = () => {
           <div className="text-center">
             <h2 className="text-2xl font-bold text-navy-900 sm:text-3xl">How Pagirvu Works</h2>
             <p className="mt-2 text-sm text-[#64716D]">
-              A controlled five-phase workflow designed for institutional accountability.
+              A straightforward four-step process from listing to verified delivery.
             </p>
           </div>
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">

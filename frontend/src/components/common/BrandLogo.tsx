@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Leaf } from 'lucide-react';
+import { PAGIRVU_IMAGES } from '../../assets/images';
 
 interface BrandLogoProps {
   to?: string;
@@ -10,15 +10,25 @@ interface BrandLogoProps {
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({ to = '/', dark = false, compact = false }) => {
   return (
-    <Link to={to} className="inline-flex items-center gap-2.5 group focus:outline-none">
+    <Link
+      to={to}
+      onContextMenu={(e) => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
+      className="inline-flex items-center gap-2.5 group focus:outline-none select-none"
+    >
       <div
-        className={`flex items-center justify-center w-9 h-9 rounded-lg border transition-colors ${
+        className={`flex items-center justify-center w-10 h-10 p-0.5 rounded-lg border transition-colors ${
           dark
-            ? 'bg-[#DDF3D7] border-[#DDF3D7]/80 text-[#073B35]'
-            : 'bg-[#126B43] border-[#0E5837] text-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] group-hover:bg-[#0E5837]'
+            ? 'bg-[#F7F8F6] border-[#DDF3D7]/80 shadow-sm'
+            : 'bg-white border-[#E5E9E6] shadow-[0_1px_2px_rgba(24,35,41,0.04)] group-hover:border-[#126B43]/40'
         }`}
       >
-        <Leaf className="w-5 h-5" />
+        <img
+          src={PAGIRVU_IMAGES.logoMark}
+          alt="Pagirvu logo"
+          draggable={false}
+          className="pg-protected-media h-full w-full object-contain"
+        />
       </div>
       {!compact && (
         <div className="leading-tight">

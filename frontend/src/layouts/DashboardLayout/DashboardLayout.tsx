@@ -1118,7 +1118,8 @@ export const DashboardLayout: React.FC = () => {
             <img
               src={PAGIRVU_IMAGES.cornerLeaf}
               alt=""
-              className="absolute right-0 -top-2 sm:-top-3 w-[280px] sm:w-[350px] lg:w-[400px] max-w-full h-auto object-contain object-right-top opacity-80"
+              draggable={false}
+              className="pg-protected-media absolute right-0 -top-2 sm:-top-3 w-[280px] sm:w-[350px] lg:w-[400px] max-w-full h-auto object-contain object-right-top opacity-80"
             />
           </div>
 

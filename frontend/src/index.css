@@ -65,6 +65,74 @@
   .pg-table-head {
     @apply border-b border-line bg-[#F7F8F6] text-[11px] font-semibold uppercase tracking-wider text-ink-secondary;
   }
+
+  .pg-protected-media {
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    -webkit-touch-callout: none;
+  }
+
+  .pg-hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.68rem 1.25rem;
+    border-radius: 6px;
+    border: 1.5px solid #042420;
+    background-color: #073b35;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.875rem;
+    box-shadow: 0 3px 0 #042420;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+
+  .pg-hero-cta:hover {
+    background-color: #0d5243;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 #042420;
+  }
+
+  .pg-hero-cta:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #042420;
+  }
+
+  .pg-hero-cta .pg-cta-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    background-color: rgba(221, 243, 215, 0.18);
+    transition: transform 0.18s ease, background-color 0.18s ease;
+  }
+
+  .pg-hero-cta:hover .pg-cta-arrow {
+    transform: translateX(3px);
+    background-color: rgba(221, 243, 215, 0.28);
+  }
+
+  .pg-hero-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.65rem 1rem;
+    border-radius: 6px;
+    background-color: #eaf0eb;
+    color: #182329;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .pg-hero-link:hover {
+    background-color: #dce7de;
+    color: #073b35;
+  }
 }
 
 /* Subtle scrollbar */
