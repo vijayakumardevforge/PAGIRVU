@@ -1,8 +1,11 @@
 package com.pagirvu.storage;
 
+import com.pagirvu.entity.StoredPrivateFile;
 import com.pagirvu.exception.BadRequestException;
 import com.pagirvu.exception.ResourceNotFoundException;
+import com.pagirvu.repository.StoredPrivateFileRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -13,12 +16,14 @@ import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Stores uploaded verification documents and NGO QR images strictly inside a private non-public folder,
+ * Stores uploaded verification documents and NGO QR images strictly inside PostgreSQL private storage
+ * (with optional local disk mirror/fallback) so files remain available across container restarts,
  * validating file size, content type, and magic bytes, with path-traversal protection.
  */
 @Service
@@ -29,9 +34,14 @@ public class PrivateFileStorageService {
     private static final Set<String> QR_TYPES = Set.of("image/png", "image/jpeg", "image/webp");
 
     private final Path rootLocation;
+    private final StoredPrivateFileRepository storedPrivateFileRepository;
 
-    public PrivateFileStorageService(@Value("${app.storage.private-dir}") String storagePath) {
+    public PrivateFileStorageService(
+            @Value("${app.storage.private-dir}") String storagePath,
+            StoredPrivateFileRepository storedPrivateFileRepository
+    ) {
         this.rootLocation = Paths.get(storagePath).toAbsolutePath().normalize();
+        this.storedPrivateFileRepository = storedPrivateFileRepository;
         try {
             Files.createDirectories(this.rootLocation);
         } catch (IOException ex) {
@@ -56,6 +66,12 @@ public class PrivateFileStorageService {
         if (relativeReference == null || relativeReference.isBlank()) {
             throw new ResourceNotFoundException("Stored file reference is missing.");
         }
+
+        Optional<StoredPrivateFile> dbFile = storedPrivateFileRepository.findById(relativeReference);
+        if (dbFile.isPresent() && dbFile.get().getFileData() != null && dbFile.get().getFileData().length > 0) {
+            return new ByteArrayResource(dbFile.get().getFileData());
+        }
+
         try {
             Path resolved = rootLocation.resolve(relativeReference).normalize();
             if (!resolved.startsWith(rootLocation)) {
@@ -83,8 +99,8 @@ public class PrivateFileStorageService {
         if (file.getSize() > MAX_FILE_BYTES) {
             throw new BadRequestException("File size exceeds 5 MB maximum limit.");
         }
-        String contentType = file.getContentType();
-        if (contentType == null || !allowedTypes.contains(contentType.toLowerCase())) {
+        String normalizedType = normalizeContentType(file.getContentType(), file.getOriginalFilename());
+        if (normalizedType == null || !allowedTypes.contains(normalizedType)) {
             throw new BadRequestException(typeErrorMsg);
         }
         byte[] bytes;
@@ -93,8 +109,27 @@ public class PrivateFileStorageService {
         } catch (IOException ex) {
             throw new BadRequestException("Failed to read uploaded file.");
         }
-        validateMagicBytes(contentType.toLowerCase(), bytes);
-        return writeBytes(subDir, file.getOriginalFilename(), contentType.toLowerCase(), bytes);
+        validateMagicBytes(normalizedType, bytes);
+        return writeBytes(subDir, file.getOriginalFilename(), normalizedType, bytes);
+    }
+
+    private String normalizeContentType(String rawContentType, String filename) {
+        String lower = rawContentType != null ? rawContentType.toLowerCase(Locale.ROOT).trim() : "";
+        if ("image/jpg".equals(lower) || "image/pjpeg".equals(lower)) {
+            return "image/jpeg";
+        }
+        if ("image/x-png".equals(lower)) {
+            return "image/png";
+        }
+        if (lower.isEmpty() || "application/octet-stream".equals(lower)) {
+            String lowerName = filename != null ? filename.toLowerCase(Locale.ROOT) : "";
+            if (lowerName.endsWith(".pdf")) return "application/pdf";
+            if (lowerName.endsWith(".png")) return "image/png";
+            if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) return "image/jpeg";
+            if (lowerName.endsWith(".webp")) return "image/webp";
+            return null;
+        }
+        return lower;
     }
 
     private StoredFileResult writeBytes(String subDir, String rawFilename, String normalizedType, byte[] bytes) {
@@ -105,11 +140,19 @@ public class PrivateFileStorageService {
         if (!target.startsWith(rootLocation)) {
             throw new BadRequestException("Invalid target storage path.");
         }
+
+        StoredPrivateFile dbFile = new StoredPrivateFile();
+        dbFile.setFileReference(relativePath);
+        dbFile.setContentType(normalizedType);
+        dbFile.setFileSizeBytes(bytes.length);
+        dbFile.setFileData(bytes);
+        storedPrivateFileRepository.save(dbFile);
+
         try {
             Files.createDirectories(target.getParent());
             Files.write(target, bytes);
         } catch (IOException ex) {
-            throw new IllegalStateException("Failed to persist uploaded file securely", ex);
+            // Best-effort local disk cache; PostgreSQL remains the durable source of truth.
         }
         return new StoredFileResult(relativePath, originalName, normalizedType, bytes.length);
     }

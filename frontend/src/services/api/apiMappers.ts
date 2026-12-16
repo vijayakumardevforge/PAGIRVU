@@ -469,7 +469,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
     reviewedBy: d.reviewedByUserId,
     reviewNote: d.rejectionReason,
     reviewedAt: d.reviewedAt,
-    mockPreviewSummary: `Stored securely in private backend storage (/api/v1/providers/documents/${d.id}/download)`,
+    mockPreviewSummary: 'Protected verification document stored securely for Admin review.',
     previewDataUrl: undefined,
   }));
 

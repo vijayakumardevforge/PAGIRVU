@@ -145,7 +145,7 @@ export async function apiRequest<T>(
   return JSON.parse(text) as T;
 }
 
-export async function fetchProtectedDataUrl(apiPathOrRelative: string): Promise<string> {
+async function fetchProtectedResponse(apiPathOrRelative: string): Promise<Response> {
   const normalizedPath = apiPathOrRelative.startsWith('/api/v1')
     ? apiPathOrRelative.slice('/api/v1'.length)
     : apiPathOrRelative;
@@ -154,10 +154,36 @@ export async function fetchProtectedDataUrl(apiPathOrRelative: string): Promise<
   if (session?.accessToken) {
     headers.set('Authorization', `Bearer ${session.accessToken}`);
   }
-  const res = await fetch(`${API_BASE_URL}${normalizedPath}`, { headers });
-  if (!res.ok) {
-    throw new Error('Unable to load protected file preview.');
+  let res = await fetch(`${API_BASE_URL}${normalizedPath}`, { headers });
+
+  if (res.status === 401 && session?.refreshToken) {
+    const newToken = await attemptTokenRefresh();
+    if (newToken) {
+      headers.set('Authorization', `Bearer ${newToken}`);
+      res = await fetch(`${API_BASE_URL}${normalizedPath}`, { headers });
+    }
   }
+
+  if (!res.ok) {
+    const msg = await parseErrorMessage(res);
+    throw new Error(msg || 'Unable to load protected file preview.');
+  }
+  return res;
+}
+
+export async function fetchProtectedBlobUrl(
+  apiPathOrRelative: string,
+  fallbackContentType?: string,
+): Promise<string> {
+  const res = await fetchProtectedResponse(apiPathOrRelative);
+  const rawBlob = await res.blob();
+  const contentType = rawBlob.type || fallbackContentType || 'application/octet-stream';
+  const typedBlob = rawBlob.type ? rawBlob : new Blob([rawBlob], { type: contentType });
+  return URL.createObjectURL(typedBlob);
+}
+
+export async function fetchProtectedDataUrl(apiPathOrRelative: string): Promise<string> {
+  const res = await fetchProtectedResponse(apiPathOrRelative);
   const blob = await res.blob();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

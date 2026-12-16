@@ -8,13 +8,18 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -232,5 +237,93 @@ class VerificationAndPaymentPrivacyIntegrationTest extends BaseIntegrationTest {
                         .header("Authorization", "Bearer " + donorProviderToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.upiId").value("kovaicare@indianbk"));
+    }
+
+    @Test
+    void retrievesVerificationDocumentsAndQrFromDatabaseEvenWhenLocalDiskIsWiped() throws Exception {
+        String provToken = registerRegularProvider(uniqueEmail("persist_prov"), "Chennai", 13.08, 80.27)
+                .get("accessToken").asText();
+        MockMultipartFile fssaiPng = new MockMultipartFile(
+                "file", "fssai-cert.png", "image/png", VALID_PNG_BYTES
+        );
+        MvcResult provDocRes = mockMvc.perform(multipart("/api/v1/providers/me/documents")
+                        .file(fssaiPng)
+                        .param("documentType", "FSSAI_LICENSE")
+                        .header("Authorization", "Bearer " + provToken))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String provDocId = objectMapper.readTree(provDocRes.getResponse().getContentAsString())
+                .get("id").asText();
+
+        String ngoToken = registerNgo(uniqueEmail("persist_ngo"), "Kaveri Trust", "Tiruchirappalli", 10.7905, 78.7047)
+                .get("accessToken").asText();
+        MockMultipartFile ngoPdf = new MockMultipartFile(
+                "file", "trust-deed.pdf", "application/pdf", VALID_PDF_BYTES
+        );
+        MvcResult ngoDocRes = mockMvc.perform(multipart("/api/v1/ngos/me/documents")
+                        .file(ngoPdf)
+                        .param("documentType", "TRUST_NGO_REGISTRATION")
+                        .header("Authorization", "Bearer " + ngoToken))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String ngoDocId = objectMapper.readTree(ngoDocRes.getResponse().getContentAsString())
+                .get("id").asText();
+
+        String ngoId = objectMapper.readTree(mockMvc.perform(get("/api/v1/ngos/me")
+                        .header("Authorization", "Bearer " + ngoToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        mockMvc.perform(put("/api/v1/ngos/me/payment-details")
+                        .header("Authorization", "Bearer " + ngoToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "bankName", "SBI",
+                                "branchName", "Trichy Main",
+                                "accountHolderName", "Kaveri Trust",
+                                "accountNumber", "301122334455",
+                                "ifscCode", "SBIN0000930",
+                                "upiId", "kaveritrust@sbi",
+                                "paymentInstructions", "Transfer directly to trust account."
+                        ))))
+                .andExpect(status().isOk());
+
+        MockMultipartFile qrPng = new MockMultipartFile("file", "kaveri-qr.png", "image/png", VALID_PNG_BYTES);
+        mockMvc.perform(multipart("/api/v1/ngos/me/payment-qr")
+                        .file(qrPng)
+                        .header("Authorization", "Bearer " + ngoToken))
+                .andExpect(status().isOk());
+
+        // Simulate ephemeral container restart / redeploy by wiping local private-uploads directory
+        Path localDir = Paths.get("./target/test-private-uploads").toAbsolutePath().normalize();
+        if (Files.exists(localDir)) {
+            try (var walk = Files.walk(localDir)) {
+                walk.sorted(Comparator.reverseOrder())
+                        .forEach(p -> {
+                            try {
+                                Files.deleteIfExists(p);
+                            } catch (Exception ignored) {
+                            }
+                        });
+            }
+        }
+
+        // Admin can still preview/download BOTH Provider & NGO documents from PostgreSQL
+        String adminJwt = adminToken();
+        mockMvc.perform(get("/api/v1/providers/documents/" + provDocId + "/download")
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(VALID_PNG_BYTES));
+
+        mockMvc.perform(get("/api/v1/admin/verifications/documents/" + ngoDocId + "/download")
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(VALID_PDF_BYTES));
+
+        // Provider can still load the NGO UPI QR image from PostgreSQL
+        mockMvc.perform(get("/api/v1/ngos/" + ngoId + "/payment-qr")
+                        .header("Authorization", "Bearer " + provToken))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(VALID_PNG_BYTES));
     }
 }
