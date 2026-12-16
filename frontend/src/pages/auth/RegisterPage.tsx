@@ -629,26 +629,38 @@ export const RegisterPage: React.FC = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Legal Organisation Name *
+                      {organisationType === 'NGO'
+                        ? 'Trust / NGO Name *'
+                        : 'Organisation / Business Name *'}
                     </label>
                     <input
                       type="text"
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
-                      placeholder="e.g., Horizon Hospitality Services"
+                      placeholder={
+                        organisationType === 'NGO'
+                          ? 'e.g., Annai Charitable Trust'
+                          : 'e.g., Sri Annapoorna Caterers'
+                      }
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Registration / Trust / CIN Number *
+                      {organisationType === 'NGO'
+                        ? 'Trust Deed / Society / NGO Darpan Number *'
+                        : 'Company / Udyam / FSSAI Registration Number *'}
                     </label>
                     <input
                       type="text"
                       value={registrationNumber}
                       onChange={(e) => setRegistrationNumber(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
-                      placeholder="e.g., UDYAM-TN-02-001122"
+                      placeholder={
+                        organisationType === 'NGO'
+                          ? 'e.g., TN/2021/0045218'
+                          : 'e.g., UDYAM-TN-02-001122'
+                      }
                     />
                   </div>
                 </div>
@@ -656,7 +668,9 @@ export const RegisterPage: React.FC = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Registered Address *
+                      {organisationType === 'NGO'
+                        ? 'Registered Trust / NGO Address *'
+                        : 'Business / Kitchen Address *'}
                     </label>
                     <input
                       type="text"
@@ -819,19 +833,27 @@ export const RegisterPage: React.FC = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Organisation Contact Email *
+                      {organisationType === 'NGO'
+                        ? 'Trust Official Email *'
+                        : 'Business Contact Email *'}
                     </label>
                     <input
                       type="email"
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder="contact@organisation.org"
+                      placeholder={
+                        organisationType === 'NGO'
+                          ? 'trust@annaicharitable.org'
+                          : 'contact@caterers.in'
+                      }
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Organisation Contact Phone *
+                      {organisationType === 'NGO'
+                        ? 'Trust Official Phone *'
+                        : 'Business Contact Phone *'}
                     </label>
                     <input
                       type="tel"
@@ -1039,11 +1061,19 @@ export const RegisterPage: React.FC = () => {
                     <p className="font-semibold text-navy-900">{organisationType}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#64716D]">Organisation Name</p>
+                    <p className="text-xs text-[#64716D]">
+                      {organisationType === 'NGO'
+                        ? 'Trust / NGO Name'
+                        : 'Organisation / Business Name'}
+                    </p>
                     <p className="font-semibold text-navy-900">{orgName}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#64716D]">Registration Number</p>
+                    <p className="text-xs text-[#64716D]">
+                      {organisationType === 'NGO'
+                        ? 'Trust / Darpan Registration Number'
+                        : 'Business Registration Number'}
+                    </p>
                     <p className="font-medium text-navy-900">{registrationNumber}</p>
                   </div>
                   <div>
