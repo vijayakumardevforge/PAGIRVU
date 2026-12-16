@@ -2,7 +2,6 @@ import React from 'react';
 import { ArrowLeft, LogOut, ShieldAlert } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../../components/common/BrandLogo';
-import { DemoModeBar } from '../../components/common/DemoModeBar';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { UserRole } from '../../types';
 import { ROLE_LABELS } from '../../utils/format';
@@ -35,7 +34,6 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F8F6] text-[#182329]">
-      <DemoModeBar />
       <header className="border-b border-[#E5E9E6] bg-white px-4 py-3.5 sm:px-6">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <BrandLogo to={homePath} />

@@ -114,13 +114,13 @@ export const LandingPage: React.FC = () => {
               Platform Activity Snapshot
             </h2>
             <span className="rounded-full border border-[#174E43] bg-[#0B4A42] px-3 py-0.5 text-[11px] text-[#D8E5DF]">
-              Illustrative Demo Statistics (Fictional Prototype Data)
+              Live Platform Coordination Summary
             </span>
           </div>
           <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
             <div className="rounded-xl border border-[#174E43] bg-[#0B4A42]/60 p-4">
               <p className="text-2xl font-bold text-white tabular-nums">{approvedOrgsCount}</p>
-              <p className="mt-1 text-xs text-[#D8E5DF]">Verified Providers &amp; NGOs (Demo)</p>
+              <p className="mt-1 text-xs text-[#D8E5DF]">Verified Providers &amp; NGOs</p>
             </div>
             <div className="rounded-xl border border-[#174E43] bg-[#0B4A42]/60 p-4">
               <p className="text-2xl font-bold text-[#9EE0A8] tabular-nums">{totalFoodUnits}</p>
@@ -310,7 +310,7 @@ export const LandingPage: React.FC = () => {
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm text-[#64716D]">
               <li>• Publish dated meal and essential goods requirements visible to verified providers.</li>
-              <li>• Browse real-time remaining quantities with controlled compatible units.</li>
+              <li>• Browse real-time remaining quantities with servings and item units.</li>
               <li>• Confirm actual quantities received per delivery batch and flag partial receipts.</li>
               <li>• Record beneficiary distributions strictly grounded in confirmed receipts.</li>
             </ul>

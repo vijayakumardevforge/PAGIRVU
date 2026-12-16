@@ -9,7 +9,7 @@ export const NotFoundPage: React.FC = () => (
     </span>
     <h1 className="mt-3 text-[26px] font-bold text-[#182329]">Page Not Found</h1>
     <p className="mt-2 max-w-md text-[14px] text-[#64716D]">
-      The requested Pagirvu prototype route could not be found. Return to the landing page or demo login screen.
+      The requested Pagirvu page could not be found. Return to the home page or portal login.
     </p>
     <div className="mt-6 flex gap-3">
       <Link to="/" className="pg-btn-primary">
@@ -17,7 +17,7 @@ export const NotFoundPage: React.FC = () => (
         Back to Home
       </Link>
       <Link to="/login" className="pg-btn-secondary">
-        Demo Login
+        Portal Login
       </Link>
     </div>
   </div>

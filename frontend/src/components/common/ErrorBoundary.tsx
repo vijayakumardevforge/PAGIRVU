@@ -42,11 +42,11 @@ export class ErrorBoundary extends React.Component<
           <div className="w-full max-w-lg rounded-[10px] border border-[#F4C8C4] bg-white p-7 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
             <div className="flex items-center gap-2 text-[#B83D35]">
               <AlertTriangle className="h-5 w-5" />
-              <h1 className="text-base font-bold">Pagirvu Prototype Encountered an Error</h1>
+              <h1 className="text-base font-bold">Pagirvu Encountered an Error</h1>
             </div>
             <p className="mt-2 text-xs text-[#64716D]">
-              A client-side rendering issue occurred. Resetting the simulated demo state usually
-              resolves corrupted browser storage or stale prototype data.
+              A client-side rendering issue occurred. Reloading the page usually resolves temporary
+              browser state issues.
             </p>
             <pre className="mt-3 max-h-40 overflow-auto rounded-lg bg-[#F1F5F3] p-3 text-xs text-[#B83D35]">
               {this.state.message}
@@ -57,7 +57,7 @@ export class ErrorBoundary extends React.Component<
               className="pg-btn-primary mt-5 text-xs"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset Demo Data &amp; Reload
+              Reload Application
             </button>
           </div>
         </div>

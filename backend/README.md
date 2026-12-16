@@ -6,7 +6,7 @@ Backend REST API and PostgreSQL relational persistence layer for **Pagirvu – F
 
 - **Language & Build:** Java 21 (LTS), Maven Wrapper (`mvnw` / `mvnw.cmd`)
 - **Framework:** Spring Boot `4.2.0` (`spring-boot-starter-webmvc`, `data-jpa`, `security`, `validation`, `flyway`)
-- **Database:** PostgreSQL `18.x` (`pagirvu_db`), Flyway SQL migrations (`V1__init_schema.sql`, `V2__seed_districts.sql`), Hibernate schema validation (`ddl-auto: validate`)
+- **Database:** PostgreSQL `17.x / 18.x` (`pagirvu_db` locally, `postgres` on Supabase), Flyway SQL migrations (`V1` through `V5`), Hibernate schema validation (`ddl-auto: validate`)
 - **Authentication & Cryptography:** Stateless JWT (`jjwt 0.13.0` access + revocable hashed refresh tokens), BCrypt password hashing, AES-256-GCM bank account encryption at rest
 - **API Docs:** OpenAPI 3 / Swagger UI (`springdoc-openapi-starter-webmvc-ui 3.3.0`)
 - **Testing:** JUnit 5, Mockito, Spring Boot Test (`MockMvc`, H2 PostgreSQL compatibility mode in `test` profile)
@@ -82,8 +82,11 @@ MANAGER_PHONE=+919840000002
 
 Flyway runs automatically at application startup (`spring.flyway.enabled: true`) while Hibernate validates entity mappings (`spring.jpa.hibernate.ddl-auto: validate`):
 
-- `src/main/resources/db/migration/V1__init_schema.sql`: Creates all 14 normalized tables (`users`, `refresh_tokens`, `districts`, `provider_profiles`, `event_provider_details`, `ngo_profiles`, `ngo_payment_details`, `verification_documents`, `donations`, `food_donation_details`, `goods_donation_details`, `donation_requests`, `deliveries`, `audit_logs`) with UUID keys, constraints, and indexes.
+- `src/main/resources/db/migration/V1__init_schema.sql`: Creates the core 14 normalized tables (`users`, `refresh_tokens`, `districts`, `provider_profiles`, `event_provider_details`, `ngo_profiles`, `ngo_payment_details`, `verification_documents`, `donations`, `food_donation_details`, `goods_donation_details`, `donation_requests`, `deliveries`, `audit_logs`) with UUID keys, constraints, and indexes.
 - `src/main/resources/db/migration/V2__seed_districts.sql`: Idempotently seeds all **38 Tamil Nadu districts** (`Ariyalur` through `Virudhunagar`) so restarts never insert duplicates.
+- `src/main/resources/db/migration/V3__full_project_extensions.sql`: Adds `MANAGER_OWNER` support, NGO requirements, request revisions, handover/receipt confirmations, beneficiary distributions, direct money logs, and public contact messages.
+- `src/main/resources/db/migration/V4__optional_ngo_money_donations.sql`: Adds `accepts_money_donations` to `ngo_profiles` so Trust/NGO monetary donation details are optional.
+- `src/main/resources/db/migration/V5__food_transport_radius.sql`: Adds `allow_cross_district` and `max_transport_distance_km` to `food_donation_details` so Providers control cross-district delivery reach.
 
 ---
 
@@ -164,3 +167,12 @@ To build the executable JAR after running all tests:
 2. Start the backend on `http://localhost:8080` and the existing React frontend (`cd D:\Pagirvu\frontend && npm run dev`).
 3. Include `Authorization: Bearer <accessToken>` on authenticated requests, `Content-Type: application/json` for JSON endpoints, and `multipart/form-data` for `/api/v1/providers/me/documents` and `/api/v1/ngos/me/payment-qr`.
 4. See [API_DOCUMENTATION.md](../API_DOCUMENTATION.md) for complete endpoint specifications and sample payloads.
+
+---
+
+## 12. Cloud Deployment (Render + Supabase)
+
+- **Docker Container:** `backend/Dockerfile` builds the Spring Boot JAR with Maven (`eclipse-temurin:21-jdk-jammy`) and runs on `eclipse-temurin:21-jre-jammy`, binding `${PORT}` (`-Dserver.port=${PORT:-${SERVER_PORT:-8080}}`).
+- **Blueprint:** Root `render.yaml` deploys both `pagirvu-backend` (Docker Web Service) and `pagirvu` (React Static Site).
+- **Supabase PostgreSQL:** Use Supabase's **Session pooler** (`port 5432`, `DB_NAME=postgres`, `DB_SSLMODE=require`) because direct Supabase hosts are IPv6-only by default.
+- **Flyway on Supabase `public` Schema:** Set `SPRING_FLYWAY_BASELINE_ON_MIGRATE=true` and `SPRING_FLYWAY_BASELINE_VERSION=0` so Flyway initializes cleanly alongside Supabase's default `public` schema metadata while still executing `V1` through `V5`.

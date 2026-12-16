@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
-import { DemoModeBar } from '../../components/common/DemoModeBar';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { UserRole } from '../../types';
 
@@ -27,7 +26,6 @@ export const PublicLayout: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F8F6] text-[#182329]">
-      <DemoModeBar />
       <header className="sticky top-0 z-40 border-b border-[#E5E9E6] bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <BrandLogo />
@@ -154,9 +152,9 @@ export const PublicLayout: React.FC = () => {
                 approved providers with verified charitable trusts and NGOs through transparent
                 coordination, direct handovers, and auditable confirmation records.
               </p>
-              <p className="mt-3 text-xs text-amber-300">
-                Interactive Prototype Notice: All organisations, donation listings, and amounts shown
-                are fictional demo data. Pagirvu does not manage transport or process money transfers.
+              <p className="mt-3 text-xs text-[#9EE0A8]">
+                Direct Organisation-to-NGO Coordination: Providers deliver directly to verified trusts;
+                optional monetary transfers happen strictly outside Pagirvu.
               </p>
             </div>
             <div>
@@ -193,7 +191,7 @@ export const PublicLayout: React.FC = () => {
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
                   <Link to="/login" className="hover:text-white">
-                    Demo &amp; Portal Login
+                    Portal Login
                   </Link>
                 </li>
                 <li>
@@ -211,7 +209,7 @@ export const PublicLayout: React.FC = () => {
           </div>
           <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-[#174E43] pt-6 text-xs text-[#7E8985] sm:flex-row">
             <span>© 2026 Pagirvu – Food and Essential Resource Donation Management Platform</span>
-            <span>Interactive College Project Prototype • Version 1.1 Baseline</span>
+            <span>Tamil Nadu Organisation-to-NGO Coordination Platform</span>
           </div>
         </div>
       </footer>

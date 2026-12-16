@@ -1035,7 +1035,7 @@ export const RegisterPage: React.FC = () => {
           <div className="space-y-5">
             <div className="flex items-center gap-2 text-sm font-semibold text-forest-900">
               <ShieldCheck className="h-5 w-5" />
-              Review Organisation Application Before Creating Simulated Account
+              Review Organisation Application Before Submitting
             </div>
 
             <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 text-sm sm:grid-cols-2">

@@ -68,7 +68,7 @@ export const AdminProfilePage: React.FC = () => {
           onSubmit={handlePw}
           className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4"
         >
-          <h2 className="text-base font-semibold text-navy-900">Change Password (Simulated)</h2>
+          <h2 className="text-base font-semibold text-navy-900">Change Password</h2>
           <div>
             <label className="block text-xs font-medium text-[#46524E]">Current Password</label>
             <input

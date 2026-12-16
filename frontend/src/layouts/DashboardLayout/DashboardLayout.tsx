@@ -31,7 +31,6 @@ import {
 } from 'lucide-react';
 import { PAGIRVU_IMAGES } from '../../assets/images';
 import { BrandLogo } from '../../components/common/BrandLogo';
-import { DemoModeBar } from '../../components/common/DemoModeBar';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { UserRole } from '../../types';
 import { isFoodExpired, ROLE_LABELS } from '../../utils/format';
@@ -73,7 +72,7 @@ function getInitials(name?: string): string {
 }
 
 export const DashboardLayout: React.FC = () => {
-  const { state, currentUser, currentOrganisation, logoutSession, resetDemoData } = useDemoApp();
+  const { state, currentUser, currentOrganisation, logoutSession, refreshWorkspace } = useDemoApp();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -828,8 +827,6 @@ export const DashboardLayout: React.FC = () => {
           sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[260px]'
         }`}
       >
-        <DemoModeBar />
-
         {/* Top Sticky Header */}
         <header className="sticky top-0 z-20 border-b border-[#E5E9E6] bg-white px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4">
@@ -1015,7 +1012,7 @@ export const DashboardLayout: React.FC = () => {
                   </div>
                   <div className="hidden sm:block text-left leading-tight">
                     <div className="text-[13px] font-semibold text-[#182329] max-w-[130px] truncate">
-                      {currentUser?.fullName ?? 'Demo User'}
+                      {currentUser?.fullName ?? 'Portal User'}
                     </div>
                     <div className="text-[11px] text-[#64716D]">{ROLE_LABELS[role]}</div>
                   </div>
@@ -1057,12 +1054,12 @@ export const DashboardLayout: React.FC = () => {
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
-                          resetDemoData();
+                          void refreshWorkspace();
                         }}
                         className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-[#182329] hover:bg-[#F7F8F6]"
                       >
                         <RotateCcw className="h-4 w-4 text-[#64716D]" />
-                        Reset Demo Data
+                        Refresh Workspace
                       </button>
                     </div>
                     <div className="border-t border-[#E5E9E6] pt-1">

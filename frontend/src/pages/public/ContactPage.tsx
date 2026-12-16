@@ -64,15 +64,15 @@ export const ContactPage: React.FC = () => {
           </span>
           <h1 className="mt-2 text-3xl font-bold text-navy-900">Get in Touch</h1>
           <p className="mt-3 text-sm leading-relaxed text-[#64716D]">
-            Questions about organisation onboarding, verification documentation, or pilot review?
-            Send a message using this simulated contact form.
+            Questions about organisation onboarding, verification documentation, or support?
+            Send a message using the form alongside.
           </p>
 
           <div className="mt-6 space-y-4 rounded-[10px] border border-[#E5E9E6] bg-white p-5 text-sm">
             <div className="flex items-start gap-3">
               <Mail className="mt-0.5 h-4 w-4 text-forest-800" />
               <div>
-                <p className="font-medium text-navy-900">Support Email (Demo)</p>
+                <p className="font-medium text-navy-900">Support Email</p>
                 <p className="text-xs text-[#64716D]">support@pagirvu.demo</p>
               </div>
             </div>

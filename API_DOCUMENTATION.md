@@ -1,8 +1,9 @@
 # Pagirvu REST API Documentation
 
-**Base URL:** `http://localhost:8080/api/v1`  
-**Swagger UI:** `http://localhost:8080/swagger-ui.html`  
-**OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
+**Local Base URL:** `http://localhost:8080/api/v1`  
+**Live Render Base URL:** `https://pagirvu-backend.onrender.com/api/v1`  
+**Swagger UI:** `/swagger-ui.html` (e.g. `http://localhost:8080/swagger-ui.html`)  
+**OpenAPI JSON:** `/v3/api-docs`
 
 ---
 
@@ -20,6 +21,8 @@
   - `POST /api/v1/auth/refresh`
   - `POST /api/v1/auth/logout`
   - `GET /api/v1/districts`
+  - `GET /api/v1/public/summary`
+  - `POST /api/v1/public/contact`
 
 ### Standard Error Response (`ApiErrorResponse`)
 
@@ -117,7 +120,7 @@ Supports `REGULAR`, `BOTH`, `GOODS_ONLY`, and conditional `EVENT_BASED` provider
 
 ### `POST /api/v1/auth/register/ngo` *(Public)*
 
-Registers an NGO/Trust (initially `verificationStatus: PENDING`) with optional `paymentDetails` (account number encrypted at rest via AES-256-GCM).
+Registers an NGO/Trust (initially `verificationStatus: PENDING`) with optional `acceptsMoneyDonations` (`boolean`) and `paymentDetails` (account number encrypted at rest via AES-256-GCM when provided).
 
 ### `POST /api/v1/auth/login` *(Public)*
 Body: `{ "email": "...", "password": "..." }` -> Returns `AuthResponse`.
@@ -167,8 +170,8 @@ Returns all 38 districts of Tamil Nadu sorted alphabetically (`Ariyalur` through
 ## 5. NGO & Payment Details Endpoints (`/ngos`)
 
 - `GET /api/v1/ngos` *(Authenticated)* — Lists `VERIFIED` NGOs for recipient selection.
-- `GET /api/v1/ngos/me` *(Role: `NGO`)* — Returns authenticated NGO profile.
-- `PUT /api/v1/ngos/me` *(Role: `NGO`)* — Updates authenticated NGO profile.
+- `GET /api/v1/ngos/me` *(Role: `NGO`)* — Returns authenticated NGO profile including `acceptsMoneyDonations`.
+- `PUT /api/v1/ngos/me` *(Role: `NGO`)* — Updates authenticated NGO profile and toggles whether optional monetary contributions are enabled (`acceptsMoneyDonations`).
 - `GET /api/v1/ngos/me/payment-details` *(Role: `NGO`)* — Returns owning NGO's bank, UPI ID, QR URL, and instructions.
 - `PUT /api/v1/ngos/me/payment-details` *(Role: `NGO`)* — Saves/updates owning NGO's bank account (AES-256-GCM encrypted in DB), IFSC, UPI ID, and external payment instructions.
 - `POST /api/v1/ngos/me/payment-qr` *(Role: `NGO`, `multipart/form-data`)* — Uploads UPI QR code (`image/png`, `image/jpeg`, `image/webp` <= 5 MB).
@@ -182,7 +185,7 @@ Returns all 38 districts of Tamil Nadu sorted alphabetically (`Ariyalur` through
 
 ### `POST /api/v1/donations/food` *(Role: `PROVIDER`)*
 
-Creates a servings-based food donation. Rejects `KG`/`LITERS`, expired `bestBeforeDatetime`, `unservedHumanConsumableConfirmed = false`, and missing `otherServingDescription` when `servingMethod = OTHER`.
+Creates a servings-based food donation. Rejects `KG`/`LITERS`, expired `bestBeforeDatetime`, `unservedHumanConsumableConfirmed = false`, and missing `otherServingDescription` when `servingMethod = OTHER`. Supports optional `allowCrossDistrict` and `maxTransportDistanceKm` (`1–1000` km) to limit which cross-district NGOs can view the listing.
 
 **Request:**
 ```json
@@ -203,7 +206,9 @@ Creates a servings-based food donation. Rejects `KG`/`LITERS`, expired `bestBefo
   "pickupAddress": "Guindy Industrial Estate, Chennai",
   "latitude": 13.0067,
   "longitude": 80.2206,
-  "targetNgoId": null
+  "targetNgoId": null,
+  "allowCrossDistrict": true,
+  "maxTransportDistanceKm": 50
 }
 ```
 
@@ -231,7 +236,7 @@ Creates an essential goods donation using district coordination only (no food va
 
 ### `GET /api/v1/donations` *(Authenticated)*
 Query params: `type=FOOD|GOODS`, `districtId`, `districtName`, `status`, `page`, `size`, `sort`.
-- When called by an `NGO`, same-district matches appear first while cross-district donations remain browsable.
+- When called by an `NGO`, same-district matches appear first; cross-district `FOOD` donations only appear when `allowCrossDistrict = true` and the calculated distance is within `maxTransportDistanceKm` (if set).
 - For `FOOD` donations, `distanceInfo` returns straight-line Haversine km when real coordinates exist on both sides (`distanceAvailable: true`) or `"Distance unavailable..."` when absent (`distanceAvailable: false`).
 - For `GOODS` donations, `distanceInfo`, `latitude`, and `longitude` are always omitted.
 
@@ -253,6 +258,8 @@ Lists paginated requests on a donation.
 - `POST /api/v1/requests/{id}/accept` *(Owning `PROVIDER`)* — Atomically decrements remaining servings/quantity under pessimistic lock and creates `SCHEDULED` delivery tracking (`409` if over-allocated).
 - `POST /api/v1/requests/{id}/reject` *(Owning `PROVIDER`)* — Marks request `REJECTED` and restores donation status to `AVAILABLE` if no other active requests remain.
 - `POST /api/v1/requests/{id}/cancel` *(Owning `NGO`)* — Cancels request (and restores unpicked allocated quantity if previously `ACCEPTED`).
+- `POST /api/v1/requests/{id}/propose-revision` *(Owning `PROVIDER`)* — Proposes a revised quantity on a pending NGO request (`REVISION_PROPOSED`).
+- `POST /api/v1/requests/{id}/ngo-accept` & `POST /api/v1/requests/{id}/ngo-reject` *(Owning `NGO`)* — NGO accepts or declines a provider proposal or requirement response.
 
 ---
 
@@ -263,6 +270,8 @@ Lists paginated requests on a donation.
 - `GET /api/v1/deliveries/{id}` *(Participant or `ADMIN`)* — Single delivery details.
 - `PUT /api/v1/deliveries/{id}/status` & `PATCH /api/v1/deliveries/{id}/status` *(Participant or `ADMIN`)*
   - Transitions: `SCHEDULED -> PICKED_UP -> IN_TRANSIT -> DELIVERED -> COMPLETED` (or `CANCELLED` before pickup).
+- `POST /api/v1/deliveries/handover` *(Role: `PROVIDER`)* — Dispatches a handover batch for an accepted donation request.
+- `POST /api/v1/deliveries/{id}/confirm-receipt` *(Role: `NGO`)* — Confirms received usable quantity and condition for a handover batch.
 
 ---
 
@@ -290,3 +299,14 @@ Manager / Owner accounts have platform oversight (`GET /api/v1/workspace/sync` w
 - `POST /api/v1/manager/admins` — Provisions a new `ADMIN` account (`fullName`, `email`, `phoneNumber`, `password`) with BCrypt password hashing and audit log entry (`ADMIN_CREATED`).
 - `PUT /api/v1/manager/admins/{id}` — Updates an existing `ADMIN` user's `fullName` and `phoneNumber`.
 - `PUT /api/v1/manager/admins/{id}/status` — Updates an existing `ADMIN` account status (`ACTIVE`, `SUSPENDED`, or `INACTIVE`) and revokes active refresh tokens when deactivated.
+
+---
+
+## 11. Extended & Workspace Endpoints
+
+- `GET /api/v1/public/summary` *(Public)* — Returns non-sensitive aggregate platform summary counts for the landing page (also used as Render health check).
+- `POST /api/v1/public/contact` *(Public)* — Persists a contact/support enquiry in PostgreSQL.
+- `GET /api/v1/workspace/sync` *(Authenticated)* — Synchronizes role-scoped organisations, donations, requirements, requests, handovers, distributions, money logs, and audit logs.
+- `POST /api/v1/requirements`, `GET /api/v1/requirements`, `POST /api/v1/requirements/{id}/close`, `POST /api/v1/requirements/{id}/respond` — NGO Food/Goods requirements and Provider fulfillment responses.
+- `POST /api/v1/distributions`, `GET /api/v1/distributions` — NGO beneficiary distribution logging within confirmed received quantities.
+- `POST /api/v1/money-donations`, `GET /api/v1/money-donations`, `POST /api/v1/money-donations/{id}/confirm`, `POST /api/v1/money-donations/{id}/dispute` — Direct external transfer tracking and independent NGO confirmation or dispute.

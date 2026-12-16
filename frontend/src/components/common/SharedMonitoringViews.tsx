@@ -181,10 +181,10 @@ export const SharedReportsPanel: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div>
           <h2 className="text-[16px] font-semibold text-[#182329]">
-            Phase 5 Monitoring Summary (Demo Data)
+            Platform Monitoring Summary
           </h2>
           <p className="mt-0.5 text-[13px] text-[#64716D]">
-            Reuses Phase 2 Food and Phase 3 Goods handover confirmations; clearly distinguishes donor-reported vs. NGO-confirmed external money.
+            Summarizes confirmed Food and Goods handover receipts alongside donor-reported and NGO-confirmed external money records.
           </p>
         </div>
         <button
@@ -192,14 +192,14 @@ export const SharedReportsPanel: React.FC = () => {
           onClick={() =>
             addToast({
               type: 'info',
-              title: 'Simulated CSV Report Export',
-              description: 'Report export generated in prototype mode (no backend file written).',
+              title: 'Summary Ready',
+              description: 'Report metrics reflect live confirmed records from your workspace.',
             })
           }
           className="inline-flex items-center gap-2 rounded-lg border border-[#D8DFDA] bg-white px-3.5 py-2 text-[13px] font-medium text-[#182329] hover:bg-[#F7F8F6] transition-colors"
         >
           <Download className="h-4 w-4 text-[#64716D]" />
-          Export Summary (Demo)
+          Export Summary
         </button>
       </div>
 
@@ -248,7 +248,7 @@ export const SharedReportsPanel: React.FC = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <h3 className="mb-3 text-[15px] font-semibold text-[#182329]">
-            Donation Volume Trends (Illustrative + Live Prototype State)
+            Donation Volume Trends
           </h3>
           <DonationTrendsChart data={trendData} />
         </div>

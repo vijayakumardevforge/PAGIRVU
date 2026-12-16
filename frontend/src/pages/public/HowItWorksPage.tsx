@@ -1,6 +1,5 @@
 import React from 'react';
-import { Building2, ClipboardCheck, ShieldCheck, Truck, Users } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Building2, ClipboardCheck, ShieldCheck, Users } from 'lucide-react';
 
 const WORKFLOW_SECTIONS = [
   {
@@ -17,7 +16,7 @@ const WORKFLOW_SECTIONS = [
     icon: Building2,
     title: '2. Provider Donation Workflow (Phases 2–4)',
     steps: [
-      'Approved + Active providers publish Surplus Food, Planned Food, or Goods listings with controlled units and safety deadlines.',
+      'Approved + Active providers publish Surplus Food, Planned Food, or Goods listings with servings or item units and safety deadlines.',
       'Providers can browse NGO requirements and submit an offer response linked directly to that requirement.',
       'For NGO-initiated requests on a provider listing, the provider can Accept, Reject, or Propose a Revised Quantity (REVISION_PROPOSED).',
       'Providers create delivery handover batches (sent quantity cannot exceed agreed allocation) and deliver directly to the NGO, or log external direct money contributions.',
@@ -85,24 +84,6 @@ export const HowItWorksPage: React.FC = () => {
             </div>
           );
         })}
-      </div>
-
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5E9E6] bg-navy-900 p-7 text-white">
-        <div className="flex items-center gap-3">
-          <Truck className="h-6 w-6 text-amber-400" />
-          <div>
-            <h3 className="text-base font-semibold">Ready to demonstrate the full lifecycle?</h3>
-            <p className="text-xs text-[#D8E5DF]">
-              Use the Demo Login presets to walk through Provider, NGO, Admin, and Manager views.
-            </p>
-          </div>
-        </div>
-        <Link
-          to="/login"
-          className="rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-semibold text-navy-950 hover:bg-amber-400"
-        >
-          Launch Demo Access
-        </Link>
       </div>
     </div>
   );
