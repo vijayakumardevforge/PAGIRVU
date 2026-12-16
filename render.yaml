@@ -38,6 +38,8 @@ services:
         sync: false
       - key: DEMO_SEED_ENABLED
         value: "false"
+      - key: JPA_DDL_AUTO
+        value: "none"
 
   # 2. React + Vite Frontend (Static Site hosted on Render)
   - type: web
