@@ -667,6 +667,7 @@ export const OrganisationProfilePage: React.FC = () => {
               <label className="block text-xs font-medium text-[#182329]">Current Password</label>
               <input
                 type="password"
+                autoComplete="current-password"
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
@@ -679,6 +680,7 @@ export const OrganisationProfilePage: React.FC = () => {
               </label>
               <input
                 type="password"
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={newPassword}

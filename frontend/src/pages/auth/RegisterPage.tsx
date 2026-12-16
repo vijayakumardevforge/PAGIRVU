@@ -372,6 +372,16 @@ export const RegisterPage: React.FC = () => {
     });
     setSubmitting(false);
     if (ok) {
+      setFullName('');
+      setLoginEmail('');
+      setUserPhone('');
+      setContactEmail('');
+      setContactPhone('');
+      setPassword('');
+      setConfirmPassword('');
+      setOrgName('');
+      setRegistrationNumber('');
+      setAddress('');
       navigate(organisationType === 'PROVIDER' ? '/provider' : '/ngo');
     }
   };
@@ -415,6 +425,7 @@ export const RegisterPage: React.FC = () => {
 
       <form
         onSubmit={handleFinalSubmit}
+        autoComplete="off"
         className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] sm:p-8"
       >
         {error && (
@@ -424,7 +435,7 @@ export const RegisterPage: React.FC = () => {
         )}
 
         {step === 1 && (
-          <div className="space-y-5">
+          <div key="register-step-1" className="space-y-5">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#64716D]">
                 Select Organisation Type *
@@ -540,7 +551,10 @@ export const RegisterPage: React.FC = () => {
                       Full Name *
                     </label>
                     <input
+                      id="reg-event-fullname"
+                      name="regEventFullName"
                       type="text"
+                      autoComplete="off"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
@@ -552,7 +566,10 @@ export const RegisterPage: React.FC = () => {
                       Email Address *
                     </label>
                     <input
+                      id="reg-event-email"
+                      name="regEventEmail"
                       type="email"
+                      autoComplete="off"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
@@ -564,7 +581,10 @@ export const RegisterPage: React.FC = () => {
                       Mobile Number *
                     </label>
                     <input
+                      id="reg-event-phone"
+                      name="regEventPhone"
                       type="tel"
+                      autoComplete="off"
                       value={userPhone}
                       onChange={(e) => setUserPhone(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
@@ -634,7 +654,10 @@ export const RegisterPage: React.FC = () => {
                         : 'Organisation / Business Name *'}
                     </label>
                     <input
+                      id="reg-org-name"
+                      name="regOrgName"
                       type="text"
+                      autoComplete="off"
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
@@ -652,7 +675,10 @@ export const RegisterPage: React.FC = () => {
                         : 'Company / Udyam / FSSAI Registration Number *'}
                     </label>
                     <input
+                      id="reg-registration-number"
+                      name="regRegistrationNumber"
                       type="text"
+                      autoComplete="off"
                       value={registrationNumber}
                       onChange={(e) => setRegistrationNumber(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
@@ -673,7 +699,10 @@ export const RegisterPage: React.FC = () => {
                         : 'Business / Kitchen Address *'}
                     </label>
                     <input
+                      id="reg-org-address"
+                      name="regOrgAddress"
                       type="text"
+                      autoComplete="off"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
@@ -707,7 +736,7 @@ export const RegisterPage: React.FC = () => {
         )}
 
         {step === 2 && (
-          <div className="space-y-5">
+          <div key="register-step-2" className="space-y-5">
             {isEventIndividual ? (
               <>
                 <div className="rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-4 py-3 text-xs text-[#46524E]">
@@ -795,11 +824,14 @@ export const RegisterPage: React.FC = () => {
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="block text-xs font-medium text-[#46524E]">
+                    <label htmlFor="reg-primary-name" className="block text-xs font-medium text-[#46524E]">
                       Primary User Name *
                     </label>
                     <input
+                      id="reg-primary-name"
+                      name="reg_primary_name"
                       type="text"
+                      autoComplete="off"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
@@ -807,11 +839,14 @@ export const RegisterPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#46524E]">
+                    <label htmlFor="reg-login-email" className="block text-xs font-medium text-[#46524E]">
                       Login Email *
                     </label>
                     <input
+                      id="reg-login-email"
+                      name="reg_login_email"
                       type="email"
+                      autoComplete="off"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
@@ -819,9 +854,14 @@ export const RegisterPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#46524E]">User Phone *</label>
+                    <label htmlFor="reg-user-phone" className="block text-xs font-medium text-[#46524E]">
+                      User Phone *
+                    </label>
                     <input
+                      id="reg-user-phone"
+                      name="reg_user_phone"
                       type="tel"
+                      autoComplete="off"
                       value={userPhone}
                       onChange={(e) => setUserPhone(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
@@ -832,13 +872,16 @@ export const RegisterPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-[#46524E]">
+                    <label htmlFor="reg-org-contact-email" className="block text-xs font-medium text-[#46524E]">
                       {organisationType === 'NGO'
                         ? 'Trust Official Email *'
                         : 'Business Contact Email *'}
                     </label>
                     <input
+                      id="reg-org-contact-email"
+                      name="reg_org_contact_email"
                       type="email"
+                      autoComplete="off"
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
@@ -850,13 +893,19 @@ export const RegisterPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#46524E]">
+                    <label htmlFor="reg-org-contact-phone" className="block text-xs font-medium text-[#46524E]">
                       {organisationType === 'NGO'
                         ? 'Trust Official Phone *'
                         : 'Business Contact Phone *'}
                     </label>
                     <input
+                      id="reg-org-contact-phone"
+                      name="reg_org_contact_phone"
                       type="tel"
+                      inputMode="tel"
+                      autoComplete="off"
+                      data-lpignore="true"
+                      data-form-type="other"
                       value={contactPhone}
                       onChange={(e) => setContactPhone(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
@@ -952,11 +1001,14 @@ export const RegisterPage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-xl border border-[#E5E9E6] bg-white p-4">
               <div>
-                <label className="block text-xs font-medium text-[#46524E]">
+                <label htmlFor="reg-account-password" className="block text-xs font-medium text-[#46524E]">
                   Account Password (min 8 chars) *
                 </label>
                 <input
+                  id="reg-account-password"
+                  name="reg_new_password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   minLength={8}
                   value={password}
@@ -966,11 +1018,14 @@ export const RegisterPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#46524E]">
+                <label htmlFor="reg-confirm-password" className="block text-xs font-medium text-[#46524E]">
                   Confirm Password *
                 </label>
                 <input
+                  id="reg-confirm-password"
+                  name="reg_confirm_password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   minLength={8}
                   value={confirmPassword}
@@ -1001,7 +1056,7 @@ export const RegisterPage: React.FC = () => {
         )}
 
         {step === 3 && (
-          <div className="space-y-5">
+          <div key="register-step-3" className="space-y-5">
             <div className="flex items-center gap-2 text-sm font-semibold text-forest-900">
               <ShieldCheck className="h-5 w-5" />
               Review Organisation Application Before Submitting

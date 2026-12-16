@@ -77,7 +77,9 @@ export const LoginPage: React.FC = () => {
                 </label>
                 <input
                   id="login-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -96,7 +98,9 @@ export const LoginPage: React.FC = () => {
                 <div className="relative mt-1">
                   <input
                     id="login-password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
