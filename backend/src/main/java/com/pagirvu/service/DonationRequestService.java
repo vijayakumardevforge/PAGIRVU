@@ -79,6 +79,11 @@ public class DonationRequestService {
     @Transactional
     public DonationRequestResponse createRequest(UUID donationId, UUID ngoUserId, CreateDonationRequestDto dto) {
         NgoProfile ngo = ngoService.getNgoEntityByUserId(ngoUserId);
+        if (ngo.getVerificationStatus() != VerificationStatus.VERIFIED
+                || ngo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new ForbiddenActionException(
+                    "Your Trust / NGO account must be verified by an Admin and active before requesting donations.");
+        }
         Donation donation = donationRepository.findByIdForUpdate(donationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
 

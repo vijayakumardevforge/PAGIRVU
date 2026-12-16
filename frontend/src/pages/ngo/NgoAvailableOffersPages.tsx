@@ -5,6 +5,7 @@ import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
+import { VerificationLockedCard } from '../../components/common/VerificationLockedCard';
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
@@ -134,7 +135,15 @@ export const NgoAvailableFoodPage: React.FC = () => {
       />
       <OrgStatusGateBanner />
 
-      <div className="flex flex-wrap gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+      {!canDonate ? (
+        <VerificationLockedCard
+          title="Available Food Locked Until Admin Verification"
+          description="For donor privacy and platform safety, active food listings and pickup addresses remain hidden while your Trust / NGO verification status is pending or inactive. Listings unlock automatically once an Admin approves your account."
+          profilePath="/ngo/profile"
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7E8985]" />
           <input
@@ -311,6 +320,8 @@ export const NgoAvailableFoodPage: React.FC = () => {
             })}
           </div>
         </div>
+      )}
+        </>
       )}
 
       <Modal
@@ -533,7 +544,15 @@ export const NgoAvailableGoodsPage: React.FC = () => {
       />
       <OrgStatusGateBanner />
 
-      <div className="flex flex-wrap gap-2">
+      {!canDonate ? (
+        <VerificationLockedCard
+          title="Available Goods Locked Until Admin Verification"
+          description="Active essential goods listings remain hidden while your Trust / NGO verification status is pending or inactive. Listings unlock automatically once an Admin approves your account."
+          profilePath="/ngo/profile"
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setCatFilter('ALL')}
@@ -612,6 +631,8 @@ export const NgoAvailableGoodsPage: React.FC = () => {
           );
         })}
       </div>
+        </>
+      )}
 
       <Modal
         open={Boolean(requestOffer)}

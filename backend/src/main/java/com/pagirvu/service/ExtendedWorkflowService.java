@@ -143,6 +143,15 @@ public class ExtendedWorkflowService {
         if (viewer.getRole() == UserRole.NGO) {
             NgoProfile ngo = ngoService.getNgoEntityByUserId(viewer.getId());
             list = requirementRepository.findByNgoIdOrderByCreatedAtDesc(ngo.getId());
+        } else if (viewer.getRole() == UserRole.PROVIDER) {
+            ProviderProfile provider = providerService.getProviderEntityByUserId(viewer.getId());
+            if (provider.getVerificationStatus() != VerificationStatus.VERIFIED
+                    || provider.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+                return List.of();
+            }
+            list = type != null
+                    ? requirementRepository.findByDonationTypeOrderByCreatedAtDesc(type)
+                    : requirementRepository.findAllByOrderByCreatedAtDesc();
         } else {
             list = type != null
                     ? requirementRepository.findByDonationTypeOrderByCreatedAtDesc(type)
@@ -174,6 +183,11 @@ public class ExtendedWorkflowService {
         }
 
         ProviderProfile provider = providerService.getProviderEntityByUserId(providerUserId);
+        if (provider.getVerificationStatus() != VerificationStatus.VERIFIED
+                || provider.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new ForbiddenActionException(
+                    "Your Provider account must be verified by an Admin and active before responding to NGO requirements.");
+        }
         Donation donation = donationRepository.findByIdForUpdate(reqDto.donationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Donation listing not found: " + reqDto.donationId()));
         if (!donation.getProvider().getId().equals(provider.getId())) {
@@ -270,6 +284,11 @@ public class ExtendedWorkflowService {
     @Transactional
     public MoneyDonationResponse recordMoneyDonation(UUID providerUserId, CreateMoneyDonationRequest dto) {
         ProviderProfile provider = providerService.getProviderEntityByUserId(providerUserId);
+        if (provider.getVerificationStatus() != VerificationStatus.VERIFIED
+                || provider.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new ForbiddenActionException(
+                    "Your Provider account must be verified by an Admin and active before recording money donations.");
+        }
         NgoProfile ngo = ngoService.getNgoEntityById(dto.ngoId());
         if (!ngo.isAcceptsMoneyDonations()) {
             throw new BadRequestException("This trust has not enabled direct money donations.");

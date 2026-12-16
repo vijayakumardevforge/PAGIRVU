@@ -36,11 +36,11 @@ class ExtendedFullProjectIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.subject").value("Onboarding"));
 
-        // Register provider & NGO, verify NGO, then coordinate Food -> Handover -> Receipt -> Distribution + Money
-        String provToken = registerRegularProvider(uniqueEmail("ext_prov"), "Chennai", 13.08, 80.27)
+        // Register verified provider & NGO, then coordinate Food -> Handover -> Receipt -> Distribution + Money
+        String provToken = registerVerifiedProvider(uniqueEmail("ext_prov"), "Chennai", 13.08, 80.27)
                 .get("accessToken").asText();
         String ngoEmail = uniqueEmail("ext_ngo");
-        String ngoToken = registerNgo(ngoEmail, "Full Workflow Trust", "Chennai", 13.05, 80.25)
+        String ngoToken = registerVerifiedNgo(ngoEmail, "Full Workflow Trust", "Chennai", 13.05, 80.25)
                 .get("accessToken").asText();
         String ngoId = objectMapper.readTree(mockMvc.perform(get("/api/v1/ngos/me")
                         .header("Authorization", "Bearer " + ngoToken))

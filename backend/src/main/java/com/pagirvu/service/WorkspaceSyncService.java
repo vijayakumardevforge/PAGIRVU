@@ -2,6 +2,7 @@ package com.pagirvu.service;
 
 import com.pagirvu.dto.response.*;
 import com.pagirvu.entity.*;
+import com.pagirvu.enums.AccountStatus;
 import com.pagirvu.enums.DonationType;
 import com.pagirvu.enums.UserRole;
 import com.pagirvu.enums.VerificationStatus;
@@ -141,6 +142,8 @@ public class WorkspaceSyncService {
     private WorkspaceSyncResponse syncForProvider(UserSummaryResponse currentUser) {
         ProviderProfile me = providerRepository.findByUserId(currentUser.id()).orElseThrow();
         EventProviderDetails ev = eventDetailsRepository.findByProviderId(me.getId()).orElse(null);
+        boolean isVerifiedAndActive = me.getVerificationStatus() == VerificationStatus.VERIFIED
+                && me.getUser().getAccountStatus() == AccountStatus.ACTIVE;
 
         List<ProviderProfileResponse> providers = List.of(profileMapper.toProviderResponse(me, ev));
         List<VerificationDocumentResponse> docs = documentRepository.findByProviderIdOrderByUploadedAtDesc(me.getId())
@@ -153,9 +156,11 @@ public class WorkspaceSyncService {
                 .map(d -> donationMapper.toDonationResponse(d, d.getTargetNgo()))
                 .toList();
 
-        List<RequirementResponse> requirements = requirementRepository.findAllByOrderByCreatedAtDesc().stream()
-                .map(donationMapper::toRequirementResponse)
-                .toList();
+        List<RequirementResponse> requirements = isVerifiedAndActive
+                ? requirementRepository.findAllByOrderByCreatedAtDesc().stream()
+                        .map(donationMapper::toRequirementResponse)
+                        .toList()
+                : List.of();
 
         List<DonationRequest> myDonationRequests = requestRepository.findAll().stream()
                 .filter(r -> r.getDonation().getProvider().getId().equals(me.getId()))
@@ -178,10 +183,12 @@ public class WorkspaceSyncService {
                 .map(donationMapper::toMoneyDonationResponse)
                 .toList();
 
-        // Verified NGOs + NGOs linked via active requests/deliveries/money so UI displays trust names & donation details
+        // Verified NGOs (only visible to verified+active providers) + NGOs linked via existing requests/money
         Set<UUID> visibleNgoIds = new LinkedHashSet<>();
-        List<NgoProfile> verifiedNgos = ngoRepository.findByVerificationStatusOrderByTrustNameAsc(VerificationStatus.VERIFIED);
-        verifiedNgos.forEach(n -> visibleNgoIds.add(n.getId()));
+        if (isVerifiedAndActive) {
+            List<NgoProfile> verifiedNgos = ngoRepository.findByVerificationStatusOrderByTrustNameAsc(VerificationStatus.VERIFIED);
+            verifiedNgos.forEach(n -> visibleNgoIds.add(n.getId()));
+        }
         myDonationRequests.forEach(r -> visibleNgoIds.add(r.getNgo().getId()));
         moneyRepository.findByDonorProviderIdOrderByCreatedAtDesc(me.getId()).forEach(m -> visibleNgoIds.add(m.getNgo().getId()));
 
@@ -201,6 +208,8 @@ public class WorkspaceSyncService {
 
     private WorkspaceSyncResponse syncForNgo(UserSummaryResponse currentUser) {
         NgoProfile me = ngoRepository.findByUserId(currentUser.id()).orElseThrow();
+        boolean isVerifiedAndActive = me.getVerificationStatus() == VerificationStatus.VERIFIED
+                && me.getUser().getAccountStatus() == AccountStatus.ACTIVE;
         List<VerificationDocumentResponse> docs = documentRepository.findByNgoIdOrderByUploadedAtDesc(me.getId())
                 .stream().map(profileMapper::toDocumentResponse).toList();
 
@@ -217,7 +226,7 @@ public class WorkspaceSyncService {
         List<Donation> visibleDonations = donationRepository.findAll().stream()
                 .filter(d -> d.getTargetNgo() == null || d.getTargetNgo().getId().equals(me.getId()))
                 .filter(d -> myRequestedDonationIds.contains(d.getId())
-                        || donationMapper.isNgoEligibleForFoodDonation(d, me))
+                        || (isVerifiedAndActive && donationMapper.isNgoEligibleForFoodDonation(d, me)))
                 .toList();
 
         // Include same-district priority sorting while respecting donor cross-district transport range

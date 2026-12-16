@@ -234,7 +234,10 @@ export const NgoDashboard: React.FC = () => {
 
           {combinedAvailableOffers.length === 0 ? (
             <div className="p-6 text-[13px] text-[#64716D]">
-              No active non-expired Food or Goods offers available right now. You can publish NGO requirements to notify verified Providers.
+              {currentOrganisation?.verificationStatus === 'APPROVED' &&
+              currentOrganisation?.organisationStatus === 'ACTIVE'
+                ? 'No active non-expired Food or Goods offers available right now. You can publish NGO requirements to notify verified Providers.'
+                : 'Available Food and Goods offers remain hidden until your Trust / NGO verification is approved by an Admin.'}
             </div>
           ) : (
             <div className="overflow-x-auto flex-1">

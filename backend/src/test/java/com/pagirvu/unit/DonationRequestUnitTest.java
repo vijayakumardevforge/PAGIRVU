@@ -85,12 +85,14 @@ class DonationRequestUnitTest {
 
         User ngoUser = new User();
         ngoUser.setId(ngoUserId);
+        ngoUser.setAccountStatus(AccountStatus.ACTIVE);
 
         ngo = new NgoProfile();
         ngo.setId(UUID.randomUUID());
         ngo.setUser(ngoUser);
         ngo.setTrustName("Anbu Trust");
         ngo.setDistrict(chennai);
+        ngo.setVerificationStatus(VerificationStatus.VERIFIED);
         ngo.setLatitude(13.0500);
         ngo.setLongitude(80.2500);
 

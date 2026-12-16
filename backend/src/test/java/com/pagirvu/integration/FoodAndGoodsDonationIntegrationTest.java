@@ -25,13 +25,13 @@ class FoodAndGoodsDonationIntegrationTest extends BaseIntegrationTest {
         String ngoCoimbatoreEmail = uniqueEmail("cbe_ngo");
         String ngoNoCoordsEmail = uniqueEmail("nocoords_ngo");
 
-        String provChennaiToken = registerRegularProvider(providerChennaiEmail, "Chennai", 13.0827, 80.2707)
+        String provChennaiToken = registerVerifiedProvider(providerChennaiEmail, "Chennai", 13.0827, 80.2707)
                 .get("accessToken").asText();
-        String provCbeToken = registerRegularProvider(providerCoimbatoreEmail, "Coimbatore", 11.0168, 76.9558)
+        String provCbeToken = registerVerifiedProvider(providerCoimbatoreEmail, "Coimbatore", 11.0168, 76.9558)
                 .get("accessToken").asText();
-        String ngoCbeToken = registerNgo(ngoCoimbatoreEmail, "Coimbatore Relief Trust", "Coimbatore", 11.0183, 76.9725)
+        String ngoCbeToken = registerVerifiedNgo(ngoCoimbatoreEmail, "Coimbatore Relief Trust", "Coimbatore", 11.0183, 76.9725)
                 .get("accessToken").asText();
-        String ngoNoCoordsToken = registerNgo(ngoNoCoordsEmail, "No Coords Trust", "Madurai", null, null)
+        String ngoNoCoordsToken = registerVerifiedNgo(ngoNoCoordsEmail, "No Coords Trust", "Madurai", null, null)
                 .get("accessToken").asText();
 
         OffsetDateTime prep = OffsetDateTime.now(ZoneOffset.UTC).minusHours(1);
@@ -135,8 +135,8 @@ class FoodAndGoodsDonationIntegrationTest extends BaseIntegrationTest {
     void goodsDonationWorkflowExcludesDistanceFieldsCompletely() throws Exception {
         String provEmail = uniqueEmail("goods_prov");
         String ngoEmail = uniqueEmail("goods_ngo");
-        String provToken = registerRegularProvider(provEmail, "Madurai", 9.9252, 78.1198).get("accessToken").asText();
-        String ngoToken = registerNgo(ngoEmail, "Madurai Trust", "Madurai", 9.9195, 78.1193).get("accessToken").asText();
+        String provToken = registerVerifiedProvider(provEmail, "Madurai", 9.9252, 78.1198).get("accessToken").asText();
+        String ngoToken = registerVerifiedNgo(ngoEmail, "Madurai Trust", "Madurai", 9.9195, 78.1193).get("accessToken").asText();
 
         Map<String, Object> goodsPayload = Map.of(
                 "title", "School Notebooks & Stationery",
@@ -183,16 +183,16 @@ class FoodAndGoodsDonationIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void foodCrossDistrictFilteringHidesOutOfRangeFoodFromNgoAvailableFeed() throws Exception {
-        String provMaduraiToken = registerRegularProvider(uniqueEmail("mdu_reach_prov"), "Madurai", null, null)
+        String provMaduraiToken = registerVerifiedProvider(uniqueEmail("mdu_reach_prov"), "Madurai", null, null)
                 .get("accessToken").asText();
-        String provChennaiToken = registerRegularProvider(uniqueEmail("chn_reach_prov"), "Chennai", null, null)
+        String provChennaiToken = registerVerifiedProvider(uniqueEmail("chn_reach_prov"), "Chennai", null, null)
                 .get("accessToken").asText();
 
-        String ngoChennaiToken = registerNgo(uniqueEmail("chn_reach_ngo"), "Chennai Care Trust", "Chennai", null, null)
+        String ngoChennaiToken = registerVerifiedNgo(uniqueEmail("chn_reach_ngo"), "Chennai Care Trust", "Chennai", null, null)
                 .get("accessToken").asText();
-        String ngoChengalpattuToken = registerNgo(uniqueEmail("cgl_reach_ngo"), "Chengalpattu Seva Trust", "Chengalpattu", null, null)
+        String ngoChengalpattuToken = registerVerifiedNgo(uniqueEmail("cgl_reach_ngo"), "Chengalpattu Seva Trust", "Chengalpattu", null, null)
                 .get("accessToken").asText();
-        String ngoMaduraiToken = registerNgo(uniqueEmail("mdu_reach_ngo"), "Madurai Seva Trust", "Madurai", null, null)
+        String ngoMaduraiToken = registerVerifiedNgo(uniqueEmail("mdu_reach_ngo"), "Madurai Seva Trust", "Madurai", null, null)
                 .get("accessToken").asText();
 
         OffsetDateTime prep = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(30);
@@ -287,6 +287,83 @@ class FoodAndGoodsDonationIntegrationTest extends BaseIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("requestedQuantity", 10))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void hidesDonationsAndBlocksRequestsUntilPendingNgoIsVerifiedByAdmin() throws Exception {
+        String provToken = registerVerifiedProvider(uniqueEmail("gate_prov"), "Chennai", null, null)
+                .get("accessToken").asText();
+        String pendingProvToken = registerRegularProvider(uniqueEmail("gate_pend_prov"), "Chennai", null, null)
+                .get("accessToken").asText();
+        String pendingNgoToken = registerNgo(uniqueEmail("gate_pend_ngo"), "Pending Trust", "Chennai", null, null)
+                .get("accessToken").asText();
+
+        OffsetDateTime prep = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(20);
+        OffsetDateTime bestBefore = OffsetDateTime.now(ZoneOffset.UTC).plusHours(5);
+        Map<String, Object> foodPayload = buildFoodPayload(
+                "Pending Gate Food Packs", "SERVINGS", "INDIVIDUALLY_PACKED", null, 50,
+                prep, bestBefore, "Chennai", 13.0827, 80.2707, true
+        );
+        String foodId = objectMapper.readTree(
+                mockMvc.perform(post("/api/v1/donations/food")
+                                .header("Authorization", "Bearer " + provToken)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(foodPayload)))
+                        .andExpect(status().isCreated())
+                        .andReturn().getResponse().getContentAsString()
+        ).get("id").asText();
+
+        // PENDING NGO cannot browse or inspect food donations or submit requests
+        String pendingSync = mockMvc.perform(get("/api/v1/workspace/sync")
+                        .header("Authorization", "Bearer " + pendingNgoToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(pendingSync).doesNotContain(foodId);
+
+        mockMvc.perform(get("/api/v1/donations?type=FOOD")
+                        .header("Authorization", "Bearer " + pendingNgoToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0));
+
+        mockMvc.perform(get("/api/v1/donations/" + foodId)
+                        .header("Authorization", "Bearer " + pendingNgoToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/donations/" + foodId + "/requests")
+                        .header("Authorization", "Bearer " + pendingNgoToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("requestedQuantity", 10))))
+                .andExpect(status().isForbidden());
+
+        // PENDING Provider also sees 0 NGO requirements
+        mockMvc.perform(get("/api/v1/requirements")
+                        .header("Authorization", "Bearer " + pendingProvToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // Once Admin verifies the NGO, the donation becomes visible and accessible
+        String pendingNgoId = objectMapper.readTree(
+                mockMvc.perform(get("/api/v1/ngos/me")
+                                .header("Authorization", "Bearer " + pendingNgoToken))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString()
+        ).get("id").asText();
+
+        mockMvc.perform(post("/api/v1/admin/ngos/" + pendingNgoId + "/review")
+                        .header("Authorization", "Bearer " + adminToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("verificationStatus", "VERIFIED"))))
+                .andExpect(status().isOk());
+
+        String approvedSync = mockMvc.perform(get("/api/v1/workspace/sync")
+                        .header("Authorization", "Bearer " + pendingNgoToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(approvedSync).contains(foodId);
+
+        mockMvc.perform(get("/api/v1/donations/" + foodId)
+                        .header("Authorization", "Bearer " + pendingNgoToken))
+                .andExpect(status().isOk());
     }
 
     private Map<String, Object> buildFoodPayload(

@@ -4,6 +4,7 @@ import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
+import { VerificationLockedCard } from '../../components/common/VerificationLockedCard';
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
@@ -99,7 +100,15 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
       />
       <OrgStatusGateBanner />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {!canDonate ? (
+        <VerificationLockedCard
+          title="NGO Requirements Locked Until Admin Verification"
+          description="Published NGO requirements remain hidden while your Provider verification status is pending or inactive. You can view and respond to requirements once an Admin approves your account."
+          profilePath="/provider/profile"
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           <button
             type="button"
@@ -253,6 +262,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
               </div>
             ))}
         </div>
+      )}
+        </>
       )}
 
       {/* Respond to Food Requirement Modal */}

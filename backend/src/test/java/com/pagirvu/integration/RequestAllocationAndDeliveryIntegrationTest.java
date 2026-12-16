@@ -18,11 +18,11 @@ class RequestAllocationAndDeliveryIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void fullFoodRequestAllocationAndDeliveryTransitionLifecycle() throws Exception {
-        String providerToken = registerRegularProvider(uniqueEmail("req_prov"), "Chennai", 13.0827, 80.2707)
+        String providerToken = registerVerifiedProvider(uniqueEmail("req_prov"), "Chennai", 13.0827, 80.2707)
                 .get("accessToken").asText();
-        String ngo1Token = registerNgo(uniqueEmail("req_ngo1"), "Anbu Illam Trust", "Chennai", 13.0604, 80.2496)
+        String ngo1Token = registerVerifiedNgo(uniqueEmail("req_ngo1"), "Anbu Illam Trust", "Chennai", 13.0604, 80.2496)
                 .get("accessToken").asText();
-        String ngo2Token = registerNgo(uniqueEmail("req_ngo2"), "Karunalaya Trust", "Chengalpattu", 12.6819, 79.9888)
+        String ngo2Token = registerVerifiedNgo(uniqueEmail("req_ngo2"), "Karunalaya Trust", "Chengalpattu", 12.6819, 79.9888)
                 .get("accessToken").asText();
 
         Map<String, Object> foodReq = new LinkedHashMap<>();

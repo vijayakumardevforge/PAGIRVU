@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -86,6 +87,23 @@ public abstract class BaseIntegrationTest {
         return objectMapper.readTree(result.getResponse().getContentAsString());
     }
 
+    protected JsonNode registerVerifiedProvider(
+            String email, String districtName, Double lat, Double lon
+    ) throws Exception {
+        JsonNode authNode = registerRegularProvider(email, districtName, lat, lon);
+        String token = authNode.get("accessToken").asText();
+        String providerId = objectMapper.readTree(
+                mockMvc.perform(get("/api/v1/providers/me")
+                                .header("Authorization", "Bearer " + token))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString()
+        ).get("id").asText();
+        mockMvc.perform(post("/api/v1/admin/verifications/" + providerId + "/approve")
+                        .header("Authorization", "Bearer " + adminToken()))
+                .andExpect(status().isOk());
+        return authNode;
+    }
+
     protected JsonNode registerNgo(
             String email, String trustName, String districtName, Double lat, Double lon
     ) throws Exception {
@@ -110,6 +128,26 @@ public abstract class BaseIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    protected JsonNode registerVerifiedNgo(
+            String email, String trustName, String districtName, Double lat, Double lon
+    ) throws Exception {
+        JsonNode authNode = registerNgo(email, trustName, districtName, lat, lon);
+        String token = authNode.get("accessToken").asText();
+        String ngoId = objectMapper.readTree(
+                mockMvc.perform(get("/api/v1/ngos/me")
+                                .header("Authorization", "Bearer " + token))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString()
+        ).get("id").asText();
+        mockMvc.perform(post("/api/v1/admin/ngos/" + ngoId + "/review")
+                        .header("Authorization", "Bearer " + adminToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "verificationStatus", "VERIFIED"))))
+                .andExpect(status().isOk());
+        return authNode;
     }
 
     protected String loginAndGetToken(String email, String password) throws Exception {

@@ -6,9 +6,11 @@ import com.pagirvu.entity.District;
 import com.pagirvu.entity.Donation;
 import com.pagirvu.entity.NgoProfile;
 import com.pagirvu.entity.ProviderProfile;
+import com.pagirvu.enums.AccountStatus;
 import com.pagirvu.enums.DonationStatus;
 import com.pagirvu.enums.DonationType;
 import com.pagirvu.enums.UserRole;
+import com.pagirvu.enums.VerificationStatus;
 import com.pagirvu.exception.ForbiddenActionException;
 import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
@@ -67,6 +69,10 @@ public class DonationQueryService {
         NgoProfile viewerNgo = viewer.getRole() == UserRole.NGO
                 ? ngoService.getNgoEntityByUserId(viewer.getId())
                 : null;
+        if (viewerNgo != null && (viewerNgo.getVerificationStatus() != VerificationStatus.VERIFIED
+                || viewerNgo.getUser().getAccountStatus() != AccountStatus.ACTIVE)) {
+            return PagedResponse.of(new PageImpl<>(List.of(), pageable, 0));
+        }
 
         Specification<Donation> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -122,6 +128,11 @@ public class DonationQueryService {
         NgoProfile viewerNgo = null;
         if (viewer.getRole() == UserRole.NGO) {
             viewerNgo = ngoService.getNgoEntityByUserId(viewer.getId());
+            if (viewerNgo.getVerificationStatus() != VerificationStatus.VERIFIED
+                    || viewerNgo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+                throw new ForbiddenActionException(
+                        "Your Trust / NGO account must be verified by an Admin and active before viewing available donations.");
+            }
             if (donation.getTargetNgo() != null && !donation.getTargetNgo().getId().equals(viewerNgo.getId())) {
                 throw new ForbiddenActionException("This donation is directed to another NGO.");
             }
