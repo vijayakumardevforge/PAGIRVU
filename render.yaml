@@ -41,14 +41,14 @@ services:
 
   # 2. React + Vite Frontend (Static Site hosted on Render)
   - type: web
-    name: pagirvu-frontend
+    name: pagirvu
     runtime: static
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: dist
     envVars:
       - key: VITE_API_BASE_URL
-        sync: false
+        value: https://pagirvu-backend.onrender.com/api/v1
     routes:
       - type: rewrite
         source: /*
