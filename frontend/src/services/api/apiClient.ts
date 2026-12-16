@@ -39,6 +39,16 @@ export function clearAuthSession(): void {
   localStorage.removeItem(AUTH_SESSION_KEY);
 }
 
+export class ApiHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'ApiHttpError';
+    this.status = status;
+  }
+}
+
 interface BackendApiError {
   message?: string;
   fieldErrors?: Record<string, string> | null;
@@ -75,7 +85,9 @@ async function attemptTokenRefresh(): Promise<string | null> {
         body: JSON.stringify({ refreshToken: session.refreshToken }),
       });
       if (!res.ok) {
-        clearAuthSession();
+        if (res.status === 401 || res.status === 403) {
+          clearAuthSession();
+        }
         return null;
       }
       const data = await res.json();
@@ -88,7 +100,6 @@ async function attemptTokenRefresh(): Promise<string | null> {
       });
       return data.accessToken as string;
     } catch {
-      clearAuthSession();
       return null;
     } finally {
       refreshPromise = null;
@@ -131,7 +142,7 @@ export async function apiRequest<T>(
 
   if (!res.ok) {
     const msg = await parseErrorMessage(res);
-    throw new Error(msg);
+    throw new ApiHttpError(res.status, msg);
   }
 
   if (res.status === 204) {
@@ -166,7 +177,7 @@ async function fetchProtectedResponse(apiPathOrRelative: string): Promise<Respon
 
   if (!res.ok) {
     const msg = await parseErrorMessage(res);
-    throw new Error(msg || 'Unable to load protected file preview.');
+    throw new ApiHttpError(res.status, msg || 'Unable to load protected file preview.');
   }
   return res;
 }

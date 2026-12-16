@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Building2, Eye, EyeOff, Lock, ShieldCheck, UserPlus, Users } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { UserRole } from '../../types';
@@ -12,15 +12,31 @@ const ROLE_HOME: Record<UserRole, string> = {
   NGO: '/ngo',
 };
 
+function resolvePostLoginPath(role: UserRole, from?: string): string {
+  const home = ROLE_HOME[role] ?? '/';
+  if (from && (from === home || from.startsWith(`${home}/`))) {
+    return from;
+  }
+  return home;
+}
+
 export const LoginPage: React.FC = () => {
-  const { runAsyncAction, refreshWorkspace } = useDemoApp();
+  const { currentUser, isInitializing, runAsyncAction, refreshWorkspace } = useDemoApp();
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromPath = (location.state as { from?: string } | null)?.from;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    if (!isInitializing && currentUser) {
+      navigate(resolvePostLoginPath(currentUser.role, fromPath), { replace: true });
+    }
+  }, [isInitializing, currentUser, fromPath, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +58,7 @@ export const LoginPage: React.FC = () => {
     );
     if (ok) {
       await refreshWorkspace();
-      navigate(ROLE_HOME[loggedInRole] ?? '/');
+      navigate(resolvePostLoginPath(loggedInRole, fromPath), { replace: true });
     } else {
       setFormError('Invalid email or password, or account is suspended.');
     }
