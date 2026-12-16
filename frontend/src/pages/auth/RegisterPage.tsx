@@ -27,7 +27,6 @@ interface IdentityDocUploadSlotProps {
   required?: boolean;
   optionalNote?: string;
   file: UploadedPreviewFile | null;
-  sampleFileName?: string;
   onSelect: (file: UploadedPreviewFile | null) => void;
   onError: (msg: string) => void;
 }
@@ -37,7 +36,6 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
   required = false,
   optionalNote,
   file,
-  sampleFileName,
   onSelect,
   onError,
 }) => {
@@ -53,21 +51,6 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
     }
   };
 
-  const handleAttachSample = () => {
-    if (!sampleFileName) return;
-    onError('');
-    const svgDemo =
-      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-    const rawFile = createSamplePngFile(sampleFileName);
-    onSelect({
-      fileName: sampleFileName,
-      contentType: 'image/png',
-      fileSizeBytes: rawFile.size,
-      dataUrl: svgDemo,
-      rawFile,
-    });
-  };
-
   return (
     <div className="rounded-lg border border-[#D8DFDA] bg-white p-3.5 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -77,15 +60,6 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
           </p>
           {optionalNote && <p className="text-[11px] text-[#64716D]">{optionalNote}</p>}
         </div>
-        {sampleFileName && !file && (
-          <button
-            type="button"
-            onClick={handleAttachSample}
-            className="rounded-md border border-[#D8DFDA] bg-[#F7F8F6] px-2.5 py-1 text-[11px] font-medium text-[#182329] hover:bg-[#E5E9E6]"
-          >
-            Attach Demo Sample
-          </button>
-        )}
       </div>
 
       {file ? (
@@ -223,23 +197,6 @@ export const RegisterPage: React.FC = () => {
       contentType: file.type as 'application/pdf' | 'image/jpeg' | 'image/png',
       fileSizeBytes: file.size,
       rawFile: file,
-    });
-  };
-
-  const handleAttachSampleDoc = () => {
-    setError('');
-    const fileName =
-      organisationType === 'NGO'
-        ? 'sample_trust_registration.pdf'
-        : offersFood
-          ? 'sample_fssai_and_registration.pdf'
-          : 'sample_company_registration.pdf';
-    const rawFile = createSamplePdfFile(fileName);
-    setSelectedFile({
-      fileName,
-      contentType: 'application/pdf',
-      fileSizeBytes: rawFile.size,
-      rawFile,
     });
   };
 
@@ -423,7 +380,7 @@ export const RegisterPage: React.FC = () => {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-6">
         <span className="text-xs font-semibold uppercase tracking-wider text-forest-800">
-          Phase 1 – Organisation Onboarding
+          Organisation Onboarding
         </span>
         <h1 className="mt-1 text-3xl font-bold text-navy-900">
           Register Your Organisation on Pagirvu
@@ -776,7 +733,6 @@ export const RegisterPage: React.FC = () => {
                       required={submitImmediately}
                       optionalNote="Private identity verification only — never exposed in public profiles."
                       file={aadhaarDoc}
-                      sampleFileName="demo_aadhaar_identity.png"
                       onSelect={setAadhaarDoc}
                       onError={setError}
                     />
@@ -784,7 +740,6 @@ export const RegisterPage: React.FC = () => {
                       label="PAN Card"
                       optionalNote="Optional, unless legally required for a specific purpose."
                       file={panDoc}
-                      sampleFileName="demo_pan_optional.png"
                       onSelect={setPanDoc}
                       onError={setError}
                     />
@@ -793,7 +748,6 @@ export const RegisterPage: React.FC = () => {
                       required={submitImmediately}
                       optionalNote="Recent clear photograph of the event organiser."
                       file={photoDoc}
-                      sampleFileName="demo_organiser_photo.png"
                       onSelect={setPhotoDoc}
                       onError={setError}
                     />
@@ -840,14 +794,14 @@ export const RegisterPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Login Email (Read-only in Phase 1) *
+                      Login Email *
                     </label>
                     <input
                       type="email"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder="login@org.demo"
+                      placeholder="login@organisation.org"
                     />
                   </div>
                   <div>
@@ -872,7 +826,7 @@ export const RegisterPage: React.FC = () => {
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder="contact@org.demo"
+                      placeholder="contact@organisation.org"
                     />
                   </div>
                   <div>
@@ -906,13 +860,6 @@ export const RegisterPage: React.FC = () => {
                       <FileUp className="h-4 w-4 text-forest-800" />
                       Supporting Verification Document (PDF / JPG / PNG, max 5 MB)
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleAttachSampleDoc}
-                      className="rounded-md border border-[#D8DFDA] bg-white px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-[#F1F5F3]"
-                    >
-                      Attach Demo File
-                    </button>
                   </div>
                   <p className="text-xs text-[#64716D]">
                     {organisationType === 'PROVIDER' && offersFood

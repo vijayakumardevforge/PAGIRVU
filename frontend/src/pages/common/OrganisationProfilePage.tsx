@@ -20,11 +20,7 @@ import {
   formatFileSize,
   getVerificationStatusLabel,
 } from '../../utils/format';
-import {
-  createSamplePdfFile,
-  createSamplePngFile,
-  readVerificationFileAsDataUrl,
-} from '../../utils/qrUpload';
+import { readVerificationFileAsDataUrl } from '../../utils/qrUpload';
 
 export const OrganisationProfilePage: React.FC = () => {
   const { currentUser, currentOrganisation, state, runAsyncAction, refreshWorkspace } = useDemoApp();
@@ -208,32 +204,6 @@ export const OrganisationProfilePage: React.FC = () => {
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Unable to upload file.');
     }
-  };
-
-  const handleUploadDemoFile = () => {
-    setUploadError('');
-    const isPng =
-      docType === 'AADHAAR_CARD' || docType === 'PAN_CARD' || docType === 'PROFILE_PHOTO';
-    const fileName =
-      docType === 'FSSAI_LICENSE'
-        ? 'renewed_fssai_license_2027.pdf'
-        : docType === 'AADHAAR_CARD'
-          ? 'demo_aadhaar_identity.png'
-          : docType === 'PAN_CARD'
-            ? 'demo_pan_optional.png'
-            : docType === 'PROFILE_PHOTO'
-              ? 'demo_organiser_photo.png'
-              : 'updated_supporting_document.pdf';
-    const sampleFile = isPng ? createSamplePngFile(fileName) : createSamplePdfFile(fileName);
-    void runAsyncAction(() =>
-      pagirvuApiService.uploadDocument(
-        currentOrganisation.organisationType,
-        docType,
-        sampleFile,
-        docType === 'OTHER' ? customDocLabel : undefined,
-      ),
-    );
-    setReplaceDocId('');
   };
 
   const handleSubmitForReview = () => {
@@ -467,7 +437,7 @@ export const OrganisationProfilePage: React.FC = () => {
               <div className="flex items-center justify-between rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-3.5 py-2.5 text-xs text-[#64716D]">
                 <span className="flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5 text-[#7E8985]" />
-                  Login Email (Read-only in Phase 1):{' '}
+                  Login Email:{' '}
                   <strong className="font-mono text-[#182329]">{currentUser.email}</strong>
                 </span>
               </div>
@@ -556,13 +526,6 @@ export const OrganisationProfilePage: React.FC = () => {
                     <FileUp className="h-4 w-4 text-[#126B43]" />
                     Upload / Replace Document (PDF/JPG/PNG ≤ 5 MB)
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleUploadDemoFile}
-                    className="rounded-md border border-[#D8DFDA] bg-white px-2.5 py-1 text-[11px] font-medium text-[#182329] hover:bg-[#F7F8F6]"
-                  >
-                    Upload Demo File
-                  </button>
                 </div>
 
                 {uploadError && (

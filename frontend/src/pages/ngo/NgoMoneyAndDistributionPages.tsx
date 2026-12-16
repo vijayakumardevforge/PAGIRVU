@@ -283,8 +283,8 @@ export const NgoDistributionRecordsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Beneficiary Distribution Records (Phase 5)"
-        description="Reuses confirmed Phase 2 & Phase 3 handover receipts. Cumulative distributed quantity can never exceed quantity actually received."
+        title="Beneficiary Distribution Records"
+        description="Uses confirmed Food and Goods handover receipts. Cumulative distributed quantity can never exceed quantity actually received."
       />
       <OrgStatusGateBanner />
 

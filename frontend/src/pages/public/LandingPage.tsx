@@ -57,7 +57,7 @@ export const LandingPage: React.FC = () => {
                 </span>
               </Link>
               <Link to="/login" className="pg-hero-link">
-                Portal Sign In (4 Roles)
+                Portal Sign In
               </Link>
               <Link
                 to="/how-it-works"

@@ -166,7 +166,7 @@ export const AdminManagementPage: React.FC = () => {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Create Admin Account"
-        subtitle="Only Manager / Owner can provision Admin accounts in PostgreSQL."
+        subtitle="Only Manager / Owner can provision Admin accounts."
         maxWidth="md"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
@@ -293,7 +293,7 @@ export const AdminManagementPage: React.FC = () => {
         }
         message={
           confirmToggle?.accountStatus === 'ACTIVE'
-            ? `Deactivating ${confirmToggle?.fullName} immediately invalidates active access in PostgreSQL and prevents further login.`
+            ? `Deactivating ${confirmToggle?.fullName} immediately revokes active access and prevents further login.`
             : `Reactivate Admin access for ${confirmToggle?.fullName}?`
         }
         confirmLabel={confirmToggle?.accountStatus === 'ACTIVE' ? 'Deactivate Admin' : 'Activate'}

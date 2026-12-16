@@ -20,7 +20,7 @@ const FAQS = [
   },
   {
     q: 'How do partial receipts and distribution quantity caps work?',
-    a: 'Providers create delivery batches up to the agreed request quantity. NGOs confirm the actual quantity received (which cannot exceed quantity sent, and any partial receipt is flagged). In Phase 5, beneficiary distribution records cannot exceed the quantity actually confirmed received.',
+    a: 'Providers create delivery batches up to the agreed request quantity. NGOs confirm the actual quantity received (which cannot exceed quantity sent, and any partial receipt is flagged). Beneficiary distribution records cannot exceed the quantity actually confirmed received.',
   },
 ];
 

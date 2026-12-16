@@ -73,7 +73,7 @@ export const ContactPage: React.FC = () => {
               <Mail className="mt-0.5 h-4 w-4 text-forest-800" />
               <div>
                 <p className="font-medium text-navy-900">Support Email</p>
-                <p className="text-xs text-[#64716D]">support@pagirvu.demo</p>
+                <p className="text-xs text-[#64716D]">support@pagirvu.org</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -86,7 +86,7 @@ export const ContactPage: React.FC = () => {
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-4 w-4 text-forest-800" />
               <div>
-                <p className="font-medium text-navy-900">Platform Office (Fictional)</p>
+                <p className="font-medium text-navy-900">Coordination Office</p>
                 <p className="text-xs text-[#64716D]">Chennai, Tamil Nadu</p>
               </div>
             </div>

@@ -61,7 +61,7 @@ export const LoginPage: React.FC = () => {
             </div>
             <h1 className="mt-2 text-2xl font-bold text-navy-900">Sign In to Pagirvu</h1>
             <p className="mt-1 text-xs text-[#64716D]">
-              Authenticate with your registered Pagirvu account (JWT + Spring Security).
+              Sign in with your registered Pagirvu account.
             </p>
 
             <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -146,9 +146,6 @@ export const LoginPage: React.FC = () => {
                   Pagirvu Verified Coordination Portals
                 </h2>
               </div>
-              <span className="rounded-full bg-[#DFF2E3] px-2.5 py-0.5 text-[11px] font-semibold text-[#176B3C]">
-                PostgreSQL Live Persistence
-              </span>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

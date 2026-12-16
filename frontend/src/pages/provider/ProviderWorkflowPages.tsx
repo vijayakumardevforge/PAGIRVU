@@ -358,7 +358,7 @@ export const ProviderMoneyPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Direct Money Contributions (Phase 4)"
+        title="Direct Money Contributions"
         description="Contact and pay verified NGOs directly outside Pagirvu, then record your contribution for NGO confirmation."
       />
       <OrgStatusGateBanner />

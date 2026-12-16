@@ -144,7 +144,7 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     addToast({
       type: 'info',
       title: 'Workspace synchronized',
-      description: 'Reloaded live data directly from PostgreSQL.',
+      description: 'Reloaded live workspace data.',
     });
   }, [refreshWorkspace, addToast]);
 

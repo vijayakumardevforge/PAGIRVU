@@ -74,7 +74,7 @@ export const AboutPage: React.FC = () => {
             to="/login"
             className="rounded-lg border border-[#D8DFDA] bg-white px-4 py-2.5 text-sm font-medium text-navy-900 hover:bg-[#F7F8F6]"
           >
-            Try Demo Portal
+            Portal Login
           </Link>
         </div>
       </div>

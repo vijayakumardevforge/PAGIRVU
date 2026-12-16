@@ -4,7 +4,7 @@ import { Building2, ClipboardCheck, ShieldCheck, Users } from 'lucide-react';
 const WORKFLOW_SECTIONS = [
   {
     icon: ShieldCheck,
-    title: '1. Admin Verification Workflow (Phase 1)',
+    title: '1. Organisation Verification Workflow',
     steps: [
       'Provider or Trust/NGO registers one organisation and one primary user account (PENDING status).',
       'Organisation uploads relevant verification documents (e.g., Registration Certificate, Trust Deed, or FSSAI where food is offered) and clicks "Submit for Review".',
@@ -14,7 +14,7 @@ const WORKFLOW_SECTIONS = [
   },
   {
     icon: Building2,
-    title: '2. Provider Donation Workflow (Phases 2–4)',
+    title: '2. Provider Donation Workflow',
     steps: [
       'Approved + Active providers publish Surplus Food, Planned Food, or Goods listings with servings or item units and safety deadlines.',
       'Providers can browse NGO requirements and submit an offer response linked directly to that requirement.',
@@ -24,7 +24,7 @@ const WORKFLOW_SECTIONS = [
   },
   {
     icon: Users,
-    title: '3. NGO Requirement & Receipt Workflow (Phases 2–4)',
+    title: '3. NGO Requirement & Receipt Workflow',
     steps: [
       'Approved + Active NGOs publish dated Food and Goods requirements and view available provider listings.',
       'NGOs request available offers or decide on provider responses / provider-proposed revised quantities.',
@@ -34,10 +34,10 @@ const WORKFLOW_SECTIONS = [
   },
   {
     icon: ClipboardCheck,
-    title: '4. Distribution & Monitoring Completion (Phase 5)',
+    title: '4. Distribution & Monitoring',
     steps: [
       'NGOs record beneficiary distribution entries linked directly to confirmed handover receipts (distributed <= received).',
-      'Phase 5 monitoring reuses Phase 2 and Phase 3 handover records without duplicating handover workflows.',
+      'Platform monitoring summarises confirmed Food and Goods handover receipts alongside external contribution records.',
       'Admin and Manager / Owner view platform summaries, trends, and audit trails distinguishing donor-reported vs. NGO-confirmed money.',
     ],
   },
