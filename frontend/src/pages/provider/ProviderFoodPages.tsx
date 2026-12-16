@@ -113,6 +113,10 @@ export const ProviderFoodDonationsPage: React.FC = () => {
   const [editItem, setEditItem] = useState<FoodDonation | null>(null);
   const [closeTarget, setCloseTarget] = useState<FoodDonation | null>(null);
   const [editError, setEditError] = useState('');
+  const [editServingArrangement, setEditServingArrangement] = useState<ServingArrangement>('READY_TO_SERVE');
+  const [editServingArrangementOther, setEditServingArrangementOther] = useState('');
+  const [editAllowCrossDistrict, setEditAllowCrossDistrict] = useState(false);
+  const [editMaxKm, setEditMaxKm] = useState<number>(50);
 
   if (!currentOrganisation || !currentUser) return null;
 
@@ -125,11 +129,6 @@ export const ProviderFoodDonationsPage: React.FC = () => {
       f.providerOrganisationId === currentOrganisation.id &&
       (typeFilter === 'ALL' || f.foodType === typeFilter),
   );
-
-  const [editServingArrangement, setEditServingArrangement] = useState<ServingArrangement>('READY_TO_SERVE');
-  const [editServingArrangementOther, setEditServingArrangementOther] = useState('');
-  const [editAllowCrossDistrict, setEditAllowCrossDistrict] = useState(false);
-  const [editMaxKm, setEditMaxKm] = useState<number>(50);
 
   const openEdit = (f: FoodDonation) => {
     setEditError('');
@@ -555,7 +554,6 @@ export const ProviderAddFoodPage: React.FC = () => {
     const description = String(fd.get('description') ?? '').trim();
     const foodType = String(fd.get('foodType') ?? 'SURPLUS') as FoodType;
     const mealCategory = String(fd.get('mealCategory') ?? 'LUNCH') as MealCategory;
-    const totalQuantity = Number(fd.get('totalQuantity'));
     const estimatedServings = Number(fd.get('estimatedServings'));
     const preparationDatetime = String(fd.get('preparationDatetime') ?? '').trim();
     const lastConsumptionDatetime = String(fd.get('lastConsumptionDatetime') ?? '').trim();
@@ -577,6 +575,10 @@ export const ProviderAddFoodPage: React.FC = () => {
     }
     if (!servingArrangement) {
       setError('Please select how the food will be served to beneficiaries.');
+      return;
+    }
+    if (!Number.isFinite(estimatedServings) || estimatedServings < 1) {
+      setError('Please enter at least 1 serving / meal portion.');
       return;
     }
     if (servingArrangement === 'OTHER' && !servingArrangementOther.trim()) {
@@ -615,7 +617,7 @@ export const ProviderAddFoodPage: React.FC = () => {
           servingArrangement === 'OTHER' ? servingArrangementOther.trim() : undefined,
         foodType,
         mealCategory,
-        estimatedServings: estimatedServings || totalQuantity,
+        estimatedServings,
         preparationDatetime,
         lastConsumptionDatetime,
         location,
@@ -715,9 +717,11 @@ export const ProviderAddFoodPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                Servings / Meal Portions *
+              </label>
               <input
-                name="totalQuantity"
+                name="estimatedServings"
                 type="number"
                 min={1}
                 required
@@ -726,17 +730,10 @@ export const ProviderAddFoodPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">
-                Estimated Servings *
-              </label>
-              <input
-                name="estimatedServings"
-                type="number"
-                min={0}
-                required
-                defaultValue={50}
-                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-              />
+              <label className="block text-xs font-medium text-[#46524E]">Quantity Unit</label>
+              <div className="mt-1 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-3 py-2 text-sm font-medium text-[#46524E]">
+                SERVINGS (Meal Portions)
+              </div>
             </div>
           </div>
 

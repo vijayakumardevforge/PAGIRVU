@@ -14,7 +14,7 @@ import {
   UserRole,
 } from '../types';
 
-export const FOOD_UNITS: FoodUnit[] = ['SERVINGS', 'KG', 'LITRES', 'PACKETS', 'PLATES'];
+export const FOOD_UNITS: FoodUnit[] = ['SERVINGS', 'PACKETS', 'PLATES'];
 export const GOODS_UNITS: GoodsUnit[] = ['PIECES', 'BOXES', 'SETS', 'KG'];
 
 export const GOODS_CATEGORIES: { value: GoodsCategory; label: string }[] = [

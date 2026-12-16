@@ -82,7 +82,8 @@ export const ProviderHandoverPage: React.FC = () => {
           Accepted Food Allocations ({acceptedFood.length})
         </h2>
         {acceptedFood.map((r) => {
-          const offer = state.foodDonations.find((f) => f.id === r.foodDonationId)!;
+          const offer = state.foodDonations.find((f) => f.id === r.foodDonationId);
+          if (!offer) return null;
           const sent = getFoodSentForRequest(r.id, state.foodHandovers);
           const remaining = (r.agreedQuantity ?? 0) - sent;
           const batches = state.foodHandovers.filter((h) => h.foodDonationRequestId === r.id);
@@ -175,7 +176,8 @@ export const ProviderHandoverPage: React.FC = () => {
           Accepted Goods Allocations ({acceptedGoods.length})
         </h2>
         {acceptedGoods.map((r) => {
-          const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId)!;
+          const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId);
+          if (!offer) return null;
           const sent = getGoodsSentForRequest(r.id, state.goodsHandovers);
           const remaining = (r.agreedQuantity ?? 0) - sent;
           const batches = state.goodsHandovers.filter((h) => h.goodsDonationRequestId === r.id);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Building2, CheckCircle2, FileText, FileUp, ShieldCheck, Trash2, Upload, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { TamilNaduDistrictSelect } from '../../components/common/TamilNaduDistrictSelect';
@@ -172,6 +172,12 @@ export const RegisterPage: React.FC = () => {
       : offersFood
         ? ['ORG_REGISTRATION', 'FSSAI_LICENSE', 'OTHER']
         : ['ORG_REGISTRATION', 'OTHER'];
+
+  useEffect(() => {
+    if (!availableDocTypes.includes(docType)) {
+      setDocType(availableDocTypes[0]);
+    }
+  }, [organisationType, offersFood, docType]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setError('');

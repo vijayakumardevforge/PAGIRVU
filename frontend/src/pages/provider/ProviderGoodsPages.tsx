@@ -27,6 +27,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
   const [editName, setEditName] = useState('');
   const [editQty, setEditQty] = useState(1);
   const [editDesc, setEditDesc] = useState('');
+  const [editError, setEditError] = useState('');
 
   if (!currentOrganisation || !currentUser) return null;
 
@@ -41,6 +42,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
   );
 
   const openEdit = (g: GoodsDonation) => {
+    setEditError('');
     setEditItem(g);
     setEditName(g.itemName);
     setEditQty(g.totalQuantity);
@@ -50,8 +52,14 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editItem) return;
+    setEditError('');
     const allocated = getGoodsAllocatedQuantity(editItem.id, state.goodsDonationRequests);
-    if (editQty < allocated) return;
+    if (!Number.isFinite(editQty) || editQty < Math.max(1, allocated)) {
+      setEditError(
+        `Total quantity must be at least ${Math.max(1, allocated)} ${editItem.quantityUnit}.`,
+      );
+      return;
+    }
     const ok = await runAsyncAction(() =>
       pagirvuApiService.updateGoodsOffer(editItem.id, {
         itemName: editName.trim(),
@@ -186,6 +194,11 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleEditSave} className="space-y-4">
+          {editError && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              {editError}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-[#46524E]">Item Name *</label>
             <input

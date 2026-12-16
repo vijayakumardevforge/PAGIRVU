@@ -293,8 +293,11 @@ export const NgoDistributionRecordsPage: React.FC = () => {
           Confirmed Food Receipts Eligible for Distribution ({confirmedFood.length})
         </h2>
         {confirmedFood.map((ho) => {
-          const req = state.foodDonationRequests.find((r) => r.id === ho.foodDonationRequestId)!;
-          const offer = state.foodDonations.find((f) => f.id === req.foodDonationId)!;
+          const req = state.foodDonationRequests.find((r) => r.id === ho.foodDonationRequestId);
+          const offer = req
+            ? state.foodDonations.find((f) => f.id === req.foodDonationId)
+            : undefined;
+          if (!req || !offer) return null;
           const dists = state.foodDistributions.filter(
             (d) => d.foodHandoverConfirmationId === ho.id,
           );
@@ -364,8 +367,11 @@ export const NgoDistributionRecordsPage: React.FC = () => {
           Confirmed Goods Receipts Eligible for Distribution ({confirmedGoods.length})
         </h2>
         {confirmedGoods.map((ho) => {
-          const req = state.goodsDonationRequests.find((r) => r.id === ho.goodsDonationRequestId)!;
-          const offer = state.goodsDonations.find((g) => g.id === req.goodsDonationId)!;
+          const req = state.goodsDonationRequests.find((r) => r.id === ho.goodsDonationRequestId);
+          const offer = req
+            ? state.goodsDonations.find((g) => g.id === req.goodsDonationId)
+            : undefined;
+          if (!req || !offer) return null;
           const dists = state.goodsDistributions.filter(
             (d) => d.goodsHandoverConfirmationId === ho.id,
           );

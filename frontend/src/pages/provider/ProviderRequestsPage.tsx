@@ -109,7 +109,8 @@ export const ProviderRequestsPage: React.FC = () => {
       {tab === 'FOOD' ? (
         <div className="space-y-4">
           {foodReqs.map((r) => {
-            const offer = myFoodOffers.find((f) => f.id === r.foodDonationId)!;
+            const offer = myFoodOffers.find((f) => f.id === r.foodDonationId);
+            if (!offer) return null;
             const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
             const effectiveOfferStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
             const offerBlocked =
@@ -234,7 +235,8 @@ export const ProviderRequestsPage: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {goodsReqs.map((r) => {
-            const offer = myGoodsOffers.find((g) => g.id === r.goodsDonationId)!;
+            const offer = myGoodsOffers.find((g) => g.id === r.goodsDonationId);
+            if (!offer) return null;
             const remaining = getGoodsRemainingQuantity(offer, state.goodsDonationRequests);
             const isNgoInitiatedPending = r.initiatedBy === 'NGO' && r.status === 'PENDING';
             return (

@@ -110,6 +110,11 @@ public class ExtendedWorkflowService {
     @Transactional
     public RequirementResponse createRequirement(UUID ngoUserId, CreateRequirementRequest req) {
         NgoProfile ngo = ngoService.getNgoEntityByUserId(ngoUserId);
+        if (ngo.getVerificationStatus() != VerificationStatus.VERIFIED
+                || ngo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new ForbiddenActionException(
+                    "Your Trust / NGO account must be verified by an Admin and active before publishing requirements.");
+        }
         if (req.donationType() == DonationType.FOOD) {
             FoodDonationService.validateFoodUnitNotKgOrLiters(req.quantityUnit());
         }

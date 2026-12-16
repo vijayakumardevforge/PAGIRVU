@@ -32,8 +32,9 @@ export const NgoIncomingDonationsPage: React.FC = () => {
           Incoming Food Allocations ({acceptedFood.length})
         </h2>
         {acceptedFood.map((r) => {
-          const offer = state.foodDonations.find((f) => f.id === r.foodDonationId)!;
-          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId)!;
+          const offer = state.foodDonations.find((f) => f.id === r.foodDonationId);
+          if (!offer) return null;
+          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId);
           const sent = getFoodSentForRequest(r.id, state.foodHandovers);
           return (
             <div
@@ -43,8 +44,8 @@ export const NgoIncomingDonationsPage: React.FC = () => {
               <div className="space-y-1 text-xs">
                 <p className="text-sm font-bold text-navy-900">{offer.foodName}</p>
                 <p className="text-[#64716D]">
-                  Provider: <strong>{provider.name}</strong> ({provider.contactPerson} •{' '}
-                  {provider.contactPhone})
+                  Provider: <strong>{provider?.name ?? 'Verified Provider'}</strong>
+                  {provider ? ` (${provider.contactPerson} • ${provider.contactPhone})` : ''}
                 </p>
                 <p className="text-[#64716D]">
                   Agreed Quantity:{' '}
@@ -63,8 +64,9 @@ export const NgoIncomingDonationsPage: React.FC = () => {
           Incoming Goods Allocations ({acceptedGoods.length})
         </h2>
         {acceptedGoods.map((r) => {
-          const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId)!;
-          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId)!;
+          const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId);
+          if (!offer) return null;
+          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId);
           const sent = getGoodsSentForRequest(r.id, state.goodsHandovers);
           return (
             <div
@@ -74,8 +76,8 @@ export const NgoIncomingDonationsPage: React.FC = () => {
               <div className="space-y-1 text-xs">
                 <p className="text-sm font-bold text-navy-900">{offer.itemName}</p>
                 <p className="text-[#64716D]">
-                  Provider: <strong>{provider.name}</strong> ({provider.contactPerson} •{' '}
-                  {provider.contactPhone})
+                  Provider: <strong>{provider?.name ?? 'Verified Provider'}</strong>
+                  {provider ? ` (${provider.contactPerson} • ${provider.contactPhone})` : ''}
                 </p>
                 <p className="text-[#64716D]">
                   Agreed Quantity:{' '}
@@ -159,9 +161,12 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
           Food Handover Batches ({myFoodBatches.length})
         </h2>
         {myFoodBatches.map((b) => {
-          const req = state.foodDonationRequests.find((r) => r.id === b.foodDonationRequestId)!;
-          const offer = state.foodDonations.find((f) => f.id === req.foodDonationId)!;
-          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId)!;
+          const req = state.foodDonationRequests.find((r) => r.id === b.foodDonationRequestId);
+          const offer = req
+            ? state.foodDonations.find((f) => f.id === req.foodDonationId)
+            : undefined;
+          if (!req || !offer) return null;
+          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId);
           return (
             <div
               key={b.id}
@@ -176,7 +181,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                   <StatusBadge status={b.confirmationStatus} />
                 </div>
                 <p className="text-[#64716D]">
-                  From: <strong>{provider.name}</strong> • Sent:{' '}
+                  From: <strong>{provider?.name ?? 'Verified Provider'}</strong> • Sent:{' '}
                   <strong>
                     {b.quantitySent} {offer.quantityUnit}
                   </strong>{' '}
@@ -218,9 +223,12 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
           Goods Handover Batches ({myGoodsBatches.length})
         </h2>
         {myGoodsBatches.map((b) => {
-          const req = state.goodsDonationRequests.find((r) => r.id === b.goodsDonationRequestId)!;
-          const offer = state.goodsDonations.find((g) => g.id === req.goodsDonationId)!;
-          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId)!;
+          const req = state.goodsDonationRequests.find((r) => r.id === b.goodsDonationRequestId);
+          const offer = req
+            ? state.goodsDonations.find((g) => g.id === req.goodsDonationId)
+            : undefined;
+          if (!req || !offer) return null;
+          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId);
           return (
             <div
               key={b.id}
@@ -234,7 +242,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                   <StatusBadge status={b.confirmationStatus} />
                 </div>
                 <p className="text-[#64716D]">
-                  From: <strong>{provider.name}</strong> • Sent:{' '}
+                  From: <strong>{provider?.name ?? 'Verified Provider'}</strong> • Sent:{' '}
                   <strong>
                     {b.quantitySent} {offer.quantityUnit}
                   </strong>

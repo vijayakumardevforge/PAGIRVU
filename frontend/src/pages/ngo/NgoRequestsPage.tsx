@@ -56,7 +56,8 @@ export const NgoRequestsPage: React.FC = () => {
       {tab === 'FOOD' ? (
         <div className="space-y-4">
           {myFoodReqs.map((r) => {
-            const offer = state.foodDonations.find((f) => f.id === r.foodDonationId)!;
+            const offer = state.foodDonations.find((f) => f.id === r.foodDonationId);
+            if (!offer) return null;
             const effectiveOfferStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
             const offerBlocked =
               effectiveOfferStatus === 'EXPIRED' || effectiveOfferStatus === 'CLOSED';
@@ -189,7 +190,8 @@ export const NgoRequestsPage: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {myGoodsReqs.map((r) => {
-            const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId)!;
+            const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId);
+            if (!offer) return null;
             const canDecideProviderResponse =
               r.initiatedBy === 'PROVIDER' && r.status === 'PENDING';
             const canDecideRevision = r.status === 'REVISION_PROPOSED';
