@@ -30,6 +30,7 @@ import {
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
 import { AdminVerificationPage } from '../pages/admin/AdminVerificationPage';
 import { AdminDirectoryPage } from '../pages/admin/AdminDirectoryPage';
+import { AdminOrganisationProfilePage } from '../pages/admin/AdminOrganisationProfilePage';
 import {
   AdminFoodMonitoringPage,
   AdminGoodsMonitoringPage,
@@ -140,6 +141,8 @@ export const AppRouter: React.FC = () => {
       >
         <Route index element={<AdminDashboard />} />
         <Route path="verification" element={<AdminVerificationPage />} />
+        <Route path="organisations" element={<AdminDirectoryPage key="ALL" organisationType="ALL" />} />
+        <Route path="organisations/:orgId" element={<AdminOrganisationProfilePage />} />
         <Route path="providers" element={<AdminDirectoryPage key="PROVIDER" organisationType="PROVIDER" />} />
         <Route path="ngos" element={<AdminDirectoryPage key="NGO" organisationType="NGO" />} />
         <Route path="food-donations" element={<AdminFoodMonitoringPage />} />

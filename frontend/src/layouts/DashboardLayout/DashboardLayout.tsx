@@ -183,6 +183,7 @@ export const DashboardLayout: React.FC = () => {
                 icon: FileCheck2,
                 badgeCount: pendingOrgsCount || undefined,
               },
+              { label: 'All Organisations', to: '/admin/organisations', icon: Building2 },
               { label: 'Providers', to: '/admin/providers', icon: Truck },
               { label: 'NGOs', to: '/admin/ngos', icon: HeartHandshake },
             ],
@@ -317,6 +318,7 @@ export const DashboardLayout: React.FC = () => {
 
   const currentPageLabel = useMemo(() => {
     const path = location.pathname;
+    if (/\/admin\/organisations\/[^/]+/.test(path)) return 'Organisation Profile';
     if (path.includes('/food-donations/new')) return 'Publish Food Donation';
     if (path.includes('/goods-donations/new')) return 'Publish Goods Donation';
     if (/\/provider\/food-donations\/[^/]+/.test(path)) return 'Food Donation Details';
@@ -351,9 +353,7 @@ export const DashboardLayout: React.FC = () => {
             to:
               role === 'MANAGER_OWNER'
                 ? '/manager/organisations'
-                : org.organisationType === 'PROVIDER'
-                  ? '/admin/providers'
-                  : '/admin/ngos',
+                : `/admin/organisations/${org.id}`,
           });
         }
       });

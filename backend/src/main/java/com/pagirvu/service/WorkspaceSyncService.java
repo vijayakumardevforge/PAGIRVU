@@ -100,7 +100,7 @@ public class WorkspaceSyncService {
                 .map(profileMapper::toNgoResponse)
                 .toList();
         List<NgoPaymentDetailsResponse> payments = paymentDetailsRepository.findAll().stream()
-                .map(p -> profileMapper.toPaymentResponse(p, false))
+                .map(p -> profileMapper.toPaymentResponse(p, includeDocuments))
                 .toList();
         // Enforce privacy policy: Manager / Owner cannot view or download private identity documents
         List<VerificationDocumentResponse> docs = includeDocuments

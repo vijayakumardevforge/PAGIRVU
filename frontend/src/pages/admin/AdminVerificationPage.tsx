@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Clock, Eye, FileText, ShieldAlert, XCircle } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -236,6 +236,12 @@ export const AdminVerificationPage: React.FC = () => {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Link
+                      to={`/admin/organisations/${org.id}`}
+                      className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-xs font-semibold text-[#126B43] hover:bg-[#F7F8F6]"
+                    >
+                      Open Profile Page
+                    </Link>
                     <button
                       type="button"
                       onClick={() => setInspectOrg(org)}

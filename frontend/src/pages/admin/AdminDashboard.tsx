@@ -150,7 +150,12 @@ export const AdminDashboard: React.FC = () => {
                     return (
                       <tr key={org.id} className="hover:bg-[#F7F8F6]/70">
                         <td className="px-5 py-3.5">
-                          <div className="font-semibold text-[#182329]">{org.name}</div>
+                          <Link
+                            to={`/admin/organisations/${org.id}`}
+                            className="font-semibold text-[#182329] hover:text-[#126B43] hover:underline"
+                          >
+                            {org.name}
+                          </Link>
                           <div className="text-[11px] text-[#64716D]">
                             {org.contactPerson} • {org.city}
                           </div>

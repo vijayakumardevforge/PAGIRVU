@@ -107,6 +107,10 @@ export interface Organisation {
   upiQrCodeDataUrl?: string;
   upiQrCodeFileName?: string;
   isIndividualOrganizer?: boolean;
+  description?: string | null;
+  ownerUserId?: string;
+  eventOrganizerEmail?: string;
+  eventOrganizerPhone?: string;
   eventName?: string;
   eventDate?: string;
   eventLocation?: string;
