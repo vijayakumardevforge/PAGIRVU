@@ -18,6 +18,8 @@ import java.util.UUID;
 public interface DonationRequestRepository extends JpaRepository<DonationRequest, UUID> {
     Page<DonationRequest> findByDonationIdOrderByRequestedAtDesc(UUID donationId, Pageable pageable);
     List<DonationRequest> findByDonationId(UUID donationId);
+    List<DonationRequest> findByDonation_Provider_IdOrderByRequestedAtDesc(UUID providerId);
+    List<DonationRequest> findByNgo_IdOrderByRequestedAtDesc(UUID ngoId);
     Page<DonationRequest> findByNgoIdOrderByRequestedAtDesc(UUID ngoId, Pageable pageable);
     boolean existsByDonationIdAndNgoIdAndRequestStatusIn(UUID donationId, UUID ngoId, Collection<RequestStatus> statuses);
 

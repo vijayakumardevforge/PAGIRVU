@@ -29,7 +29,7 @@ import java.util.UUID;
 @Service
 public class PrivateFileStorageService {
 
-    private static final long MAX_FILE_BYTES = 5L * 1024L * 1024L;
+    private static final long MAX_FILE_BYTES = 2L * 1024L * 1024L;
     private static final Set<String> DOC_TYPES = Set.of("application/pdf", "image/jpeg", "image/png");
     private static final Set<String> QR_TYPES = Set.of("image/png", "image/jpeg", "image/webp");
 
@@ -97,7 +97,7 @@ public class PrivateFileStorageService {
             throw new BadRequestException("Uploaded file must not be empty.");
         }
         if (file.getSize() > MAX_FILE_BYTES) {
-            throw new BadRequestException("File size exceeds 5 MB maximum limit.");
+            throw new BadRequestException("File size exceeds 2 MB maximum limit.");
         }
         String normalizedType = normalizeContentType(file.getContentType(), file.getOriginalFilename());
         if (normalizedType == null || !allowedTypes.contains(normalizedType)) {

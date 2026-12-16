@@ -231,7 +231,7 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
       {/* UPI QR Code Upload */}
       <div className="space-y-2">
         <label className="block text-xs font-medium text-[#182329]">
-          UPI QR Code Upload (Optional — PNG, JPG, WEBP up to 5 MB)
+          UPI QR Code Upload (Optional — PNG, JPG, WEBP up to 2 MB)
         </label>
         <div className="flex flex-wrap items-center gap-4 rounded-lg border border-[#D8DFDA] bg-white p-3.5">
           {values.upiQrCodeDataUrl ? (

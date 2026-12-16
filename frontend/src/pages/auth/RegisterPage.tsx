@@ -13,6 +13,7 @@ import { DOCUMENT_TYPE_LABELS } from '../../utils/format';
 import {
   createSamplePdfFile,
   createSamplePngFile,
+  MAX_UPLOAD_BYTES,
   readVerificationFileAsDataUrl,
   UploadedPreviewFile,
 } from '../../utils/qrUpload';
@@ -185,11 +186,11 @@ export const RegisterPage: React.FC = () => {
       'image/png',
     ];
     if (!allowed.includes(file.type as 'application/pdf' | 'image/jpeg' | 'image/png')) {
-      setError('Only PDF, JPG, or PNG files are allowed (max 5 MB).');
+      setError('Only PDF, JPG, or PNG files are allowed (max 2 MB).');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('File size must not exceed 5 MB.');
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError('File size must not exceed 2 MB.');
       return;
     }
     setSelectedFile({
@@ -752,7 +753,7 @@ export const RegisterPage: React.FC = () => {
                         Identity Verification Documents
                       </h3>
                       <p className="mt-0.5 text-xs text-[#64716D]">
-                        Accepted formats: <strong>JPG, PNG, PDF</strong> (max 1.5 MB each). Files are
+                        Accepted formats: <strong>JPG, PNG, PDF</strong> (max 2 MB each). Files are
                         stored privately for Admin review only and are never displayed publicly.
                       </p>
                     </div>
@@ -929,7 +930,7 @@ export const RegisterPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
                       <FileUp className="h-4 w-4 text-forest-800" />
-                      Supporting Verification Document (PDF / JPG / PNG, max 5 MB)
+                      Supporting Verification Document (PDF / JPG / PNG, max 2 MB)
                     </div>
                   </div>
                   <p className="text-xs text-[#64716D]">

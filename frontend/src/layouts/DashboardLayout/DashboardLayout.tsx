@@ -72,7 +72,8 @@ function getInitials(name?: string): string {
 }
 
 export const DashboardLayout: React.FC = () => {
-  const { state, currentUser, currentOrganisation, logoutSession, refreshWorkspace } = useDemoApp();
+  const { state, currentUser, currentOrganisation, isSyncing, logoutSession, refreshWorkspace } =
+    useDemoApp();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -1081,6 +1082,14 @@ export const DashboardLayout: React.FC = () => {
 
         {/* Page Body */}
         <div className="relative flex-1 overflow-x-hidden">
+          {isSyncing && (
+            <div
+              aria-label="Syncing workspace"
+              className="sticky top-0 z-30 h-0.5 w-full overflow-hidden bg-[#DFF2E3]"
+            >
+              <div className="h-full w-1/3 animate-pulse bg-[#126B43]" />
+            </div>
+          )}
           {/* Soft Green Ambient Corner Shade + Leaf Overlay */}
           <div
             aria-hidden="true"

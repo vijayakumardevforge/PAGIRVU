@@ -524,7 +524,7 @@ export const OrganisationProfilePage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-[#182329]">
                     <FileUp className="h-4 w-4 text-[#126B43]" />
-                    Upload / Replace Document (PDF/JPG/PNG ≤ 5 MB)
+                    Upload / Replace Document (PDF/JPG/PNG ≤ 2 MB)
                   </span>
                 </div>
 

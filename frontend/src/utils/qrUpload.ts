@@ -1,4 +1,5 @@
-const MAX_UPLOAD_BYTES = 5_000_000;
+export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+export const MAX_UPLOAD_MB_LABEL = '2 MB';
 
 const ALLOWED_QR_MIME_TYPES = new Set([
   'image/png',
@@ -46,7 +47,7 @@ export async function readQrImageAsDataUrl(file: File): Promise<QrUploadResult> 
     throw new Error('Please upload a PNG, JPG, or WEBP QR code image.');
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('QR code image must be smaller than 5 MB.');
+    throw new Error(`QR code image must be smaller than ${MAX_UPLOAD_MB_LABEL}.`);
   }
   const dataUrl = await readFileAsDataUrl(file);
   return { dataUrl, fileName: file.name, rawFile: file };
@@ -57,7 +58,7 @@ export async function readVerificationFileAsDataUrl(file: File): Promise<Uploade
     throw new Error('Only JPG, PNG, or PDF files are accepted.');
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('File must be smaller than 5 MB.');
+    throw new Error(`File must be smaller than ${MAX_UPLOAD_MB_LABEL}.`);
   }
   const contentType = file.type as 'application/pdf' | 'image/jpeg' | 'image/png';
   const dataUrl = await readFileAsDataUrl(file);

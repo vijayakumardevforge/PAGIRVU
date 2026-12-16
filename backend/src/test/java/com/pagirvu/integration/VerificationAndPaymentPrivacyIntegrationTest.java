@@ -68,12 +68,23 @@ class VerificationAndPaymentPrivacyIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString()).get("id").asText();
 
-        // Reject invalid executable / disguised file type
+        // Reject invalid executable / disguised file type and files over 2 MB
         MockMultipartFile exeFile = new MockMultipartFile(
                 "file", "malware.exe", "application/octet-stream", "MZ_FAKE_EXE".getBytes(StandardCharsets.UTF_8)
         );
         mockMvc.perform(multipart("/api/v1/providers/me/documents")
                         .file(exeFile)
+                        .param("documentType", "AADHAAR_CARD")
+                        .header("Authorization", "Bearer " + eventToken))
+                .andExpect(status().isBadRequest());
+
+        byte[] oversizedPng = new byte[2 * 1024 * 1024 + 64];
+        System.arraycopy(VALID_PNG_BYTES, 0, oversizedPng, 0, VALID_PNG_BYTES.length);
+        MockMultipartFile tooBigFile = new MockMultipartFile(
+                "file", "oversized.png", "image/png", oversizedPng
+        );
+        mockMvc.perform(multipart("/api/v1/providers/me/documents")
+                        .file(tooBigFile)
                         .param("documentType", "AADHAAR_CARD")
                         .header("Authorization", "Bearer " + eventToken))
                 .andExpect(status().isBadRequest());

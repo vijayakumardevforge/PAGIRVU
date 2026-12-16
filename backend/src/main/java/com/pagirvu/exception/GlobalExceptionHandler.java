@@ -137,7 +137,7 @@ public class GlobalExceptionHandler {
     ) {
         return build(
                 HttpStatus.BAD_REQUEST,
-                "Uploaded file exceeds the maximum allowed size (5 MB).",
+                "Uploaded file exceeds the maximum allowed size (2 MB).",
                 request.getRequestURI(),
                 null
         );

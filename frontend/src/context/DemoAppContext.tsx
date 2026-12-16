@@ -72,11 +72,11 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     setIsSyncing(true);
     setSessionError(null);
+    void refreshPublicSummary();
     try {
       const nextState = await pagirvuApiService.fetchWorkspaceState();
       setState(nextState);
       setSessionError(null);
-      await refreshPublicSummary();
       return nextState;
     } catch (err) {
       const isAuthRejected =

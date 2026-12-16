@@ -236,13 +236,17 @@ export const pagirvuApiService = {
       role: auth.user.role,
     });
 
+    const uploadTasks: Promise<unknown>[] = [];
+
     if (payload.organisationType === 'NGO' && payload.acceptsMoneyDonations && payload.upiQrFile) {
       const qrForm = new FormData();
       qrForm.append('file', payload.upiQrFile);
-      await apiRequest('/ngos/me/payment-qr', {
-        method: 'POST',
-        body: qrForm,
-      });
+      uploadTasks.push(
+        apiRequest('/ngos/me/payment-qr', {
+          method: 'POST',
+          body: qrForm,
+        }),
+      );
     }
 
     for (const doc of payload.documents) {
@@ -254,10 +258,16 @@ export const pagirvuApiService = {
       fd.append('file', doc.file);
       const endpoint =
         payload.organisationType === 'NGO' ? '/ngos/me/documents' : '/providers/me/documents';
-      await apiRequest(endpoint, {
-        method: 'POST',
-        body: fd,
-      });
+      uploadTasks.push(
+        apiRequest(endpoint, {
+          method: 'POST',
+          body: fd,
+        }),
+      );
+    }
+
+    if (uploadTasks.length > 0) {
+      await Promise.all(uploadTasks);
     }
 
     return {
@@ -320,27 +330,35 @@ export const pagirvuApiService = {
           acceptsMoneyDonations: data.acceptsMoneyDonations,
         }),
       });
+      const followUps: Promise<unknown>[] = [];
       if (data.acceptsMoneyDonations && data.bankName && data.accountNumber && !data.accountNumber.includes('*')) {
-        await apiRequest('/ngos/me/payment-details', {
-          method: 'PUT',
-          body: JSON.stringify({
-            bankName: data.bankName.trim(),
-            branchName: data.branchName?.trim() ?? '',
-            accountHolderName: data.accountHolderName?.trim() ?? data.name.trim(),
-            accountNumber: data.accountNumber.trim(),
-            ifscCode: data.ifscCode?.trim().toUpperCase() ?? '',
-            upiId: data.upiId?.trim() ?? '',
-            paymentInstructions: data.officialDonationInstructions?.trim() ?? '',
+        followUps.push(
+          apiRequest('/ngos/me/payment-details', {
+            method: 'PUT',
+            body: JSON.stringify({
+              bankName: data.bankName.trim(),
+              branchName: data.branchName?.trim() ?? '',
+              accountHolderName: data.accountHolderName?.trim() ?? data.name.trim(),
+              accountNumber: data.accountNumber.trim(),
+              ifscCode: data.ifscCode?.trim().toUpperCase() ?? '',
+              upiId: data.upiId?.trim() ?? '',
+              paymentInstructions: data.officialDonationInstructions?.trim() ?? '',
+            }),
           }),
-        });
+        );
       }
       if (data.acceptsMoneyDonations && data.upiQrFile) {
         const qrForm = new FormData();
         qrForm.append('file', data.upiQrFile);
-        await apiRequest('/ngos/me/payment-qr', {
-          method: 'POST',
-          body: qrForm,
-        });
+        followUps.push(
+          apiRequest('/ngos/me/payment-qr', {
+            method: 'POST',
+            body: qrForm,
+          }),
+        );
+      }
+      if (followUps.length > 0) {
+        await Promise.all(followUps);
       }
     }
     return 'Profile details saved to PostgreSQL database.';

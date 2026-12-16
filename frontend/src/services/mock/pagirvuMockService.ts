@@ -542,8 +542,8 @@ export const pagirvuMockService = {
     if (org.organisationStatus !== 'ACTIVE') {
       throw new Error('Only active organisations can upload verification documents.');
     }
-    if (docInput.fileSizeBytes > 5 * 1024 * 1024) {
-      throw new Error('File exceeds the 5 MB upload limit.');
+    if (docInput.fileSizeBytes > 2 * 1024 * 1024) {
+      throw new Error('File exceeds the 2 MB upload limit.');
     }
 
     const ts = nowIso();

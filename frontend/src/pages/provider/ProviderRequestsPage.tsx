@@ -14,8 +14,9 @@ import {
 } from '../../utils/format';
 
 export const ProviderRequestsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, isSyncing, runAsyncAction } = useDemoApp();
   const [tab, setTab] = useState<'FOOD' | 'GOODS'>('FOOD');
+  const [processingReqId, setProcessingReqId] = useState<string | null>(null);
   const [revTarget, setRevTarget] = useState<{
     category: 'FOOD' | 'GOODS';
     id: string;
@@ -44,21 +45,35 @@ export const ProviderRequestsPage: React.FC = () => {
   const getNgoOrg = (id: string) => state.organisations.find((o) => o.id === id);
   const getNgoName = (id: string) => getNgoOrg(id)?.name ?? id;
 
+  const handleDecision = async (reqId: string, action: 'ACCEPT' | 'REJECT') => {
+    setProcessingReqId(reqId);
+    try {
+      await runAsyncAction(() => pagirvuApiService.decideRequest(reqId, 'PROVIDER', action));
+    } finally {
+      setProcessingReqId(null);
+    }
+  };
+
   const handleRevisionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!revTarget) return;
-    const ok = await runAsyncAction(() =>
-      pagirvuApiService.decideRequest(
-        revTarget.id,
-        'PROVIDER',
-        'PROPOSE_REVISION',
-        revisedQty,
-        revNote,
-      ),
-    );
-    if (ok) {
-      setRevTarget(null);
-      setRevNote('');
+    setProcessingReqId(revTarget.id);
+    try {
+      const ok = await runAsyncAction(() =>
+        pagirvuApiService.decideRequest(
+          revTarget.id,
+          'PROVIDER',
+          'PROPOSE_REVISION',
+          revisedQty,
+          revNote,
+        ),
+      );
+      if (ok) {
+        setRevTarget(null);
+        setRevNote('');
+      }
+    } finally {
+      setProcessingReqId(null);
     }
   };
 
@@ -176,19 +191,16 @@ export const ProviderRequestsPage: React.FC = () => {
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        disabled={offerBlocked}
-                        onClick={() =>
-                          void runAsyncAction(() =>
-                            pagirvuApiService.decideRequest(r.id, 'PROVIDER', 'ACCEPT'),
-                          )
-                        }
+                        disabled={offerBlocked || processingReqId === r.id || isSyncing}
+                        onClick={() => void handleDecision(r.id, 'ACCEPT')}
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0E5837] disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <Check className="h-3.5 w-3.5" /> Accept
+                        <Check className="h-3.5 w-3.5" />
+                        {processingReqId === r.id ? 'Processing...' : 'Accept'}
                       </button>
                       <button
                         type="button"
-                        disabled={offerBlocked}
+                        disabled={offerBlocked || processingReqId === r.id || isSyncing}
                         onClick={() => {
                           setRevTarget({
                             category: 'FOOD',
@@ -206,12 +218,9 @@ export const ProviderRequestsPage: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          void runAsyncAction(() =>
-                            pagirvuApiService.decideRequest(r.id, 'PROVIDER', 'REJECT'),
-                          )
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+                        disabled={processingReqId === r.id || isSyncing}
+                        onClick={() => void handleDecision(r.id, 'REJECT')}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" /> Reject
                       </button>
@@ -256,17 +265,16 @@ export const ProviderRequestsPage: React.FC = () => {
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() =>
-                          void runAsyncAction(() =>
-                            pagirvuApiService.decideRequest(r.id, 'PROVIDER', 'ACCEPT'),
-                          )
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white"
+                        disabled={processingReqId === r.id || isSyncing}
+                        onClick={() => void handleDecision(r.id, 'ACCEPT')}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <Check className="h-3.5 w-3.5" /> Accept
+                        <Check className="h-3.5 w-3.5" />
+                        {processingReqId === r.id ? 'Processing...' : 'Accept'}
                       </button>
                       <button
                         type="button"
+                        disabled={processingReqId === r.id || isSyncing}
                         onClick={() => {
                           setRevTarget({
                             category: 'GOODS',
@@ -278,18 +286,15 @@ export const ProviderRequestsPage: React.FC = () => {
                           });
                           setRevisedQty(Math.min(r.proposedQuantity, remaining));
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950"
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <SlidersHorizontal className="h-3.5 w-3.5" /> Propose Revised Qty
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          void runAsyncAction(() =>
-                            pagirvuApiService.decideRequest(r.id, 'PROVIDER', 'REJECT'),
-                          )
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
+                        disabled={processingReqId === r.id || isSyncing}
+                        onClick={() => void handleDecision(r.id, 'REJECT')}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" /> Reject
                       </button>
