@@ -3,6 +3,7 @@ import React from 'react';
 const STATUS_STYLES: Record<string, string> = {
   // Success / Green
   APPROVED: 'bg-[#DFF2E3] text-[#176B3C] border-[#C6E6CC]',
+  VERIFIED: 'bg-[#DFF2E3] text-[#176B3C] border-[#C6E6CC]',
   ACTIVE: 'bg-[#DFF2E3] text-[#176B3C] border-[#C6E6CC]',
   AVAILABLE: 'bg-[#DFF2E3] text-[#176B3C] border-[#C6E6CC]',
   OPEN: 'bg-[#DFF2E3] text-[#176B3C] border-[#C6E6CC]',
@@ -22,6 +23,7 @@ const STATUS_STYLES: Record<string, string> = {
   AWAITING_PROVIDER: 'bg-[#FFF0D2] text-[#94600A] border-[#F6DFB0]',
 
   // Info / Blue
+  UNDER_REVIEW: 'bg-[#E3EFFB] text-[#285D99] border-[#C8DFF5]',
   HANDED_OVER: 'bg-[#E3EFFB] text-[#285D99] border-[#C8DFF5]',
   PLANNED: 'bg-[#E3EFFB] text-[#285D99] border-[#C8DFF5]',
   SURPLUS: 'bg-[#E3EFFB] text-[#285D99] border-[#C8DFF5]',
@@ -42,6 +44,7 @@ const STATUS_STYLES: Record<string, string> = {
 
 const DOT_COLORS: Record<string, string> = {
   APPROVED: 'bg-[#176B3C]',
+  VERIFIED: 'bg-[#176B3C]',
   ACTIVE: 'bg-[#176B3C]',
   AVAILABLE: 'bg-[#176B3C]',
   OPEN: 'bg-[#176B3C]',
@@ -57,6 +60,7 @@ const DOT_COLORS: Record<string, string> = {
   PARTIALLY_RECEIVED: 'bg-[#94600A]',
   REPORTED: 'bg-[#94600A]',
   AWAITING_PROVIDER: 'bg-[#94600A]',
+  UNDER_REVIEW: 'bg-[#285D99]',
   HANDED_OVER: 'bg-[#285D99]',
   PLANNED: 'bg-[#285D99]',
   SURPLUS: 'bg-[#285D99]',

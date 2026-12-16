@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Eye, FileText, ShieldAlert, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Eye, FileText, ShieldAlert, XCircle } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -8,16 +8,26 @@ import { DocumentPreviewModal } from '../../components/dialogs/DocumentPreviewMo
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { OrgDetailModal } from '../../components/dialogs/OrgDetailModal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { Organisation, OrganisationStatus, VerificationDocument } from '../../types';
-import { DOCUMENT_TYPE_LABELS, formatDateTime } from '../../utils/format';
+import {
+  DOCUMENT_TYPE_LABELS,
+  formatDateTime,
+  getVerificationStatusLabel,
+} from '../../utils/format';
 
 export const AdminVerificationPage: React.FC = () => {
-  const { state, currentUser, runAction } = useDemoApp();
+  const { state, currentUser, runAsyncAction } = useDemoApp();
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState<'PENDING_QUEUE' | 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'DRAFTS'>(
-    (searchParams.get('tab') as 'PENDING_QUEUE' | 'APPROVED' | 'REJECTED' | 'SUSPENDED') ||
-      'PENDING_QUEUE',
+  const [tab, setTab] = useState<
+    'PENDING_QUEUE' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'DRAFTS'
+  >(
+    (searchParams.get('tab') as
+      | 'PENDING_QUEUE'
+      | 'UNDER_REVIEW'
+      | 'APPROVED'
+      | 'REJECTED'
+      | 'SUSPENDED') || 'PENDING_QUEUE',
   );
 
   const [inspectOrg, setInspectOrg] = useState<Organisation | null>(null);
@@ -39,6 +49,10 @@ export const AdminVerificationPage: React.FC = () => {
       state.organisations.filter(
         (o) => o.verificationStatus === 'PENDING' && o.submittedForReviewAt !== null,
       ),
+    [state.organisations],
+  );
+  const underReviewList = useMemo(
+    () => state.organisations.filter((o) => o.verificationStatus === 'UNDER_REVIEW'),
     [state.organisations],
   );
   const drafts = useMemo(
@@ -64,21 +78,22 @@ export const AdminVerificationPage: React.FC = () => {
   const currentList =
     tab === 'PENDING_QUEUE'
       ? pendingQueue
-      : tab === 'APPROVED'
-        ? approvedList
-        : tab === 'REJECTED'
-          ? rejectedList
-          : tab === 'SUSPENDED'
-            ? suspendedList
-            : drafts;
+      : tab === 'UNDER_REVIEW'
+        ? underReviewList
+        : tab === 'APPROVED'
+          ? approvedList
+          : tab === 'REJECTED'
+            ? rejectedList
+            : tab === 'SUSPENDED'
+              ? suspendedList
+              : drafts;
 
-  const handleRejectSubmit = (e: React.FormEvent) => {
+  const handleRejectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser || !rejectTarget) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.adminVerifyDecision(
-        s,
-        currentUser.id,
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.adminVerifyDecision(
+        rejectTarget.organisationType,
         rejectTarget.id,
         'REJECTED',
         rejectReason,
@@ -90,14 +105,14 @@ export const AdminVerificationPage: React.FC = () => {
     }
   };
 
-  const handleStatusSubmit = (e: React.FormEvent) => {
+  const handleStatusSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser || !statusTarget) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.adminUpdateOrgStatus(
-        s,
-        currentUser.id,
-        statusTarget.org.id,
+    const ownerUser = state.users.find((u) => u.organisationId === statusTarget.org.id);
+    if (!ownerUser) return;
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.adminUpdateUserStatus(
+        ownerUser.id,
         statusTarget.nextStatus,
         statusNote,
       ),
@@ -118,7 +133,8 @@ export const AdminVerificationPage: React.FC = () => {
       <div className="flex flex-wrap gap-2">
         {[
           { key: 'PENDING_QUEUE', label: `Submitted Pending (${pendingQueue.length})` },
-          { key: 'APPROVED', label: `Approved (${approvedList.length})` },
+          { key: 'UNDER_REVIEW', label: `Under Review (${underReviewList.length})` },
+          { key: 'APPROVED', label: `Approved / Verified (${approvedList.length})` },
           { key: 'REJECTED', label: `Rejected (${rejectedList.length})` },
           { key: 'SUSPENDED', label: `Suspended / Inactive (${suspendedList.length})` },
           { key: 'DRAFTS', label: `Unsubmitted Drafts (${drafts.length})` },
@@ -166,15 +182,23 @@ export const AdminVerificationPage: React.FC = () => {
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-bold text-navy-900">{org.name}</h3>
-                      <StatusBadge status={org.verificationStatus} />
+                      <StatusBadge
+                        status={org.verificationStatus}
+                        label={getVerificationStatusLabel(
+                          org.verificationStatus,
+                          org.isIndividualOrganizer,
+                        )}
+                      />
                       <StatusBadge status={org.organisationStatus} />
                       <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#46524E]">
-                        {org.organisationType}
+                        {org.isIndividualOrganizer ? 'EVENT-BASED INDIVIDUAL' : org.organisationType}
                       </span>
                     </div>
                     <p className="text-xs text-[#64716D]">
-                      Reg: {org.registrationNumber} • Contact: {org.contactPerson} ({org.contactEmail}
-                      ) • {org.city}
+                      {org.isIndividualOrganizer
+                        ? `Event: ${org.eventName || '—'} (${org.eventDate || '—'})`
+                        : `Reg: ${org.registrationNumber}`}{' '}
+                      • Contact: {org.contactPerson} ({org.contactEmail}) • District: {org.city}
                     </p>
                     <p className="text-xs text-[#64716D]">
                       Submitted for Review:{' '}
@@ -220,15 +244,35 @@ export const AdminVerificationPage: React.FC = () => {
                       Full Details
                     </button>
 
-                    {tab === 'PENDING_QUEUE' && (
+                    {(tab === 'PENDING_QUEUE' || tab === 'UNDER_REVIEW') && (
                       <>
+                        {org.verificationStatus === 'PENDING' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              currentUser &&
+                              void runAsyncAction(() =>
+                                pagirvuApiService.adminVerifyDecision(
+                                  org.organisationType,
+                                  org.id,
+                                  'UNDER_REVIEW',
+                                  '',
+                                ),
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#C8DFF5] bg-[#E3EFFB] px-3 py-2 text-xs font-semibold text-[#285D99] hover:bg-[#D4E6F9]"
+                          >
+                            <Clock className="h-3.5 w-3.5" />
+                            Mark Under Review
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setApproveTarget(org)}
                           className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve
+                          {org.isIndividualOrganizer ? 'Verify' : 'Approve'}
                         </button>
                         <button
                           type="button"
@@ -302,13 +346,18 @@ export const AdminVerificationPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(approveTarget)}
         onClose={() => setApproveTarget(null)}
-        onConfirm={() =>
-          currentUser &&
-          approveTarget &&
-          runAction((s) =>
-            pagirvuMockService.adminVerifyDecision(s, currentUser.id, approveTarget.id, 'APPROVED'),
-          )
-        }
+        onConfirm={() => {
+          if (currentUser && approveTarget) {
+            void runAsyncAction(() =>
+              pagirvuApiService.adminVerifyDecision(
+                approveTarget.organisationType,
+                approveTarget.id,
+                'APPROVED',
+                'Verified by Admin',
+              ),
+            );
+          }
+        }}
         title="Approve Organisation?"
         message={`Approve ${approveTarget?.name}? This enables full Food, Goods, and Money workflows for this organisation.`}
         confirmLabel="Confirm Approval"

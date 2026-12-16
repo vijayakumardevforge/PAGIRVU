@@ -5,7 +5,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodUnit, GoodsCategory, GoodsUnit, MealCategory } from '../../types';
 import {
   FOOD_UNITS,
@@ -17,7 +17,7 @@ import {
 } from '../../utils/format';
 
 export const NgoFoodRequirementsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [openCreate, setOpenCreate] = useState(false);
 
   const [title, setTitle] = useState('');
@@ -41,16 +41,16 @@ export const NgoFoodRequirementsPage: React.FC = () => {
     (r) => r.ngoOrganisationId === currentOrganisation.id,
   );
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = runAction((s) =>
-      pagirvuMockService.createFoodRequirement(s, currentUser.id, currentOrganisation.id, {
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.createFoodOrGoodsRequirement({
+        donationType: 'FOOD',
         title: title.trim(),
         mealCategory,
         requiredDate,
         requiredQuantity,
         quantityUnit,
-        estimatedPeople,
         location: location.trim(),
         notes: notes.trim(),
       }),
@@ -106,14 +106,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() =>
-                        runAction((s) =>
-                          pagirvuMockService.updateFoodRequirementStatus(
-                            s,
-                            currentUser.id,
-                            req.id,
-                            'CLOSED',
-                          ),
-                        )
+                        void runAsyncAction(() => pagirvuApiService.closeRequirement(req.id))
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] px-2.5 py-1 text-xs font-medium text-[#46524E] hover:bg-[#F7F8F6]"
                     >
@@ -260,7 +253,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
 };
 
 export const NgoGoodsRequirementsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [openCreate, setOpenCreate] = useState(false);
 
   const [itemName, setItemName] = useState('');
@@ -283,16 +276,17 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
     (r) => r.ngoOrganisationId === currentOrganisation.id,
   );
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = runAction((s) =>
-      pagirvuMockService.createGoodsRequirement(s, currentUser.id, currentOrganisation.id, {
-        itemName: itemName.trim(),
-        category,
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.createFoodOrGoodsRequirement({
+        donationType: 'GOODS',
+        title: itemName.trim(),
+        goodsCategory: category,
         description: description.trim(),
         requiredQuantity,
         quantityUnit,
-        requiredByDate,
+        requiredDate: requiredByDate,
         location: location.trim(),
       }),
     );
@@ -342,14 +336,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() =>
-                      runAction((s) =>
-                        pagirvuMockService.updateGoodsRequirementStatus(
-                          s,
-                          currentUser.id,
-                          req.id,
-                          'CLOSED',
-                        ),
-                      )
+                      void runAsyncAction(() => pagirvuApiService.closeRequirement(req.id))
                     }
                     className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] px-2.5 py-1 text-xs font-medium text-[#46524E]"
                   >

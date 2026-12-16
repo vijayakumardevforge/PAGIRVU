@@ -6,6 +6,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { OrgDetailModal } from '../../components/dialogs/OrgDetailModal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { Organisation } from '../../types';
+import { getVerificationStatusLabel } from '../../utils/format';
 
 export const ManagerOrganisationsPage: React.FC = () => {
   const { state } = useDemoApp();
@@ -70,7 +71,8 @@ export const ManagerOrganisationsPage: React.FC = () => {
           className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
           <option value="ALL">All Verification</option>
-          <option value="APPROVED">Approved</option>
+          <option value="APPROVED">Approved / Verified</option>
+          <option value="UNDER_REVIEW">Under Review</option>
           <option value="PENDING">Pending</option>
           <option value="REJECTED">Rejected</option>
         </select>
@@ -122,7 +124,13 @@ export const ManagerOrganisationsPage: React.FC = () => {
                       {org.organisationType}
                     </td>
                     <td className="px-5 py-3.5">
-                      <StatusBadge status={org.verificationStatus} />
+                      <StatusBadge
+                        status={org.verificationStatus}
+                        label={getVerificationStatusLabel(
+                          org.verificationStatus,
+                          org.isIndividualOrganizer,
+                        )}
+                      />
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge status={org.organisationStatus} />

@@ -117,7 +117,7 @@ export const ManagerDashboard: React.FC = () => {
     return buckets;
   }, [state.foodDonations, state.goodsDonations, state.moneyDonations, timeWindow]);
 
-  const fullName = currentUser?.fullName ?? 'Arjun Sundaram';
+  const fullName = currentUser?.fullName ?? 'Platform Manager';
 
   return (
     <div className="space-y-6">

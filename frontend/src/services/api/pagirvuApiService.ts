@@ -1,0 +1,782 @@
+import {
+  DocumentType,
+  FoodType,
+  GoodsCategory,
+  GoodsCondition,
+  GoodsUnit,
+  MealCategory,
+  MoneyStatus,
+  OrganisationStatus,
+  OrganisationType,
+  ProviderClassification,
+  ServingArrangement,
+} from '../../types';
+import {
+  apiRequest,
+  clearAuthSession,
+  getAuthSession,
+  saveAuthSession,
+} from './apiClient';
+import {
+  BackendWorkspaceSyncDto,
+  mapServingMethodToBackend,
+  mapWorkspaceToFrontendState,
+} from './apiMappers';
+
+export interface PublicSummaryDto {
+  verifiedProvidersCount: number;
+  verifiedNgosCount: number;
+  totalFoodServingsShared: number;
+  totalGoodsUnitsDonated: number;
+  confirmedMoneyTotal: number;
+}
+
+export interface LoginResponseDto {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  user: {
+    id: string;
+    fullName: string;
+    email: string;
+    phoneNumber: string;
+    role: 'PROVIDER' | 'NGO' | 'ADMIN' | 'MANAGER_OWNER';
+    accountStatus: string;
+  };
+  registrationNotice?: string | null;
+}
+
+export interface RegisterOrganisationPayload {
+  organisationType: OrganisationType;
+  orgName: string;
+  registrationNumber: string;
+  address: string;
+  city: string;
+  offersFood: boolean;
+  offersGoods: boolean;
+  providerClassification: ProviderClassification | null;
+  contactEmail: string;
+  contactPhone: string;
+  contactPerson: string;
+  fullName: string;
+  loginEmail: string;
+  userPhone: string;
+  password: string;
+  isEventIndividual?: boolean;
+  eventName?: string;
+  eventDate?: string;
+  eventLocation?: string;
+  acceptsMoneyDonations?: boolean;
+  bankName?: string;
+  branchName?: string;
+  accountHolderName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+  upiId?: string;
+  upiQrFile?: File | null;
+  officialDonationInstructions?: string;
+  documents: {
+    documentType: DocumentType;
+    customDocumentLabel?: string;
+    file: File;
+  }[];
+}
+
+export const pagirvuApiService = {
+  async fetchPublicSummary(): Promise<PublicSummaryDto> {
+    return apiRequest<PublicSummaryDto>('/public/summary', { skipAuth: true });
+  },
+
+  async fetchWorkspaceState() {
+    const sync = await apiRequest<BackendWorkspaceSyncDto>('/workspace/sync');
+    return mapWorkspaceToFrontendState(sync);
+  },
+
+  async login(email: string, password: string): Promise<LoginResponseDto> {
+    const data = await apiRequest<LoginResponseDto>('/auth/login', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ email: email.trim(), password }),
+    });
+    saveAuthSession({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+      userId: data.user.id,
+      email: data.user.email,
+      role: data.user.role,
+    });
+    return data;
+  },
+
+  async logout(): Promise<void> {
+    const session = getAuthSession();
+    try {
+      if (session?.refreshToken) {
+        await apiRequest<void>('/auth/logout', {
+          method: 'POST',
+          skipAuth: true,
+          body: JSON.stringify({ refreshToken: session.refreshToken }),
+        });
+      }
+    } catch {
+      // Ignore logout network error and clear local session anyway
+    } finally {
+      clearAuthSession();
+    }
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<string> {
+    await apiRequest<void>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    return 'Account password updated in database.';
+  },
+
+  async submitContactForm(payload: {
+    name: string;
+    email: string;
+    organisationName: string;
+    subject: string;
+    message: string;
+  }): Promise<string> {
+    await apiRequest('/public/contact', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify(payload),
+    });
+    return 'Message submitted and saved to Pagirvu database.';
+  },
+
+  async registerOrganisation(payload: RegisterOrganisationPayload): Promise<{
+    auth: LoginResponseDto;
+    message: string;
+  }> {
+    let auth: LoginResponseDto;
+
+    if (payload.organisationType === 'PROVIDER') {
+      const isEvent = payload.providerClassification === 'EVENT_BASED' || Boolean(payload.isEventIndividual);
+      const body: Record<string, unknown> = {
+        fullName: payload.fullName.trim(),
+        email: payload.loginEmail.trim(),
+        phoneNumber: payload.userPhone.trim(),
+        password: payload.password,
+        providerClassification: payload.providerClassification ?? 'REGULAR',
+        offersFood: payload.offersFood,
+        offersGoods: payload.offersGoods,
+        individualOrganizer: isEvent,
+        districtName: payload.city.trim(),
+        identityDeclarationAccepted: isEvent ? true : undefined,
+      };
+
+      if (isEvent) {
+        body.eventOrganiserDetails = {
+          organizerName: payload.fullName.trim(),
+          email: payload.loginEmail.trim(),
+          phoneNumber: payload.userPhone.trim(),
+          eventName: payload.eventName?.trim(),
+          eventDate: payload.eventDate,
+          eventLocation: payload.eventLocation?.trim(),
+          districtName: payload.city.trim(),
+        };
+      } else {
+        body.providerName = payload.orgName.trim();
+        body.registrationNumber = payload.registrationNumber.trim();
+        body.contactEmail = payload.contactEmail.trim();
+        body.contactPhone = payload.contactPhone.trim();
+        body.address = payload.address.trim();
+      }
+
+      auth = await apiRequest<LoginResponseDto>('/auth/register/provider', {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify(body),
+      });
+    } else {
+      const body: Record<string, unknown> = {
+        fullName: payload.fullName.trim(),
+        email: payload.loginEmail.trim(),
+        phoneNumber: payload.userPhone.trim(),
+        password: payload.password,
+        trustName: payload.orgName.trim(),
+        contactPerson: payload.contactPerson.trim() || payload.fullName.trim(),
+        contactEmail: payload.contactEmail.trim() || payload.loginEmail.trim(),
+        contactPhone: payload.contactPhone.trim() || payload.userPhone.trim(),
+        districtName: payload.city.trim(),
+        address: payload.address.trim(),
+        registrationDetails: payload.registrationNumber.trim(),
+        acceptsMoneyDonations: Boolean(payload.acceptsMoneyDonations),
+        paymentDetails:
+          payload.acceptsMoneyDonations && payload.bankName
+            ? {
+                bankName: payload.bankName.trim(),
+                branchName: payload.branchName?.trim() ?? '',
+                accountHolderName: payload.accountHolderName?.trim() ?? payload.orgName.trim(),
+                accountNumber: payload.accountNumber?.trim() ?? '',
+                ifscCode: payload.ifscCode?.trim().toUpperCase() ?? '',
+                upiId: payload.upiId?.trim() ?? '',
+                paymentInstructions: payload.officialDonationInstructions?.trim() ?? '',
+              }
+            : undefined,
+      };
+
+      auth = await apiRequest<LoginResponseDto>('/auth/register/ngo', {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify(body),
+      });
+    }
+
+    saveAuthSession({
+      accessToken: auth.accessToken,
+      refreshToken: auth.refreshToken,
+      userId: auth.user.id,
+      email: auth.user.email,
+      role: auth.user.role,
+    });
+
+    if (payload.organisationType === 'NGO' && payload.acceptsMoneyDonations && payload.upiQrFile) {
+      const qrForm = new FormData();
+      qrForm.append('file', payload.upiQrFile);
+      await apiRequest('/ngos/me/payment-qr', {
+        method: 'POST',
+        body: qrForm,
+      });
+    }
+
+    for (const doc of payload.documents) {
+      const fd = new FormData();
+      fd.append('documentType', doc.documentType);
+      if (doc.customDocumentLabel) {
+        fd.append('customDocumentLabel', doc.customDocumentLabel);
+      }
+      fd.append('file', doc.file);
+      const endpoint =
+        payload.organisationType === 'NGO' ? '/ngos/me/documents' : '/providers/me/documents';
+      await apiRequest(endpoint, {
+        method: 'POST',
+        body: fd,
+      });
+    }
+
+    return {
+      auth,
+      message:
+        auth.registrationNotice ||
+        'Registration saved to PostgreSQL and submitted with Pending verification status.',
+    };
+  },
+
+  async updateOrganisationProfile(
+    orgType: OrganisationType,
+    data: {
+      name: string;
+      registrationNumber: string;
+      address: string;
+      city: string;
+      offersFood: boolean;
+      offersGoods: boolean;
+      providerClassification: ProviderClassification | null;
+      contactEmail: string;
+      contactPhone: string;
+      contactPerson: string;
+      acceptsMoneyDonations?: boolean;
+      bankName?: string;
+      branchName?: string;
+      accountHolderName?: string;
+      accountNumber?: string;
+      ifscCode?: string;
+      upiId?: string;
+      upiQrFile?: File | null;
+      officialDonationInstructions?: string;
+    },
+  ): Promise<string> {
+    if (orgType === 'PROVIDER') {
+      await apiRequest('/providers/me', {
+        method: 'PUT',
+        body: JSON.stringify({
+          providerName: data.name.trim(),
+          offersFood: data.offersFood,
+          offersGoods: data.offersGoods,
+          registrationNumber: data.registrationNumber.trim(),
+          contactEmail: data.contactEmail.trim(),
+          contactPhone: data.contactPhone.trim(),
+          districtName: data.city.trim(),
+          address: data.address.trim(),
+        }),
+      });
+    } else {
+      await apiRequest('/ngos/me', {
+        method: 'PUT',
+        body: JSON.stringify({
+          trustName: data.name.trim(),
+          contactPerson: data.contactPerson.trim(),
+          contactEmail: data.contactEmail.trim(),
+          contactPhone: data.contactPhone.trim(),
+          districtName: data.city.trim(),
+          address: data.address.trim(),
+          registrationDetails: data.registrationNumber.trim(),
+          acceptsMoneyDonations: data.acceptsMoneyDonations,
+        }),
+      });
+      if (data.acceptsMoneyDonations && data.bankName && data.accountNumber && !data.accountNumber.includes('*')) {
+        await apiRequest('/ngos/me/payment-details', {
+          method: 'PUT',
+          body: JSON.stringify({
+            bankName: data.bankName.trim(),
+            branchName: data.branchName?.trim() ?? '',
+            accountHolderName: data.accountHolderName?.trim() ?? data.name.trim(),
+            accountNumber: data.accountNumber.trim(),
+            ifscCode: data.ifscCode?.trim().toUpperCase() ?? '',
+            upiId: data.upiId?.trim() ?? '',
+            paymentInstructions: data.officialDonationInstructions?.trim() ?? '',
+          }),
+        });
+      }
+      if (data.acceptsMoneyDonations && data.upiQrFile) {
+        const qrForm = new FormData();
+        qrForm.append('file', data.upiQrFile);
+        await apiRequest('/ngos/me/payment-qr', {
+          method: 'POST',
+          body: qrForm,
+        });
+      }
+    }
+    return 'Profile details saved to PostgreSQL database.';
+  },
+
+  async uploadDocument(
+    orgType: OrganisationType,
+    documentType: DocumentType,
+    file: File,
+    customDocumentLabel?: string,
+  ): Promise<string> {
+    const fd = new FormData();
+    fd.append('documentType', documentType);
+    if (customDocumentLabel) {
+      fd.append('customDocumentLabel', customDocumentLabel);
+    }
+    fd.append('file', file);
+    const endpoint = orgType === 'NGO' ? '/ngos/me/documents' : '/providers/me/documents';
+    await apiRequest(endpoint, { method: 'POST', body: fd });
+    return 'Verification document uploaded securely to backend storage (status remains Pending).';
+  },
+
+  async adminVerifyDecision(
+    orgType: OrganisationType,
+    orgId: string,
+    decision: 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED',
+    reason: string,
+  ): Promise<string> {
+    if (orgType === 'PROVIDER') {
+      if (decision === 'UNDER_REVIEW') {
+        await apiRequest(`/admin/verifications/${orgId}/under-review`, { method: 'POST' });
+        return 'Provider verification status moved to Under Review.';
+      }
+      if (decision === 'APPROVED') {
+        await apiRequest(`/admin/verifications/${orgId}/approve`, {
+          method: 'POST',
+          body: JSON.stringify({ reason: reason || 'Documents verified by Admin' }),
+        });
+        return 'Provider verification approved and persisted.';
+      }
+      await apiRequest(`/admin/verifications/${orgId}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      });
+      return 'Provider verification rejected with reason recorded.';
+    } else {
+      await apiRequest(`/admin/ngos/${orgId}/review`, {
+        method: 'POST',
+        body: JSON.stringify({
+          verificationStatus: decision === 'APPROVED' ? 'VERIFIED' : decision,
+          rejectionReason: decision === 'REJECTED' ? reason : null,
+        }),
+      });
+      return `NGO verification updated to ${decision}.`;
+    }
+  },
+
+  async adminUpdateUserStatus(
+    userId: string,
+    status: OrganisationStatus,
+    reason: string,
+  ): Promise<string> {
+    await apiRequest(`/admin/users/${userId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ accountStatus: status, reason }),
+    });
+    return `Account status updated to ${status}.`;
+  },
+
+  async managerCreateAdmin(data: {
+    fullName: string;
+    email: string;
+    phoneNumber: string;
+    password: string;
+  }): Promise<string> {
+    await apiRequest('/manager/admins', {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: data.fullName.trim(),
+        email: data.email.trim(),
+        phoneNumber: data.phoneNumber.trim(),
+        password: data.password,
+      }),
+    });
+    return 'Admin account created and saved to PostgreSQL.';
+  },
+
+  async managerUpdateAdmin(
+    adminId: string,
+    data: { fullName: string; phoneNumber: string },
+  ): Promise<string> {
+    await apiRequest(`/manager/admins/${adminId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        fullName: data.fullName.trim(),
+        phoneNumber: data.phoneNumber.trim(),
+      }),
+    });
+    return 'Admin account updated in PostgreSQL.';
+  },
+
+  async managerUpdateAdminStatus(
+    adminId: string,
+    status: OrganisationStatus,
+    reason: string,
+  ): Promise<string> {
+    await apiRequest(`/manager/admins/${adminId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ accountStatus: status, reason }),
+    });
+    return `Admin account status updated to ${status}.`;
+  },
+
+  async createFoodOffer(data: {
+    foodName: string;
+    description: string;
+    servingArrangement: ServingArrangement;
+    servingArrangementOther?: string;
+    foodType: FoodType;
+    mealCategory: MealCategory;
+    estimatedServings: number;
+    preparationDatetime: string;
+    lastConsumptionDatetime: string;
+    deliveryTime: string;
+    location: string;
+    district: string;
+    allowCrossDistrict?: boolean;
+    maxTransportDistanceKm?: number | null;
+    safetyDeclarationAccepted: boolean;
+  }): Promise<string> {
+    await apiRequest('/donations/food', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: data.foodName.trim(),
+        description: data.description.trim(),
+        foodType: data.foodType,
+        mealCategory: data.mealCategory,
+        preparationPackagingDescription: data.description.trim(),
+        servingMethod: mapServingMethodToBackend(data.servingArrangement),
+        otherServingDescription:
+          data.servingArrangement === 'OTHER' ? data.servingArrangementOther?.trim() : undefined,
+        servingsCount: Number(data.estimatedServings),
+        preparationDatetime: new Date(data.preparationDatetime).toISOString(),
+        bestBeforeDatetime: new Date(data.lastConsumptionDatetime).toISOString(),
+        availableUntil: data.deliveryTime ? new Date(data.deliveryTime).toISOString() : undefined,
+        unservedHumanConsumableConfirmed: data.safetyDeclarationAccepted,
+        districtName: data.district.trim(),
+        pickupAddress: data.location.trim(),
+        allowCrossDistrict: Boolean(data.allowCrossDistrict),
+        maxTransportDistanceKm: data.allowCrossDistrict
+          ? Number(data.maxTransportDistanceKm)
+          : undefined,
+      }),
+    });
+    return 'Food donation saved to PostgreSQL.';
+  },
+
+  async updateFoodOffer(
+    donationId: string,
+    updates: {
+      status?: 'CLOSED';
+      foodName?: string;
+      description?: string;
+      totalQuantity?: number;
+      servingArrangement?: ServingArrangement;
+      servingArrangementOther?: string;
+      preparationDatetime?: string;
+      lastConsumptionDatetime?: string;
+      deliveryTime?: string;
+      allowCrossDistrict?: boolean;
+      maxTransportDistanceKm?: number | null;
+    },
+  ): Promise<string> {
+    if (updates.status === 'CLOSED') {
+      await apiRequest(`/donations/${donationId}/close`, { method: 'POST' });
+      return 'Food donation listing closed in database.';
+    }
+    await apiRequest(`/donations/food/${donationId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        title: updates.foodName,
+        description: updates.description,
+        preparationPackagingDescription: updates.description,
+        servingsCount: updates.totalQuantity,
+        servingMethod: updates.servingArrangement
+          ? mapServingMethodToBackend(updates.servingArrangement)
+          : undefined,
+        otherServingDescription: updates.servingArrangementOther,
+        preparationDatetime: updates.preparationDatetime
+          ? new Date(updates.preparationDatetime).toISOString()
+          : undefined,
+        bestBeforeDatetime: updates.lastConsumptionDatetime
+          ? new Date(updates.lastConsumptionDatetime).toISOString()
+          : undefined,
+        availableUntil: updates.deliveryTime
+          ? new Date(updates.deliveryTime).toISOString()
+          : undefined,
+        allowCrossDistrict: updates.allowCrossDistrict,
+        maxTransportDistanceKm: updates.allowCrossDistrict
+          ? updates.maxTransportDistanceKm
+          : undefined,
+      }),
+    });
+    return 'Food donation updated in PostgreSQL.';
+  },
+
+  async createGoodsOffer(data: {
+    itemName: string;
+    category: GoodsCategory;
+    description: string;
+    condition: GoodsCondition;
+    totalQuantity: number;
+    quantityUnit: GoodsUnit;
+    availabilityDate: string;
+    location: string;
+    district: string;
+  }): Promise<string> {
+    await apiRequest('/donations/goods', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: data.itemName.trim(),
+        description: data.description.trim(),
+        category: data.category,
+        itemCondition: data.condition,
+        totalQuantity: Number(data.totalQuantity),
+        quantityUnit: data.quantityUnit,
+        availabilityDate: data.availabilityDate,
+        districtName: data.district.trim(),
+        pickupAddress: data.location.trim(),
+      }),
+    });
+    return 'Goods donation saved to PostgreSQL.';
+  },
+
+  async updateGoodsOffer(
+    donationId: string,
+    updates: {
+      status?: 'CLOSED';
+      itemName?: string;
+      description?: string;
+      totalQuantity?: number;
+      availabilityDate?: string;
+      location?: string;
+    },
+  ): Promise<string> {
+    if (updates.status === 'CLOSED') {
+      await apiRequest(`/donations/${donationId}/close`, { method: 'POST' });
+      return 'Goods donation listing closed in database.';
+    }
+    await apiRequest(`/donations/goods/${donationId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        title: updates.itemName,
+        description: updates.description,
+        totalQuantity: updates.totalQuantity,
+        availabilityDate: updates.availabilityDate,
+        pickupAddress: updates.location,
+      }),
+    });
+    return 'Goods donation updated in PostgreSQL.';
+  },
+
+  async createFoodOrGoodsRequirement(data: {
+    donationType: 'FOOD' | 'GOODS';
+    title: string;
+    mealCategory?: MealCategory;
+    goodsCategory?: GoodsCategory;
+    description?: string;
+    requiredQuantity: number;
+    quantityUnit: string;
+    requiredDate: string;
+    location: string;
+    notes?: string;
+  }): Promise<string> {
+    await apiRequest('/requirements', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return 'NGO requirement published to PostgreSQL.';
+  },
+
+  async closeRequirement(reqId: string): Promise<string> {
+    await apiRequest(`/requirements/${reqId}/close`, { method: 'POST' });
+    return 'Requirement closed.';
+  },
+
+  async createDonationRequest(data: {
+    donationId: string;
+    requestedQuantity: number;
+    requestMessage?: string;
+    requirementId?: string;
+  }): Promise<string> {
+    await apiRequest(`/donations/${data.donationId}/requests`, {
+      method: 'POST',
+      body: JSON.stringify({
+        requestedQuantity: data.requestedQuantity,
+        requestMessage: data.requestMessage,
+        requirementId: data.requirementId || undefined,
+      }),
+    });
+    return 'Donation request submitted to PostgreSQL.';
+  },
+
+  async respondToRequirement(
+    requirementId: string,
+    data: { donationId: string; proposedQuantity: number; note?: string },
+  ): Promise<string> {
+    await apiRequest(`/requirements/${requirementId}/respond`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return 'Offer response sent to NGO and saved in PostgreSQL.';
+  },
+
+  async decideRequest(
+    requestId: string,
+    actorRole: 'PROVIDER' | 'NGO',
+    decision: 'ACCEPT' | 'REJECT' | 'PROPOSE_REVISION' | 'CANCEL',
+    revisedQuantity?: number,
+    note?: string,
+  ): Promise<string> {
+    if (decision === 'CANCEL') {
+      await apiRequest(`/requests/${requestId}/cancel`, { method: 'POST' });
+      return 'Donation request cancelled.';
+    }
+    if (actorRole === 'PROVIDER') {
+      if (decision === 'ACCEPT') {
+        await apiRequest(`/requests/${requestId}/accept`, {
+          method: 'POST',
+          body: JSON.stringify({ responseMessage: note || 'Accepted' }),
+        });
+        return 'Request accepted and servings/quantity allocated.';
+      }
+      if (decision === 'REJECT') {
+        await apiRequest(`/requests/${requestId}/reject`, {
+          method: 'POST',
+          body: JSON.stringify({ responseMessage: note || 'Declined' }),
+        });
+        return 'Request rejected.';
+      }
+      await apiRequest(`/requests/${requestId}/propose-revision`, {
+        method: 'POST',
+        body: JSON.stringify({
+          revisedQuantity,
+          responseMessage: note || 'Proposed revised quantity',
+        }),
+      });
+      return 'Revised quantity proposal sent to NGO.';
+    } else {
+      if (decision === 'ACCEPT') {
+        await apiRequest(`/requests/${requestId}/ngo-accept`, {
+          method: 'POST',
+          body: JSON.stringify({ responseMessage: note || 'Accepted by NGO' }),
+        });
+        return 'Proposal accepted by NGO and quantity allocated.';
+      }
+      await apiRequest(`/requests/${requestId}/ngo-reject`, {
+        method: 'POST',
+        body: JSON.stringify({ responseMessage: note || 'Declined by NGO' }),
+      });
+      return 'Proposal declined by NGO.';
+    }
+  },
+
+  async createHandoverBatch(data: {
+    donationRequestId: string;
+    batchLabel: string;
+    quantitySent: number;
+    pickupContact: string;
+    conditionNote?: string;
+  }): Promise<string> {
+    await apiRequest('/deliveries/handover', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return 'Handover batch recorded and dispatched in PostgreSQL.';
+  },
+
+  async confirmHandoverReceipt(
+    deliveryId: string,
+    data: {
+      quantityReceived: number;
+      conditionNote?: string;
+      discrepancyFlagged: boolean;
+      discrepancyResolutionNote?: string;
+    },
+  ): Promise<string> {
+    await apiRequest(`/deliveries/${deliveryId}/confirm-receipt`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return 'Receipt confirmation saved to PostgreSQL.';
+  },
+
+  async createDistributionRecord(data: {
+    deliveryId: string;
+    distributedQuantity: number;
+    distributionDate: string;
+    beneficiarySummary: string;
+    notes?: string;
+  }): Promise<string> {
+    await apiRequest('/distributions', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return 'Beneficiary distribution logged in PostgreSQL.';
+  },
+
+  async recordMoneyDonation(data: {
+    ngoId: string;
+    reportedAmount: number;
+    contributionDate: string;
+    referenceNote: string;
+    donorNote?: string;
+  }): Promise<string> {
+    await apiRequest('/money-donations', {
+      method: 'POST',
+      body: JSON.stringify({ ...data, currency: 'INR' }),
+    });
+    return 'External financial transfer record logged in PostgreSQL.';
+  },
+
+  async decideMoneyDonation(
+    moneyId: string,
+    status: MoneyStatus,
+    confirmedAmount: number,
+    ngoNote: string,
+  ): Promise<string> {
+    const endpoint =
+      status === 'CONFIRMED'
+        ? `/money-donations/${moneyId}/confirm`
+        : `/money-donations/${moneyId}/dispute`;
+    await apiRequest(endpoint, {
+      method: 'POST',
+      body: JSON.stringify({ confirmedAmount, ngoNote }),
+    });
+    return `Money contribution marked as ${status}.`;
+  },
+};

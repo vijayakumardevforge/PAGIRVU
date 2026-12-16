@@ -33,7 +33,6 @@ import { PAGIRVU_IMAGES } from '../../assets/images';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { DemoModeBar } from '../../components/common/DemoModeBar';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
 import { UserRole } from '../../types';
 import { isFoodExpired, ROLE_LABELS } from '../../utils/format';
 
@@ -74,7 +73,7 @@ function getInitials(name?: string): string {
 }
 
 export const DashboardLayout: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction, resetDemoData } = useDemoApp();
+  const { state, currentUser, currentOrganisation, logoutSession, resetDemoData } = useDemoApp();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -627,11 +626,9 @@ export const DashboardLayout: React.FC = () => {
     return items;
   }, [role, state, currentUser]);
 
-  const handleLogout = () => {
-    const ok = runAction((s) => pagirvuMockService.logout(s));
-    if (ok) {
-      navigate('/login');
-    }
+  const handleLogout = async () => {
+    await logoutSession();
+    navigate('/login');
   };
 
   const renderSidebarContent = (compact: boolean) => (

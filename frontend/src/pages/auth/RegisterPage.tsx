@@ -1,17 +1,146 @@
 import React, { useState } from 'react';
-import { Building2, CheckCircle2, FileUp, ShieldCheck, Users } from 'lucide-react';
+import { Building2, CheckCircle2, FileText, FileUp, ShieldCheck, Trash2, Upload, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { TamilNaduDistrictSelect } from '../../components/common/TamilNaduDistrictSelect';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
   DocumentType,
   OrganisationType,
   ProviderClassification,
 } from '../../types';
 import { DOCUMENT_TYPE_LABELS } from '../../utils/format';
+import {
+  createSamplePdfFile,
+  createSamplePngFile,
+  readVerificationFileAsDataUrl,
+  UploadedPreviewFile,
+} from '../../utils/qrUpload';
+import {
+  EMPTY_TRUST_PAYMENT_VALUES,
+  TrustPaymentFieldsSection,
+  TrustPaymentFormValues,
+} from '../../components/common/TrustPaymentFieldsSection';
+
+interface IdentityDocUploadSlotProps {
+  label: string;
+  required?: boolean;
+  optionalNote?: string;
+  file: UploadedPreviewFile | null;
+  sampleFileName?: string;
+  onSelect: (file: UploadedPreviewFile | null) => void;
+  onError: (msg: string) => void;
+}
+
+const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
+  label,
+  required = false,
+  optionalNote,
+  file,
+  sampleFileName,
+  onSelect,
+  onError,
+}) => {
+  const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    onError('');
+    try {
+      const uploaded = await readVerificationFileAsDataUrl(picked);
+      onSelect(uploaded);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Unable to upload file.');
+    }
+  };
+
+  const handleAttachSample = () => {
+    if (!sampleFileName) return;
+    onError('');
+    const svgDemo =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const rawFile = createSamplePngFile(sampleFileName);
+    onSelect({
+      fileName: sampleFileName,
+      contentType: 'image/png',
+      fileSizeBytes: rawFile.size,
+      dataUrl: svgDemo,
+      rawFile,
+    });
+  };
+
+  return (
+    <div className="rounded-lg border border-[#D8DFDA] bg-white p-3.5 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold text-[#182329]">
+            {label} {required && <span className="text-rose-700">*</span>}
+          </p>
+          {optionalNote && <p className="text-[11px] text-[#64716D]">{optionalNote}</p>}
+        </div>
+        {sampleFileName && !file && (
+          <button
+            type="button"
+            onClick={handleAttachSample}
+            className="rounded-md border border-[#D8DFDA] bg-[#F7F8F6] px-2.5 py-1 text-[11px] font-medium text-[#182329] hover:bg-[#E5E9E6]"
+          >
+            Attach Demo Sample
+          </button>
+        )}
+      </div>
+
+      {file ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-2.5">
+          <div className="flex items-center gap-3 min-w-0">
+            {file.contentType.startsWith('image/') && file.dataUrl ? (
+              <img
+                src={file.dataUrl}
+                alt={file.fileName}
+                className="h-12 w-12 shrink-0 rounded border border-[#D8DFDA] bg-white object-cover"
+              />
+            ) : (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-[#D8DFDA] bg-white text-[#126B43]">
+                <FileText className="h-5 w-5" />
+              </div>
+            )}
+            <div className="min-w-0 text-xs">
+              <p className="truncate font-semibold text-[#182329]">{file.fileName}</p>
+              <p className="text-[11px] text-[#64716D]">
+                {file.contentType === 'application/pdf' ? 'PDF Document' : 'Image Preview Ready'} •
+                Pending Verification
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onSelect(null)}
+            className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
+          >
+            <Trash2 className="h-3 w-3" /> Remove
+          </button>
+        </div>
+      ) : (
+        <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-[#D8DFDA] bg-[#F7F8F6] px-3 py-2.5 text-xs text-[#46524E] hover:border-[#126B43]">
+          <span className="inline-flex items-center gap-2">
+            <Upload className="h-4 w-4 text-[#126B43]" />
+            Choose JPG, PNG, or PDF file...
+          </span>
+          <span className="rounded bg-white px-2 py-0.5 text-[11px] font-medium border border-[#D8DFDA]">
+            Browse
+          </span>
+          <input
+            type="file"
+            accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+            onChange={handleChange}
+            className="hidden"
+          />
+        </label>
+      )}
+    </div>
+  );
+};
 
 export const RegisterPage: React.FC = () => {
-  const { runAction } = useDemoApp();
+  const { runAsyncAction } = useDemoApp();
   const navigate = useNavigate();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -26,11 +155,26 @@ export const RegisterPage: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
   const [userPhone, setUserPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const [offersFood, setOffersFood] = useState(true);
   const [offersGoods, setOffersGoods] = useState(false);
   const [providerClassification, setProviderClassification] =
     useState<ProviderClassification | ''>('REGULAR');
+
+  // Event-Based individual organiser fields (only active when PROVIDER + EVENT_BASED)
+  const [eventName, setEventName] = useState('');
+  const [eventDate, setEventDate] = useState('');
+  const [eventLocation, setEventLocation] = useState('');
+  const [aadhaarDoc, setAadhaarDoc] = useState<UploadedPreviewFile | null>(null);
+  const [panDoc, setPanDoc] = useState<UploadedPreviewFile | null>(null);
+  const [photoDoc, setPhotoDoc] = useState<UploadedPreviewFile | null>(null);
+  const [identityDeclarationAccepted, setIdentityDeclarationAccepted] = useState(false);
+
+  const isEventIndividual =
+    organisationType === 'PROVIDER' && providerClassification === 'EVENT_BASED';
 
   const [docType, setDocType] = useState<DocumentType>('ORG_REGISTRATION');
   const [customDocLabel, setCustomDocLabel] = useState('');
@@ -38,8 +182,13 @@ export const RegisterPage: React.FC = () => {
     fileName: string;
     contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
     fileSizeBytes: number;
+    rawFile?: File;
   } | null>(null);
   const [submitImmediately, setSubmitImmediately] = useState(true);
+  const [acceptsMoneyDonations, setAcceptsMoneyDonations] = useState(false);
+  const [trustPayment, setTrustPayment] = useState<TrustPaymentFormValues>(
+    EMPTY_TRUST_PAYMENT_VALUES,
+  );
   const [error, setError] = useState('');
 
   const availableDocTypes: DocumentType[] =
@@ -73,25 +222,48 @@ export const RegisterPage: React.FC = () => {
       fileName: file.name,
       contentType: file.type as 'application/pdf' | 'image/jpeg' | 'image/png',
       fileSizeBytes: file.size,
+      rawFile: file,
     });
   };
 
   const handleAttachSampleDoc = () => {
     setError('');
+    const fileName =
+      organisationType === 'NGO'
+        ? 'sample_trust_registration.pdf'
+        : offersFood
+          ? 'sample_fssai_and_registration.pdf'
+          : 'sample_company_registration.pdf';
+    const rawFile = createSamplePdfFile(fileName);
     setSelectedFile({
-      fileName:
-        organisationType === 'NGO'
-          ? 'sample_trust_registration.pdf'
-          : offersFood
-            ? 'sample_fssai_and_registration.pdf'
-            : 'sample_company_registration.pdf',
+      fileName,
       contentType: 'application/pdf',
-      fileSizeBytes: 840200,
+      fileSizeBytes: rawFile.size,
+      rawFile,
     });
   };
 
   const validateStep1 = () => {
     setError('');
+    if (isEventIndividual) {
+      if (
+        !fullName.trim() ||
+        !loginEmail.trim() ||
+        !userPhone.trim() ||
+        !eventName.trim() ||
+        !eventDate.trim() ||
+        !eventLocation.trim() ||
+        !city.trim()
+      ) {
+        setError('Please complete all required Event Organiser Details including Tamil Nadu District.');
+        return false;
+      }
+      if (!offersFood && !offersGoods) {
+        setError('Providers must enable at least Food or Goods donation capability.');
+        return false;
+      }
+      return true;
+    }
     if (!orgName.trim() || !registrationNumber.trim() || !address.trim() || !city.trim()) {
       setError('Please complete all required organisation fields.');
       return false;
@@ -105,6 +277,29 @@ export const RegisterPage: React.FC = () => {
 
   const validateStep2 = () => {
     setError('');
+    if (password.length < 8) {
+      setError('Account password must be at least 8 characters long.');
+      return false;
+    }
+    if (password !== confirmPassword) {
+      setError('Password and Confirm Password do not match.');
+      return false;
+    }
+    if (isEventIndividual) {
+      if (!identityDeclarationAccepted) {
+        setError(
+          'Please confirm the declaration that the submitted details and identity documents belong to you.',
+        );
+        return false;
+      }
+      if (submitImmediately && (!aadhaarDoc || !photoDoc)) {
+        setError(
+          'Please upload your Aadhaar Card and a recent photograph / profile photo to submit for identity verification.',
+        );
+        return false;
+      }
+      return true;
+    }
     if (
       !fullName.trim() ||
       !loginEmail.trim() ||
@@ -115,6 +310,24 @@ export const RegisterPage: React.FC = () => {
       setError('Please complete all primary user and contact details.');
       return false;
     }
+    if (organisationType === 'NGO' && acceptsMoneyDonations) {
+      if (
+        !trustPayment.bankName.trim() ||
+        !trustPayment.branchName.trim() ||
+        !trustPayment.accountHolderName.trim() ||
+        !trustPayment.accountNumber.trim() ||
+        !trustPayment.ifscCode.trim() ||
+        !trustPayment.upiId.trim() ||
+        !trustPayment.officialDonationInstructions.trim()
+      ) {
+        setError('Please complete all required Donation & Payment Details fields, or uncheck direct money donations.');
+        return false;
+      }
+      if (!trustPayment.upiId.includes('@')) {
+        setError('Please enter a valid UPI ID (for example: trustname@bank).');
+        return false;
+      }
+    }
     if (submitImmediately && !selectedFile) {
       setError(
         'At least one supporting verification document is required to submit for Admin review (or uncheck submit immediately to save as PENDING draft).',
@@ -124,37 +337,83 @@ export const RegisterPage: React.FC = () => {
     return true;
   };
 
-  const handleFinalSubmit = (e: React.FormEvent) => {
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const ok = runAction((s) =>
-      pagirvuMockService.registerOrganisation(s, {
+
+    const docsToUpload: { documentType: DocumentType; customDocumentLabel?: string; file: File }[] = [];
+    if (isEventIndividual) {
+      if (aadhaarDoc) {
+        docsToUpload.push({
+          documentType: 'AADHAAR_CARD',
+          file: aadhaarDoc.rawFile ?? createSamplePngFile(aadhaarDoc.fileName),
+        });
+      }
+      if (panDoc) {
+        docsToUpload.push({
+          documentType: 'PAN_CARD',
+          file: panDoc.rawFile ?? createSamplePngFile(panDoc.fileName),
+        });
+      }
+      if (photoDoc) {
+        docsToUpload.push({
+          documentType: 'PROFILE_PHOTO',
+          file: photoDoc.rawFile ?? createSamplePngFile(photoDoc.fileName),
+        });
+      }
+    } else if (selectedFile) {
+      docsToUpload.push({
+        documentType: docType,
+        customDocumentLabel: docType === 'OTHER' ? customDocLabel : undefined,
+        file: selectedFile.rawFile ?? createSamplePdfFile(selectedFile.fileName),
+      });
+    }
+
+    setSubmitting(true);
+    const ok = await runAsyncAction(async () => {
+      const result = await pagirvuApiService.registerOrganisation({
         organisationType,
-        orgName,
-        registrationNumber,
-        address,
+        orgName: isEventIndividual ? `${fullName.trim()} — ${eventName.trim()}` : orgName,
+        registrationNumber: isEventIndividual ? 'INDIVIDUAL-EVENT' : registrationNumber,
+        address: isEventIndividual ? eventLocation : address,
         city,
-        contactEmail,
-        contactPhone,
+        contactEmail: isEventIndividual ? loginEmail : contactEmail,
+        contactPhone: isEventIndividual ? userPhone : contactPhone,
+        contactPerson: fullName,
         fullName,
         loginEmail,
         userPhone,
+        password,
         offersFood,
         offersGoods,
         providerClassification:
-          organisationType === 'PROVIDER'
-            ? (providerClassification || null)
-            : null,
-        initialDoc: selectedFile
+          organisationType === 'PROVIDER' ? providerClassification || 'GOODS_ONLY' : null,
+        isEventIndividual,
+        eventName: isEventIndividual ? eventName : undefined,
+        eventDate: isEventIndividual ? eventDate : undefined,
+        eventLocation: isEventIndividual ? eventLocation : undefined,
+        ...(organisationType === 'NGO'
           ? {
-              documentType: docType,
-              customDocumentLabel: docType === 'OTHER' ? customDocLabel : undefined,
-              ...selectedFile,
+              acceptsMoneyDonations,
+              ...(acceptsMoneyDonations
+                ? {
+                    bankName: trustPayment.bankName,
+                    branchName: trustPayment.branchName,
+                    accountHolderName: trustPayment.accountHolderName,
+                    accountNumber: trustPayment.accountNumber,
+                    ifscCode: trustPayment.ifscCode,
+                    upiId: trustPayment.upiId,
+                    upiQrFile: trustPayment.upiQrFile,
+                    officialDonationInstructions: trustPayment.officialDonationInstructions,
+                  }
+                : {}),
             }
-          : undefined,
-        submitImmediately,
-      }),
-    );
+          : {}),
+        documents: docsToUpload,
+      });
+      return result.message;
+    });
+    setSubmitting(false);
     if (ok) {
       navigate(organisationType === 'PROVIDER' ? '/provider' : '/ngo');
     }
@@ -258,57 +517,6 @@ export const RegisterPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-[#46524E]">
-                  Legal Organisation Name *
-                </label>
-                <input
-                  type="text"
-                  value={orgName}
-                  onChange={(e) => setOrgName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
-                  placeholder="e.g., Horizon Hospitality Services"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#46524E]">
-                  Registration / Trust / CIN Number *
-                </label>
-                <input
-                  type="text"
-                  value={registrationNumber}
-                  onChange={(e) => setRegistrationNumber(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
-                  placeholder="e.g., UDYAM-TN-02-001122"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#46524E]">
-                  Registered Address *
-                </label>
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
-                  placeholder="Street, area, postal code"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#46524E]">City *</label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
-                />
-              </div>
-            </div>
-
             {organisationType === 'PROVIDER' && (
               <div className="space-y-4 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4">
                 <div>
@@ -357,6 +565,164 @@ export const RegisterPage: React.FC = () => {
               </div>
             )}
 
+            {isEventIndividual ? (
+              <div className="space-y-4 rounded-xl border border-[#C6E6CC] bg-[#F2FAF5]/60 p-4 sm:p-5">
+                <div className="border-b border-[#DCE7DE] pb-2.5">
+                  <h2 className="text-sm font-semibold text-navy-900">
+                    Event Organiser Details
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#64716D]">
+                    Individual wedding, birthday, and family-function organisers register directly
+                    without company/organisation registration numbers.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      placeholder="Your full name"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      placeholder="you@example.com"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Mobile Number *
+                    </label>
+                    <input
+                      type="tel"
+                      value={userPhone}
+                      onChange={(e) => setUserPhone(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      placeholder="+91 98400 00000"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Event Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={eventName}
+                      onChange={(e) => setEventName(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      placeholder="e.g. Wedding, Birthday Party, Family Function, Corporate Event"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Event Date *
+                    </label>
+                    <input
+                      type="date"
+                      value={eventDate}
+                      onChange={(e) => setEventDate(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Event Location *
+                    </label>
+                    <input
+                      type="text"
+                      value={eventLocation}
+                      onChange={(e) => setEventLocation(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      placeholder="Hall / venue name, street, landmark"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Tamil Nadu District *
+                    </label>
+                    <TamilNaduDistrictSelect
+                      value={city}
+                      onChange={setCity}
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Legal Organisation Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={orgName}
+                      onChange={(e) => setOrgName(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                      placeholder="e.g., Horizon Hospitality Services"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Registration / Trust / CIN Number *
+                    </label>
+                    <input
+                      type="text"
+                      value={registrationNumber}
+                      onChange={(e) => setRegistrationNumber(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                      placeholder="e.g., UDYAM-TN-02-001122"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Registered Address *
+                    </label>
+                    <input
+                      type="text"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                      placeholder="Street, area, postal code"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Tamil Nadu District *
+                    </label>
+                    <TamilNaduDistrictSelect
+                      value={city}
+                      onChange={setCity}
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
             <div className="flex justify-end pt-2">
               <button
                 type="button"
@@ -371,148 +737,279 @@ export const RegisterPage: React.FC = () => {
 
         {step === 2 && (
           <div className="space-y-5">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label className="block text-xs font-medium text-[#46524E]">
-                  Primary User Name *
-                </label>
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder="Full name"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#46524E]">
-                  Login Email (Read-only in Phase 1) *
-                </label>
-                <input
-                  type="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder="login@org.demo"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#46524E]">User Phone *</label>
-                <input
-                  type="tel"
-                  value={userPhone}
-                  onChange={(e) => setUserPhone(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder="+91 98400 00000"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-[#46524E]">
-                  Organisation Contact Email *
-                </label>
-                <input
-                  type="email"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder="contact@org.demo"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#46524E]">
-                  Organisation Contact Phone *
-                </label>
-                <input
-                  type="tel"
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder="+91 98400 00000"
-                />
-              </div>
-            </div>
-
-            {/* Verification Document Upload */}
-            <div className="rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-                  <FileUp className="h-4 w-4 text-forest-800" />
-                  Supporting Verification Document (PDF / JPG / PNG, max 5 MB)
+            {isEventIndividual ? (
+              <>
+                <div className="rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-4 py-3 text-xs text-[#46524E]">
+                  Registering as <strong className="text-navy-900">{fullName}</strong> ({loginEmail} •{' '}
+                  {userPhone}) for <strong className="text-navy-900">{eventName}</strong> in{' '}
+                  <strong className="text-navy-900">{city}</strong>.
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAttachSampleDoc}
-                  className="rounded-md border border-[#D8DFDA] bg-white px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-[#F1F5F3]"
-                >
-                  Attach Demo File
-                </button>
-              </div>
-              <p className="text-xs text-[#64716D]">
-                {organisationType === 'PROVIDER' && offersFood
-                  ? 'FSSAI license options are shown because food donation capability is enabled.'
-                  : 'Select an appropriate supporting document for your organisation type.'}
-              </p>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-medium text-[#46524E]">Document Type</label>
-                  <select
-                    value={docType}
-                    onChange={(e) => setDocType(e.target.value as DocumentType)}
-                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-                  >
-                    {availableDocTypes.map((dt) => (
-                      <option key={dt} value={dt}>
-                        {DOCUMENT_TYPE_LABELS[dt]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#46524E]">Choose File</label>
-                  <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                    onChange={handleFileChange}
-                    className="mt-1 block w-full text-xs text-[#64716D] file:mr-3 file:rounded-md file:border file:border-[#D8DFDA] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium"
-                  />
-                </div>
-              </div>
+                <div className="space-y-4 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E5E9E6] pb-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-navy-900">
+                        Identity Verification Documents
+                      </h3>
+                      <p className="mt-0.5 text-xs text-[#64716D]">
+                        Accepted formats: <strong>JPG, PNG, PDF</strong> (max 1.5 MB each). Files are
+                        stored privately for Admin review only and are never displayed publicly.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center rounded-full border border-[#F6DFB0] bg-[#FFF0D2] px-2.5 py-0.5 text-[11px] font-semibold text-[#94600A]">
+                      Status: Pending
+                    </span>
+                  </div>
 
-              {docType === 'OTHER' && (
-                <div>
-                  <label className="block text-xs font-medium text-[#46524E]">
-                    Custom Document Description
+                  <div className="rounded-lg border border-[#E5E9E6] bg-white px-3.5 py-2.5 text-[11px] text-[#46524E]">
+                    Verification lifecycle:{' '}
+                    <span className="font-semibold text-[#94600A]">Pending</span> →{' '}
+                    <span className="font-semibold text-[#285D99]">Under Review</span> →{' '}
+                    <span className="font-semibold text-[#176B3C]">Verified</span> /{' '}
+                    <span className="font-semibold text-[#B83D35]">Rejected</span>. Uploading files
+                    submits your details to an authorised Admin; it does not auto-verify your account.
+                  </div>
+
+                  <div className="space-y-3">
+                    <IdentityDocUploadSlot
+                      label="Aadhaar Card (Identity Verification)"
+                      required={submitImmediately}
+                      optionalNote="Private identity verification only — never exposed in public profiles."
+                      file={aadhaarDoc}
+                      sampleFileName="demo_aadhaar_identity.png"
+                      onSelect={setAadhaarDoc}
+                      onError={setError}
+                    />
+                    <IdentityDocUploadSlot
+                      label="PAN Card"
+                      optionalNote="Optional, unless legally required for a specific purpose."
+                      file={panDoc}
+                      sampleFileName="demo_pan_optional.png"
+                      onSelect={setPanDoc}
+                      onError={setError}
+                    />
+                    <IdentityDocUploadSlot
+                      label="Recent Photograph / Profile Photo"
+                      required={submitImmediately}
+                      optionalNote="Recent clear photograph of the event organiser."
+                      file={photoDoc}
+                      sampleFileName="demo_organiser_photo.png"
+                      onSelect={setPhotoDoc}
+                      onError={setError}
+                    />
+                  </div>
+
+                  <label className="flex items-start gap-2.5 rounded-lg border border-[#E5E9E6] bg-white p-3 text-xs font-medium text-navy-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={identityDeclarationAccepted}
+                      onChange={(e) => setIdentityDeclarationAccepted(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-[#D8DFDA] text-[#126B43]"
+                    />
+                    <span>
+                      I confirm and declare that the submitted details and identity documents belong
+                      to me (the person registering) and are genuine. *
+                    </span>
                   </label>
-                  <input
-                    type="text"
-                    value={customDocLabel}
-                    onChange={(e) => setCustomDocLabel(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-                    placeholder="e.g., Municipal Trade Permit"
+
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-navy-900">
+                    <input
+                      type="checkbox"
+                      checked={submitImmediately}
+                      onChange={(e) => setSubmitImmediately(e.target.checked)}
+                      className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
+                    />
+                    Submit immediately to Admin verification queue
+                  </label>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Primary User Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                      placeholder="Full name"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Login Email (Read-only in Phase 1) *
+                    </label>
+                    <input
+                      type="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                      placeholder="login@org.demo"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">User Phone *</label>
+                    <input
+                      type="tel"
+                      value={userPhone}
+                      onChange={(e) => setUserPhone(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                      placeholder="+91 98400 00000"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Organisation Contact Email *
+                    </label>
+                    <input
+                      type="email"
+                      value={contactEmail}
+                      onChange={(e) => setContactEmail(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                      placeholder="contact@org.demo"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#46524E]">
+                      Organisation Contact Phone *
+                    </label>
+                    <input
+                      type="tel"
+                      value={contactPhone}
+                      onChange={(e) => setContactPhone(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                      placeholder="+91 98400 00000"
+                    />
+                  </div>
+                </div>
+
+                {organisationType === 'NGO' && (
+                  <TrustPaymentFieldsSection
+                    values={trustPayment}
+                    onChange={setTrustPayment}
+                    acceptsMoneyDonations={acceptsMoneyDonations}
+                    onToggleAcceptsMoneyDonations={setAcceptsMoneyDonations}
+                    required={acceptsMoneyDonations}
                   />
-                </div>
-              )}
+                )}
 
-              {selectedFile && (
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
-                  Attached: <strong>{selectedFile.fileName}</strong>
-                </div>
-              )}
+                {/* Verification Document Upload */}
+                <div className="rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+                      <FileUp className="h-4 w-4 text-forest-800" />
+                      Supporting Verification Document (PDF / JPG / PNG, max 5 MB)
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAttachSampleDoc}
+                      className="rounded-md border border-[#D8DFDA] bg-white px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-[#F1F5F3]"
+                    >
+                      Attach Demo File
+                    </button>
+                  </div>
+                  <p className="text-xs text-[#64716D]">
+                    {organisationType === 'PROVIDER' && offersFood
+                      ? 'FSSAI license options are shown because food donation capability is enabled.'
+                      : 'Select an appropriate supporting document for your organisation type.'}
+                  </p>
 
-              <label className="inline-flex items-center gap-2 pt-1 text-xs font-medium text-navy-900">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-[#46524E]">Document Type</label>
+                      <select
+                        value={docType}
+                        onChange={(e) => setDocType(e.target.value as DocumentType)}
+                        className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      >
+                        {availableDocTypes.map((dt) => (
+                          <option key={dt} value={dt}>
+                            {DOCUMENT_TYPE_LABELS[dt]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#46524E]">Choose File</label>
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                        onChange={handleFileChange}
+                        className="mt-1 block w-full text-xs text-[#64716D] file:mr-3 file:rounded-md file:border file:border-[#D8DFDA] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium"
+                      />
+                    </div>
+                  </div>
+
+                  {docType === 'OTHER' && (
+                    <div>
+                      <label className="block text-xs font-medium text-[#46524E]">
+                        Custom Document Description
+                      </label>
+                      <input
+                        type="text"
+                        value={customDocLabel}
+                        onChange={(e) => setCustomDocLabel(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                        placeholder="e.g., Municipal Trade Permit"
+                      />
+                    </div>
+                  )}
+
+                  {selectedFile && (
+                    <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                      Attached: <strong>{selectedFile.fileName}</strong>
+                    </div>
+                  )}
+
+                  <label className="inline-flex items-center gap-2 pt-1 text-xs font-medium text-navy-900">
+                    <input
+                      type="checkbox"
+                      checked={submitImmediately}
+                      onChange={(e) => setSubmitImmediately(e.target.checked)}
+                      className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
+                    />
+                    Submit immediately for Admin verification queue (requires at least 1 document)
+                  </label>
+                </div>
+              </>
+            )}
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-xl border border-[#E5E9E6] bg-white p-4">
+              <div>
+                <label className="block text-xs font-medium text-[#46524E]">
+                  Account Password (min 8 chars) *
+                </label>
                 <input
-                  type="checkbox"
-                  checked={submitImmediately}
-                  onChange={(e) => setSubmitImmediately(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                  placeholder="Create a secure password"
                 />
-                Submit immediately for Admin verification queue (requires at least 1 document)
-              </label>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#46524E]">
+                  Confirm Password *
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                  placeholder="Re-enter password"
+                />
+              </div>
             </div>
 
             <div className="flex justify-between pt-2">
@@ -542,39 +1039,119 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 text-sm sm:grid-cols-2">
-              <div>
-                <p className="text-xs text-[#64716D]">Organisation Type</p>
-                <p className="font-semibold text-navy-900">{organisationType}</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#64716D]">Organisation Name</p>
-                <p className="font-semibold text-navy-900">{orgName}</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#64716D]">Registration Number</p>
-                <p className="font-medium text-navy-900">{registrationNumber}</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#64716D]">Primary User &amp; Login Email</p>
-                <p className="font-medium text-navy-900">
-                  {fullName} ({loginEmail})
-                </p>
-              </div>
-              <div className="sm:col-span-2">
-                <p className="text-xs text-[#64716D]">Address</p>
-                <p className="font-medium text-navy-900">
-                  {address}, {city}
-                </p>
-              </div>
-              <div className="sm:col-span-2">
-                <p className="text-xs text-[#64716D]">Document &amp; Initial Status</p>
-                <p className="font-medium text-navy-900">
-                  {selectedFile ? `${selectedFile.fileName} (${DOCUMENT_TYPE_LABELS[docType]})` : 'None yet (Draft)'} •{' '}
-                  {submitImmediately
-                    ? 'Will enter Admin Pending Queue immediately'
-                    : 'Saved as PENDING Draft (not yet in Admin queue)'}
-                </p>
-              </div>
+              {isEventIndividual ? (
+                <>
+                  <div>
+                    <p className="text-xs text-[#64716D]">Registration Category</p>
+                    <p className="font-semibold text-navy-900">
+                      Event-Based Individual Organiser
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#64716D]">Full Name</p>
+                    <p className="font-semibold text-navy-900">{fullName}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#64716D]">Email Address &amp; Mobile</p>
+                    <p className="font-medium text-navy-900">
+                      {loginEmail} • {userPhone}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#64716D]">Event Name &amp; Date</p>
+                    <p className="font-medium text-navy-900">
+                      {eventName} ({eventDate})
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <p className="text-xs text-[#64716D]">Event Location &amp; Tamil Nadu District</p>
+                    <p className="font-medium text-navy-900">
+                      {eventLocation} • {city}
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <p className="text-xs text-[#64716D]">
+                      Private Identity Documents &amp; Initial Status
+                    </p>
+                    <p className="font-medium text-navy-900">
+                      {[
+                        aadhaarDoc ? `Aadhaar: ${aadhaarDoc.fileName}` : null,
+                        panDoc ? `PAN: ${panDoc.fileName}` : null,
+                        photoDoc ? `Photo: ${photoDoc.fileName}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' • ') || 'None uploaded yet'}{' '}
+                      • Initial Status: <strong>Pending</strong>
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <p className="text-xs text-[#64716D]">Organisation Type</p>
+                    <p className="font-semibold text-navy-900">{organisationType}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#64716D]">Organisation Name</p>
+                    <p className="font-semibold text-navy-900">{orgName}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#64716D]">Registration Number</p>
+                    <p className="font-medium text-navy-900">{registrationNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#64716D]">Primary User &amp; Login Email</p>
+                    <p className="font-medium text-navy-900">
+                      {fullName} ({loginEmail})
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <p className="text-xs text-[#64716D]">Address &amp; Tamil Nadu District</p>
+                    <p className="font-medium text-navy-900">
+                      {address}, {city}
+                    </p>
+                  </div>
+                  {organisationType === 'NGO' && (
+                    <div className="sm:col-span-2 rounded-lg border border-[#E5E9E6] bg-white p-3 text-xs space-y-1">
+                      <p className="font-semibold text-navy-900">
+                        Direct Money Donations:{' '}
+                        <span className={acceptsMoneyDonations ? 'text-[#126B43]' : 'text-[#5B6763]'}>
+                          {acceptsMoneyDonations ? 'Enabled' : 'Optional (Not Enabled)'}
+                        </span>
+                      </p>
+                      {acceptsMoneyDonations ? (
+                        <>
+                          <p className="text-[#46524E]">
+                            Bank: {trustPayment.bankName}, {trustPayment.branchName} • Account:{' '}
+                            {trustPayment.accountHolderName} ({trustPayment.accountNumber}, IFSC:{' '}
+                            {trustPayment.ifscCode})
+                          </p>
+                          <p className="text-[#46524E]">
+                            UPI ID: <span className="font-mono">{trustPayment.upiId}</span> • UPI QR:{' '}
+                            {trustPayment.upiQrCodeDataUrl
+                              ? trustPayment.upiQrCodeFileName || 'Uploaded'
+                              : 'Not uploaded'}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-[#64716D]">
+                          Coordinating Food &amp; Goods donations only. You can enable money
+                          donations and add bank/UPI details later from Trust Profile Settings.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <div className="sm:col-span-2">
+                    <p className="text-xs text-[#64716D]">Document &amp; Initial Status</p>
+                    <p className="font-medium text-navy-900">
+                      {selectedFile ? `${selectedFile.fileName} (${DOCUMENT_TYPE_LABELS[docType]})` : 'None yet (Draft)'} •{' '}
+                      {submitImmediately
+                        ? 'Will enter Admin Pending Queue immediately'
+                        : 'Saved as PENDING Draft (not yet in Admin queue)'}
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="flex justify-between pt-2">
@@ -587,9 +1164,10 @@ export const RegisterPage: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-[#126B43] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837]"
+                disabled={submitting}
+                className="rounded-lg bg-[#126B43] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837] disabled:opacity-60"
               >
-                Create Simulated Account
+                {submitting ? 'Creating Account...' : 'Create Account'}
               </button>
             </div>
           </div>

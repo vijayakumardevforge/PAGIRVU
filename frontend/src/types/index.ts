@@ -2,9 +2,9 @@ export type UserRole = 'MANAGER_OWNER' | 'ADMIN' | 'PROVIDER' | 'NGO';
 
 export type OrganisationType = 'PROVIDER' | 'NGO';
 
-export type ProviderClassification = 'REGULAR' | 'EVENT_BASED' | 'BOTH';
+export type ProviderClassification = 'REGULAR' | 'EVENT_BASED' | 'BOTH' | 'GOODS_ONLY';
 
-export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type VerificationStatus = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
 export type OrganisationStatus = 'ACTIVE' | 'SUSPENDED' | 'INACTIVE';
 
@@ -14,6 +14,9 @@ export type DocumentType =
   | 'ORG_REGISTRATION'
   | 'TRUST_NGO_REGISTRATION'
   | 'FSSAI_LICENSE'
+  | 'AADHAAR_CARD'
+  | 'PAN_CARD'
+  | 'PROFILE_PHOTO'
   | 'OTHER';
 
 export type DocumentReviewStatus =
@@ -93,7 +96,21 @@ export interface Organisation {
   contactEmail: string;
   contactPhone: string;
   contactPerson: string;
-  officialDonationInstructions?: string; // NGO official contact/external payment instructions (Phase 4)
+  acceptsMoneyDonations?: boolean;
+  officialDonationInstructions?: string; // NGO official contact/external payment instructions
+  bankName?: string;
+  branchName?: string;
+  accountHolderName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+  upiId?: string;
+  upiQrCodeDataUrl?: string;
+  upiQrCodeFileName?: string;
+  isIndividualOrganizer?: boolean;
+  eventName?: string;
+  eventDate?: string;
+  eventLocation?: string;
+  identityDeclarationAccepted?: boolean;
   verificationStatus: VerificationStatus;
   organisationStatus: OrganisationStatus;
   submittedForReviewAt: string | null;
@@ -132,13 +149,22 @@ export interface VerificationDocument {
   reviewNote: string | null;
   reviewedAt: string | null;
   mockPreviewSummary: string;
+  previewDataUrl?: string;
 }
+
+export type ServingArrangement =
+  | 'NGO_WILL_SERVE'
+  | 'INDIVIDUALLY_PACKED'
+  | 'READY_TO_SERVE'
+  | 'OTHER';
 
 export interface FoodDonation {
   id: string;
   providerOrganisationId: string;
   foodName: string;
   description: string;
+  servingArrangement: ServingArrangement;
+  servingArrangementOther?: string;
   foodType: FoodType;
   mealCategory: MealCategory;
   totalQuantity: number;
@@ -148,6 +174,9 @@ export interface FoodDonation {
   lastConsumptionDatetime: string;
   availabilityDate: string;
   location: string;
+  district?: string;
+  allowCrossDistrict?: boolean;
+  maxTransportDistanceKm?: number | null;
   deliveryTime: string;
   safetyDeclarationAccepted: boolean;
   imageUrl?: string;

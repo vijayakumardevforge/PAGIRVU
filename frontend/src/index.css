@@ -66,6 +66,12 @@
     @apply border-b border-line bg-[#F7F8F6] text-[11px] font-semibold uppercase tracking-wider text-ink-secondary;
   }
 
+  .pg-brand-wordmark {
+    font-family: 'Fraunces', Georgia, Cambria, serif;
+    font-variation-settings: 'SOFT' 100, 'opsz' 72;
+    font-feature-settings: 'liga' 1, 'kern' 1;
+  }
+
   .pg-protected-media {
     pointer-events: none;
     user-select: none;

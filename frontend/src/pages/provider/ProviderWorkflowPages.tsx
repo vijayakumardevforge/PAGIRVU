@@ -3,9 +3,10 @@ import { Coins, History, Info, Plus, Truck } from 'lucide-react';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { TrustDonationDetailsCard } from '../../components/common/TrustDonationDetailsCard';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
   formatCurrency,
   formatDate,
@@ -17,7 +18,7 @@ import {
 } from '../../utils/format';
 
 export const ProviderHandoverPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [batchModal, setBatchModal] = useState<{
     category: 'FOOD' | 'GOODS';
     requestId: string;
@@ -51,25 +52,16 @@ export const ProviderHandoverPage: React.FC = () => {
   const getNgoName = (id: string) =>
     state.organisations.find((o) => o.id === id)?.name ?? id;
 
-  const handleBatchSubmit = (e: React.FormEvent) => {
+  const handleBatchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!batchModal) return;
-    const ok = runAction((s) =>
-      batchModal.category === 'FOOD'
-        ? pagirvuMockService.createAndMarkFoodHandover(
-            s,
-            currentUser.id,
-            batchModal.requestId,
-            batchLabel,
-            quantitySent,
-          )
-        : pagirvuMockService.createAndMarkGoodsHandover(
-            s,
-            currentUser.id,
-            batchModal.requestId,
-            batchLabel,
-            quantitySent,
-          ),
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.createHandoverBatch({
+        donationRequestId: batchModal.requestId,
+        batchLabel: batchLabel || 'Batch #1',
+        quantitySent,
+        pickupContact: currentOrganisation.contactPhone || currentUser.phone,
+      }),
     );
     if (ok) {
       setBatchModal(null);
@@ -314,7 +306,7 @@ export const ProviderHandoverPage: React.FC = () => {
 };
 
 export const ProviderMoneyPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const approvedNgos = state.organisations.filter(
     (o) =>
       o.organisationType === 'NGO' &&
@@ -330,22 +322,28 @@ export const ProviderMoneyPage: React.FC = () => {
 
   if (!currentUser || !currentOrganisation) return null;
 
+  const effectiveSelectedNgoId = selectedNgoId || approvedNgos[0]?.id || '';
   const canDonate =
     currentOrganisation.verificationStatus === 'APPROVED' &&
     currentOrganisation.organisationStatus === 'ACTIVE';
 
-  const selectedNgo = approvedNgos.find((n) => n.id === selectedNgoId);
+  const selectedNgo = approvedNgos.find((n) => n.id === effectiveSelectedNgoId);
+  const selectedNgoAcceptsMoney = selectedNgo
+    ? Boolean(
+        selectedNgo.acceptsMoneyDonations ??
+          (selectedNgo.bankName || selectedNgo.upiId),
+      )
+    : false;
   const myMoney = state.moneyDonations.filter(
     (m) => m.donorOrganisationId === currentOrganisation.id,
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = runAction((s) =>
-      pagirvuMockService.recordMoneyContribution(s, currentUser.id, currentOrganisation.id, {
-        ngoOrganisationId: selectedNgoId,
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.recordMoneyDonation({
+        ngoId: effectiveSelectedNgoId,
         reportedAmount,
-        currency: 'INR',
         contributionDate,
         referenceNote: referenceNote.trim(),
         donorNote: donorNote.trim(),
@@ -381,38 +379,44 @@ export const ProviderMoneyPage: React.FC = () => {
             <h2 className="text-sm font-semibold text-navy-900">
               Verified NGO Contact &amp; Donation Details
             </h2>
-            <select
-              value={selectedNgoId}
-              onChange={(e) => setSelectedNgoId(e.target.value)}
-              className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-            >
-              {approvedNgos.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.name}
-                </option>
-              ))}
-            </select>
-            {selectedNgo && (
-              <div className="rounded-lg bg-[#F7F8F6] p-4 text-xs space-y-1.5">
-                <p className="font-semibold text-navy-900">{selectedNgo.name}</p>
-                <p>Contact: {selectedNgo.contactPerson} ({selectedNgo.contactPhone})</p>
-                <p>Email: {selectedNgo.contactEmail}</p>
-                <div className="mt-2 rounded border border-[#E5E9E6] bg-white p-3 text-[#46524E] leading-relaxed">
-                  {selectedNgo.officialDonationInstructions ||
-                    'Contact NGO office directly for official direct transfer details.'}
-                </div>
-              </div>
-            )}
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#46524E]">
+                Select Recipient Trust / NGO *
+              </label>
+              <select
+                value={effectiveSelectedNgoId}
+                onChange={(e) => setSelectedNgoId(e.target.value)}
+                className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+              >
+                {approvedNgos.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.name}
+                    {n.acceptsMoneyDonations === false && !n.bankName && !n.upiId
+                      ? ' (Money donations disabled)'
+                      : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {selectedNgo && <TrustDonationDetailsCard organisation={selectedNgo} />}
           </div>
 
-          {canDonate && (
+          {canDonate && selectedNgo && !selectedNgoAcceptsMoney && (
+            <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 text-xs text-[#64716D] shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+              <strong className="text-[#182329]">{selectedNgo.name}</strong> has not enabled direct
+              money donations in its Trust Profile. Select a trust accepting money donations to log a
+              direct external contribution.
+            </div>
+          )}
+
+          {canDonate && selectedNgoAcceptsMoney && (
             <form
               onSubmit={handleSubmit}
               className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4"
             >
               <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
                 <Coins className="h-4 w-4 text-amber-600" />
-                Record External Direct Contribution (Simulated)
+                Record External Direct Contribution
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

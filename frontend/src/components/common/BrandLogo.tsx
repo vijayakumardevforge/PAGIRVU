@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { PAGIRVU_IMAGES } from '../../assets/images';
 
@@ -9,6 +9,7 @@ interface BrandLogoProps {
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({ to = '/', dark = false, compact = false }) => {
+  const strokeGradId = `pg-wordmark-${useId().replace(/:/g, '')}`;
   return (
     <Link
       to={to}
@@ -31,17 +32,41 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ to = '/', dark = false, co
         />
       </div>
       {!compact && (
-        <div className="leading-tight">
-          <div
-            className={`text-[15px] font-bold tracking-tight ${
-              dark ? 'text-[#F1F5F3]' : 'text-[#182329]'
-            }`}
-          >
-            PAGIRVU
+        <div className="flex flex-col leading-none">
+          <div className="pg-brand-wordmark text-[18px] font-extrabold tracking-[0.06em]">
+            <span className={dark ? 'text-[#F8FBF8]' : 'text-[#182329]'}>PAGIR</span>
+            <span className={dark ? 'text-[#8CE68D]' : 'text-[#126B43]'}>VU</span>
           </div>
+          <svg
+            viewBox="0 0 112 5"
+            aria-hidden="true"
+            className="mt-1 mb-0.5 h-[4px] w-[106px]"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient
+                id={strokeGradId}
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+                <stop offset="0%" stopColor={dark ? '#F8FBF8' : '#182329'} stopOpacity="0.9" />
+                <stop offset="58%" stopColor={dark ? '#8CE68D' : '#126B43'} stopOpacity="0.95" />
+                <stop offset="100%" stopColor={dark ? '#8CE68D' : '#126B43'} stopOpacity="0.15" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M1 3.4 C32 1.1, 74 1.1, 111 3.1"
+              fill="none"
+              stroke={`url(#${strokeGradId})`}
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+          </svg>
           <div
-            className={`text-[11px] font-medium ${
-              dark ? 'text-[#B9CFC8]' : 'text-[#64716D]'
+            className={`text-[10.5px] font-medium tracking-[0.02em] ${
+              dark ? 'text-[#B9D8CE]' : 'text-[#64716D]'
             }`}
           >
             Resource Donation Platform

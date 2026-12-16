@@ -7,8 +7,15 @@ export const OrgStatusGateBanner: React.FC = () => {
   const { currentOrganisation } = useDemoApp();
   if (!currentOrganisation) return null;
 
-  const { verificationStatus, organisationStatus, submittedForReviewAt, rejectionReason, statusNote, organisationType } =
-    currentOrganisation;
+  const {
+    verificationStatus,
+    organisationStatus,
+    submittedForReviewAt,
+    rejectionReason,
+    statusNote,
+    organisationType,
+    isIndividualOrganizer,
+  } = currentOrganisation;
   const profilePath = organisationType === 'PROVIDER' ? '/provider/profile' : '/ngo/profile';
 
   if (organisationStatus === 'SUSPENDED') {
@@ -56,6 +63,35 @@ export const OrgStatusGateBanner: React.FC = () => {
     );
   }
 
+  if (verificationStatus === 'UNDER_REVIEW') {
+    return (
+      <div className="mb-6 rounded-[10px] border border-[#C8DFF5] bg-[#E3EFFB] p-4 text-[#1E4575]">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#285D99]" />
+            <div>
+              <h3 className="text-sm font-semibold">
+                {isIndividualOrganizer
+                  ? 'Identity Documents Under Review'
+                  : 'Verification Under Admin Review'}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed">
+                An authorised Admin is currently reviewing your submitted documents. Features unlock
+                only after genuine verification approval.
+              </p>
+            </div>
+          </div>
+          <Link
+            to={profilePath}
+            className="shrink-0 rounded-lg bg-[#285D99] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#1E4575]"
+          >
+            View Status
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (verificationStatus === 'PENDING') {
     return (
       <div className="mb-6 rounded-[10px] border border-[#F6DFB0] bg-[#FFF0D2] p-4 text-[#6F4604]">
@@ -65,13 +101,17 @@ export const OrgStatusGateBanner: React.FC = () => {
             <div>
               <h3 className="text-sm font-semibold">
                 {submittedForReviewAt
-                  ? 'Verification Pending Admin Review'
+                  ? isIndividualOrganizer
+                    ? 'Pending Identity Verification'
+                    : 'Verification Pending Admin Review'
                   : 'Application Draft — Not Yet Submitted for Review'}
               </h3>
               <p className="mt-1 text-xs leading-relaxed">
                 {submittedForReviewAt
-                  ? 'Your application and documents are in the Admin verification queue. Donation features unlock once Approved.'
-                  : 'Upload at least one relevant supporting verification document and click "Submit for Review" in your Organisation Profile so Admin can review your application.'}
+                  ? isIndividualOrganizer
+                    ? 'Registration submitted successfully. Your identity documents are pending verification.'
+                    : 'Your application and documents are in the Admin verification queue. Donation features unlock once Approved.'
+                  : 'Upload at least one relevant supporting verification document and click "Submit for Review" in your Profile so Admin can review your application.'}
               </p>
             </div>
           </div>

@@ -3,9 +3,10 @@ import { Check, SlidersHorizontal, X } from 'lucide-react';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
@@ -13,7 +14,7 @@ import {
 } from '../../utils/format';
 
 export const ProviderRequestsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [tab, setTab] = useState<'FOOD' | 'GOODS'>('FOOD');
   const [revTarget, setRevTarget] = useState<{
     category: 'FOOD' | 'GOODS';
@@ -40,30 +41,20 @@ export const ProviderRequestsPage: React.FC = () => {
   const myGoodsIds = new Set(myGoodsOffers.map((g) => g.id));
   const goodsReqs = state.goodsDonationRequests.filter((r) => myGoodsIds.has(r.goodsDonationId));
 
-  const getNgoName = (id: string) =>
-    state.organisations.find((o) => o.id === id)?.name ?? id;
+  const getNgoOrg = (id: string) => state.organisations.find((o) => o.id === id);
+  const getNgoName = (id: string) => getNgoOrg(id)?.name ?? id;
 
-  const handleRevisionSubmit = (e: React.FormEvent) => {
+  const handleRevisionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!revTarget) return;
-    const ok = runAction((s) =>
-      revTarget.category === 'FOOD'
-        ? pagirvuMockService.decideFoodRequest(
-            s,
-            currentUser.id,
-            revTarget.id,
-            'PROPOSE_REVISION',
-            revisedQty,
-            revNote,
-          )
-        : pagirvuMockService.decideGoodsRequest(
-            s,
-            currentUser.id,
-            revTarget.id,
-            'PROPOSE_REVISION',
-            revisedQty,
-            revNote,
-          ),
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.decideRequest(
+        revTarget.id,
+        'PROVIDER',
+        'PROPOSE_REVISION',
+        revisedQty,
+        revNote,
+      ),
     );
     if (ok) {
       setRevTarget(null);
@@ -167,6 +158,18 @@ export const ProviderRequestsPage: React.FC = () => {
                         Provider response awaiting NGO approval.
                       </p>
                     )}
+                    <div className="pt-2">
+                      <FoodDistanceInfoCard
+                        compact
+                        providerName={currentOrganisation.name}
+                        providerDistrict={offer.district ?? currentOrganisation.city}
+                        providerLocation={offer.location}
+                        ngoName={getNgoName(r.ngoOrganisationId)}
+                        ngoDistrict={getNgoOrg(r.ngoOrganisationId)?.city}
+                        allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
+                        maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
+                      />
+                    </div>
                   </div>
 
                   {isNgoInitiatedPending && (
@@ -175,8 +178,8 @@ export const ProviderRequestsPage: React.FC = () => {
                         type="button"
                         disabled={offerBlocked}
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideFoodRequest(s, currentUser.id, r.id, 'ACCEPT'),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'PROVIDER', 'ACCEPT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0E5837] disabled:cursor-not-allowed disabled:opacity-50"
@@ -204,8 +207,8 @@ export const ProviderRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideFoodRequest(s, currentUser.id, r.id, 'REJECT'),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'PROVIDER', 'REJECT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
@@ -254,8 +257,8 @@ export const ProviderRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideGoodsRequest(s, currentUser.id, r.id, 'ACCEPT'),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'PROVIDER', 'ACCEPT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white"
@@ -282,8 +285,8 @@ export const ProviderRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideGoodsRequest(s, currentUser.id, r.id, 'REJECT'),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'PROVIDER', 'REJECT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"

@@ -16,6 +16,13 @@ export default {
           'Roboto',
           'sans-serif',
         ],
+        display: [
+          'Fraunces',
+          'Georgia',
+          'Cambria',
+          'Times New Roman',
+          'serif',
+        ],
       },
       colors: {
         sidebar: {

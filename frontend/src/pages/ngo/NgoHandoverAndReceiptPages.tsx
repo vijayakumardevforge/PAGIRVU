@@ -5,7 +5,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { formatDateTime, getFoodSentForRequest, getGoodsSentForRequest } from '../../utils/format';
 
 export const NgoIncomingDonationsPage: React.FC = () => {
@@ -95,7 +95,7 @@ export const NgoIncomingDonationsPage: React.FC = () => {
 };
 
 export const NgoHandoverConfirmationPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [confirmTarget, setConfirmTarget] = useState<{
     category: 'FOOD' | 'GOODS';
     id: string;
@@ -128,27 +128,16 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
     myGoodsReqIds.has(h.goodsDonationRequestId),
   );
 
-  const handleConfirm = (e: React.FormEvent) => {
+  const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!confirmTarget) return;
-    const ok = runAction((s) =>
-      confirmTarget.category === 'FOOD'
-        ? pagirvuMockService.confirmFoodReceipt(
-            s,
-            currentUser.id,
-            confirmTarget.id,
-            qtyReceived,
-            conditionNote,
-            resolutionNote,
-          )
-        : pagirvuMockService.confirmGoodsReceipt(
-            s,
-            currentUser.id,
-            confirmTarget.id,
-            qtyReceived,
-            conditionNote,
-            resolutionNote,
-          ),
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.confirmHandoverReceipt(confirmTarget.id, {
+        quantityReceived: qtyReceived,
+        conditionNote,
+        discrepancyFlagged: qtyReceived < confirmTarget.quantitySent,
+        discrepancyResolutionNote: resolutionNote || undefined,
+      }),
     );
     if (ok) {
       setConfirmTarget(null);

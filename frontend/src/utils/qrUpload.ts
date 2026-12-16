@@ -1,0 +1,93 @@
+const MAX_UPLOAD_BYTES = 5_000_000;
+
+const ALLOWED_QR_MIME_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+]);
+
+const ALLOWED_DOC_MIME_TYPES = new Set<'application/pdf' | 'image/jpeg' | 'image/png'>([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+]);
+
+export interface QrUploadResult {
+  dataUrl: string;
+  fileName: string;
+  rawFile?: File;
+}
+
+export interface UploadedPreviewFile {
+  dataUrl: string;
+  fileName: string;
+  contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
+  fileSizeBytes: number;
+  rawFile?: File;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string' && reader.result.startsWith('data:')) {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Could not read the selected file.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to read the selected file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function readQrImageAsDataUrl(file: File): Promise<QrUploadResult> {
+  if (!ALLOWED_QR_MIME_TYPES.has(file.type)) {
+    throw new Error('Please upload a PNG, JPG, or WEBP QR code image.');
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('QR code image must be smaller than 5 MB.');
+  }
+  const dataUrl = await readFileAsDataUrl(file);
+  return { dataUrl, fileName: file.name, rawFile: file };
+}
+
+export async function readVerificationFileAsDataUrl(file: File): Promise<UploadedPreviewFile> {
+  if (!ALLOWED_DOC_MIME_TYPES.has(file.type as 'application/pdf' | 'image/jpeg' | 'image/png')) {
+    throw new Error('Only JPG, PNG, or PDF files are accepted.');
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('File must be smaller than 5 MB.');
+  }
+  const contentType = file.type as 'application/pdf' | 'image/jpeg' | 'image/png';
+  const dataUrl = await readFileAsDataUrl(file);
+  return {
+    dataUrl,
+    fileName: file.name,
+    contentType,
+    fileSizeBytes: file.size,
+    rawFile: file,
+  };
+}
+
+/** Creates a genuine minimal PDF File so sample/test attachments pass server magic-byte validation. */
+export function createSamplePdfFile(fileName: string): File {
+  const bytes = new TextEncoder().encode(`%PDF-1.4\n%Pagirvu Verification Document: ${fileName}\n%%EOF\n`);
+  return new File([bytes], fileName, { type: 'application/pdf' });
+}
+
+/** Creates a genuine minimal PNG File so sample/test image attachments pass server magic-byte validation. */
+export function createSamplePngFile(fileName: string): File {
+  const pngBytes = new Uint8Array([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41,
+    0x54, 0x08, 0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+    0x00, 0x03, 0x01, 0x01, 0x00, 0x18, 0xdd, 0x8d,
+    0xb0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+    0x44, 0xae, 0x42, 0x60, 0x82,
+  ]);
+  return new File([pngBytes], fileName, { type: 'image/png' });
+}

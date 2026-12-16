@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Lock, MonitorPlay, ShieldCheck } from 'lucide-react';
+import { Building2, Eye, EyeOff, Lock, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { StatusBadge } from '../../components/common/StatusBadge';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { UserRole } from '../../types';
-import { ROLE_LABELS } from '../../utils/format';
 
 const ROLE_HOME: Record<UserRole, string> = {
   MANAGER_OWNER: '/manager',
@@ -14,105 +12,41 @@ const ROLE_HOME: Record<UserRole, string> = {
   NGO: '/ngo',
 };
 
-const DEMO_ACCOUNTS = [
-  {
-    userId: 'user-mgr-1',
-    title: 'Manager / Owner',
-    subtitle: 'Arjun Sundaram • Platform Oversight & Admin Accounts',
-    email: 'manager@pagirvu.demo',
-    badge: 'APPROVED',
-    note: 'No private document access',
-  },
-  {
-    userId: 'user-adm-1',
-    title: 'Admin',
-    subtitle: 'Kavitha Raman • Verification & Account Moderation',
-    email: 'admin@pagirvu.demo',
-    badge: 'ACTIVE',
-    note: 'Can review pending orgs & docs',
-  },
-  {
-    userId: 'user-prv-1',
-    title: 'Donor / Provider (Approved)',
-    subtitle: 'GreenLeaf Corporate Services • Food & Goods',
-    email: 'provider@greenleaf.demo',
-    badge: 'APPROVED',
-    note: 'Full Phase 2–4 workflows enabled',
-  },
-  {
-    userId: 'user-ngo-1',
-    title: 'Trust / NGO (Approved)',
-    subtitle: 'Hope Foundation Trust • Requirements & Distribution',
-    email: 'ngo@hopefoundation.demo',
-    badge: 'APPROVED',
-    note: 'Includes Phase 5 Distribution',
-  },
-  {
-    userId: 'user-ngo-2',
-    title: 'Trust / NGO (Revision & Money)',
-    subtitle: 'Helping Hands NGO • Revised Proposals & Reported Money',
-    email: 'contact@helpinghands.demo',
-    badge: 'APPROVED',
-    note: 'Demonstrates revision acceptance',
-  },
-  {
-    userId: 'user-ngo-3',
-    title: 'Trust / NGO (Pending Receipts)',
-    subtitle: 'Annai Charitable Trust • Confirm Handover Receipts',
-    email: 'trust@annaicharitable.demo',
-    badge: 'APPROVED',
-    note: 'Has HANDED_OVER food & goods batches',
-  },
-  {
-    userId: 'user-prv-5',
-    title: 'Provider (Rejected Demo)',
-    subtitle: 'Metro Events & Catering • Correction & Resubmit Flow',
-    email: 'rejected@metroevents.demo',
-    badge: 'REJECTED',
-    note: 'Demonstrates Phase 1 rejection loop',
-  },
-  {
-    userId: 'user-prv-4',
-    title: 'Provider (Pending Demo)',
-    subtitle: 'Harvest Kitchens Pvt Ltd • Awaiting Admin Review',
-    email: 'pending@harvestkitchens.demo',
-    badge: 'PENDING',
-    note: 'Donation actions gated until approved',
-  },
-];
-
 export const LoginPage: React.FC = () => {
-  const { state, runAction } = useDemoApp();
+  const { runAsyncAction, refreshWorkspace } = useDemoApp();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('provider@greenleaf.demo');
-  const [password, setPassword] = useState('Demo@1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
     if (!email.trim() || !password.trim()) {
       setFormError('Email and password are required.');
       return;
     }
-    const user = state.users.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase(),
-    );
-    if (!user) {
-      setFormError('Demo account not found. Pick one of the Demo Access buttons on the right.');
-      return;
-    }
-    const ok = runAction((s) => pagirvuMockService.loginByEmail(s, email));
-    if (ok) navigate(ROLE_HOME[user.role]);
-  };
 
-  const handleQuickDemo = (userId: string) => {
-    const user = state.users.find((u) => u.id === userId);
-    if (!user) return;
-    const ok = runAction((s) => pagirvuMockService.loginDemoUser(s, userId));
-    if (ok) navigate(ROLE_HOME[user.role]);
+    setSubmitting(true);
+    let loggedInRole: UserRole = 'PROVIDER';
+    const ok = await runAsyncAction(
+      async () => {
+        const res = await pagirvuApiService.login(email.trim(), password);
+        loggedInRole = res.user.role as UserRole;
+        return `Welcome back, ${res.user.fullName}`;
+      },
+      { skipSync: true },
+    );
+    if (ok) {
+      await refreshWorkspace();
+      navigate(ROLE_HOME[loggedInRole] ?? '/');
+    } else {
+      setFormError('Invalid email or password, or account is suspended.');
+    }
+    setSubmitting(false);
   };
 
   return (
@@ -127,7 +61,7 @@ export const LoginPage: React.FC = () => {
             </div>
             <h1 className="mt-2 text-2xl font-bold text-navy-900">Sign In to Pagirvu</h1>
             <p className="mt-1 text-xs text-[#64716D]">
-              Demo prototype sign-in. In production, Spring Security cookie sessions + CSRF protect all endpoints.
+              Authenticate with your registered Pagirvu account (JWT + Spring Security).
             </p>
 
             <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -144,10 +78,11 @@ export const LoginPage: React.FC = () => {
                 <input
                   id="login-email"
                   type="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3.5 py-2.5 text-sm focus:border-forest-700 focus:outline-none"
-                  placeholder="user@organisation.demo"
+                  placeholder="you@organisation.in"
                 />
               </div>
 
@@ -156,16 +91,17 @@ export const LoginPage: React.FC = () => {
                   htmlFor="login-password"
                   className="block text-xs font-medium text-[#46524E]"
                 >
-                  Password (Simulated Demo)
+                  Password
                 </label>
                 <div className="relative mt-1">
                   <input
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
+                    required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-lg border border-[#D8DFDA] px-3.5 py-2.5 pr-10 text-sm focus:border-forest-700 focus:outline-none"
-                    placeholder="Enter password"
+                    placeholder="Enter your password"
                   />
                   <button
                     type="button"
@@ -180,93 +116,85 @@ export const LoginPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[#126B43] py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837] transition-colors"
+                disabled={submitting}
+                className="w-full rounded-lg bg-[#126B43] py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837] transition-colors disabled:opacity-60"
               >
-                Sign In
+                {submitting ? 'Signing In...' : 'Sign In'}
               </button>
             </form>
 
             <div className="mt-5 border-t border-[#E5E9E6] pt-4 text-xs text-[#64716D]">
-              New Provider or Trust / NGO?{' '}
+              New Donor / Provider or Trust / NGO?{' '}
               <Link to="/register" className="font-semibold text-forest-800 hover:underline">
-                Register an organisation
+                Register an account
               </Link>
               <p className="mt-2 text-[11px] text-[#7E8985]">
-                Public registration never permits Manager or Admin roles. Forgotten-password recovery
-                is deferred until email verification is configured.
+                Public registration creates Provider or NGO accounts with initial Pending status.
+                Administrator accounts are provisioned securely on the server.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Demo Access Section */}
+        {/* Account Roles Overview */}
         <div className="lg:col-span-7">
-          <div className="rounded-xl border border-amber-200 bg-white p-7 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <div className="rounded-xl border border-[#E5E9E6] bg-white p-7 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <MonitorPlay className="h-5 w-5 text-amber-600" />
+                <ShieldCheck className="h-5 w-5 text-[#126B43]" />
                 <h2 className="text-lg font-bold text-navy-900">
-                  Demo Access (Presentation Quick-Login)
+                  Pagirvu Verified Coordination Portals
                 </h2>
               </div>
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                Frontend Prototype Only
+              <span className="rounded-full bg-[#DFF2E3] px-2.5 py-0.5 text-[11px] font-semibold text-[#176B3C]">
+                PostgreSQL Live Persistence
               </span>
             </div>
-            <p className="mt-1.5 text-xs text-[#64716D]">
-              Click any persona card below to enter its role-specific dashboard immediately and
-              demonstrate Pagirvu workflows to your project guide.
-            </p>
 
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {DEMO_ACCOUNTS.map((acct) => (
-                <button
-                  key={acct.userId}
-                  type="button"
-                  onClick={() => handleQuickDemo(acct.userId)}
-                  className="flex flex-col justify-between rounded-xl border border-[#E5E9E6] bg-[#F7F8F6]/70 p-4 text-left hover:border-forest-700 hover:bg-forest-50/40 transition-all"
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-[#E5E9E6] bg-[#F7F8F6]/70 p-4 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+                  <Building2 className="h-4 w-4 text-[#126B43]" />
+                  Donor / Food &amp; Goods Provider
+                </div>
+                <p className="text-xs text-[#64716D] leading-relaxed">
+                  Corporate kitchens, recurring caterers, goods donors, and individual event
+                  organisers publish food servings or essential goods and manage direct pickups.
+                </p>
+                <Link
+                  to="/register?type=PROVIDER"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#126B43] hover:underline"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-navy-900">{acct.title}</span>
-                      <StatusBadge status={acct.badge} />
-                    </div>
-                    <p className="mt-1 text-xs text-[#64716D]">{acct.subtitle}</p>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#E5E9E6]/80 pt-2 text-[11px]">
-                    <span className="font-mono text-[#64716D]">{acct.email}</span>
-                    <span className="font-semibold text-forest-800">Enter →</span>
-                  </div>
-                </button>
-              ))}
+                  <UserPlus className="h-3.5 w-3.5" /> Register Provider →
+                </Link>
+              </div>
+
+              <div className="rounded-xl border border-[#E5E9E6] bg-[#F7F8F6]/70 p-4 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+                  <Users className="h-4 w-4 text-[#126B43]" />
+                  Charitable Trust / NGO
+                </div>
+                <p className="text-xs text-[#64716D] leading-relaxed">
+                  Registered NGOs discover district-prioritised food and goods donations, confirm
+                  handovers, log community distributions, and manage official UPI/bank instructions.
+                </p>
+                <Link
+                  to="/register?type=NGO"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#126B43] hover:underline"
+                >
+                  <UserPlus className="h-3.5 w-3.5" /> Register Trust / NGO →
+                </Link>
+              </div>
             </div>
 
-            {state.users.some((u) => u.id.startsWith('user-') && !DEMO_ACCOUNTS.some((d) => d.userId === u.id) && (u.role === 'PROVIDER' || u.role === 'NGO')) && (
-              <div className="mt-5 border-t border-[#E5E9E6] pt-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-navy-900">
-                  <ShieldCheck className="h-4 w-4 text-forest-700" />
-                  Newly Registered / Additional Demo Organisations
-                </div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {state.users
-                    .filter(
-                      (u) =>
-                        (u.role === 'PROVIDER' || u.role === 'NGO') &&
-                        !DEMO_ACCOUNTS.some((d) => d.userId === u.id),
-                    )
-                    .map((u) => (
-                      <button
-                        key={u.id}
-                        type="button"
-                        onClick={() => handleQuickDemo(u.id)}
-                        className="rounded-lg border border-[#E5E9E6] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:border-forest-700"
-                      >
-                        {ROLE_LABELS[u.role]}: {u.fullName}
-                      </button>
-                    ))}
-                </div>
-              </div>
-            )}
+            <div className="rounded-lg border border-[#E5E9E6] bg-[#FAFDF9] p-4 text-xs text-[#46524E] space-y-1">
+              <p className="font-semibold text-navy-900">Genuine Document Verification Workflow</p>
+              <p>
+                All newly registered providers and NGOs begin in <strong>Pending</strong> status.
+                Authorised Administrators review private verification documents before approving
+                accounts for full coordination access.
+              </p>
+            </div>
           </div>
         </div>
       </div>

@@ -1,7 +1,13 @@
 import React from 'react';
 import { Eye, Lock } from 'lucide-react';
 import { Organisation, VerificationDocument } from '../../types';
-import { DOCUMENT_TYPE_LABELS, formatDateTime, formatFileSize } from '../../utils/format';
+import {
+  DOCUMENT_TYPE_LABELS,
+  formatDate,
+  formatDateTime,
+  formatFileSize,
+  getVerificationStatusLabel,
+} from '../../utils/format';
 import { StatusBadge } from '../common/StatusBadge';
 import { Modal } from './Modal';
 
@@ -27,12 +33,22 @@ export const OrgDetailModal: React.FC<OrgDetailModalProps> = ({
       open={Boolean(organisation)}
       onClose={onClose}
       title={organisation.name}
-      subtitle={`${organisation.organisationType} • Reg No: ${organisation.registrationNumber}`}
+      subtitle={
+        organisation.isIndividualOrganizer
+          ? `Event-Based Individual Organiser • District: ${organisation.city}`
+          : `${organisation.organisationType} • Reg No: ${organisation.registrationNumber}`
+      }
       maxWidth="2xl"
     >
       <div className="space-y-5">
         <div className="flex flex-wrap gap-2">
-          <StatusBadge status={organisation.verificationStatus} />
+          <StatusBadge
+            status={organisation.verificationStatus}
+            label={getVerificationStatusLabel(
+              organisation.verificationStatus,
+              organisation.isIndividualOrganizer,
+            )}
+          />
           <StatusBadge status={organisation.organisationStatus} />
           {organisation.organisationType === 'PROVIDER' && (
             <>
@@ -75,9 +91,27 @@ export const OrgDetailModal: React.FC<OrgDetailModalProps> = ({
             </p>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-xs text-[#64716D]">Address</p>
-            <p className="font-medium text-navy-900">{organisation.address}</p>
+            <p className="text-xs text-[#64716D]">
+              {organisation.isIndividualOrganizer ? 'Event Location & District' : 'Address'}
+            </p>
+            <p className="font-medium text-navy-900">
+              {organisation.address} • District: {organisation.city}
+            </p>
           </div>
+          {organisation.isIndividualOrganizer && (
+            <>
+              <div>
+                <p className="text-xs text-[#64716D]">Event Name</p>
+                <p className="font-medium text-navy-900">{organisation.eventName || '—'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-[#64716D]">Event Date</p>
+                <p className="font-medium text-navy-900">
+                  {organisation.eventDate ? formatDate(organisation.eventDate) : '—'}
+                </p>
+              </div>
+            </>
+          )}
           {organisation.rejectionReason && (
             <div className="sm:col-span-2 rounded-lg bg-rose-50 p-3 text-xs text-rose-800 border border-rose-200">
               <strong>Rejection Reason:</strong> {organisation.rejectionReason}

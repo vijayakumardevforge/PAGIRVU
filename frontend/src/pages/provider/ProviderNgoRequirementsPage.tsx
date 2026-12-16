@@ -3,9 +3,11 @@ import { ClipboardList, MapPin, Send } from 'lucide-react';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
+import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodRequirement, GoodsRequirement } from '../../types';
 import {
   formatDate,
@@ -15,7 +17,7 @@ import {
 } from '../../utils/format';
 
 export const ProviderNgoRequirementsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [catTab, setCatTab] = useState<'FOOD' | 'GOODS'>('FOOD');
   const [locationFilter, setLocationFilter] = useState('');
 
@@ -31,8 +33,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
     currentOrganisation.verificationStatus === 'APPROVED' &&
     currentOrganisation.organisationStatus === 'ACTIVE';
 
-  const getNgoName = (id: string) =>
-    state.organisations.find((o) => o.id === id)?.name ?? id;
+  const getNgoOrg = (id: string) => state.organisations.find((o) => o.id === id);
+  const getNgoName = (id: string) => getNgoOrg(id)?.name ?? id;
 
   const myCompatibleFoodOffers = respondFoodReq
     ? state.foodDonations.filter(
@@ -55,15 +57,12 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
       )
     : [];
 
-  const handleFoodRespond = (e: React.FormEvent) => {
+  const handleFoodRespond = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!respondFoodReq || !selectedOfferId) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.createFoodRequestOrResponse(s, currentUser.id, {
-        foodDonationId: selectedOfferId,
-        ngoOrganisationId: respondFoodReq.ngoOrganisationId,
-        foodRequirementId: respondFoodReq.id,
-        initiatedBy: 'PROVIDER',
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.respondToRequirement(respondFoodReq.id, {
+        donationId: selectedOfferId,
         proposedQuantity: proposedQty,
         note,
       }),
@@ -75,15 +74,12 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
     }
   };
 
-  const handleGoodsRespond = (e: React.FormEvent) => {
+  const handleGoodsRespond = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!respondGoodsReq || !selectedOfferId) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.createGoodsRequestOrResponse(s, currentUser.id, {
-        goodsDonationId: selectedOfferId,
-        ngoOrganisationId: respondGoodsReq.ngoOrganisationId,
-        goodsRequirementId: respondGoodsReq.id,
-        initiatedBy: 'PROVIDER',
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.respondToRequirement(respondGoodsReq.id, {
+        donationId: selectedOfferId,
         proposedQuantity: proposedQty,
         note,
       }),
@@ -146,6 +142,20 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 !locationFilter.trim() ||
                 r.location.toLowerCase().includes(locationFilter.trim().toLowerCase()),
             )
+            .sort((a, b) => {
+              const distA = estimateFoodDistanceBetweenDistricts(
+                currentOrganisation.city,
+                getNgoOrg(a.ngoOrganisationId)?.city ?? a.location,
+              );
+              const distB = estimateFoodDistanceBetweenDistricts(
+                currentOrganisation.city,
+                getNgoOrg(b.ngoOrganisationId)?.city ?? b.location,
+              );
+              if (distA.isSameDistrict !== distB.isSameDistrict) {
+                return distA.isSameDistrict ? -1 : 1;
+              }
+              return (distA.distanceKm ?? 9999) - (distB.distanceKm ?? 9999);
+            })
             .map((req) => (
               <div
                 key={req.id}
@@ -171,6 +181,13 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                     <MapPin className="h-3.5 w-3.5" /> {req.location}
                   </span>
                 </div>
+                <FoodDistanceInfoCard
+                  compact
+                  providerName={currentOrganisation.name}
+                  providerDistrict={currentOrganisation.city}
+                  ngoName={getNgoName(req.ngoOrganisationId)}
+                  ngoDistrict={getNgoOrg(req.ngoOrganisationId)?.city ?? req.location}
+                />
                 {canDonate && currentOrganisation.offersFood && req.status !== 'CLOSED' && req.status !== 'FULFILLED' && (
                   <button
                     type="button"
@@ -247,6 +264,14 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleFoodRespond} className="space-y-4">
+          {respondFoodReq && (
+            <FoodDistanceInfoCard
+              providerName={currentOrganisation.name}
+              providerDistrict={currentOrganisation.city}
+              ngoName={getNgoName(respondFoodReq.ngoOrganisationId)}
+              ngoDistrict={getNgoOrg(respondFoodReq.ngoOrganisationId)?.city ?? respondFoodReq.location}
+            />
+          )}
           {myCompatibleFoodOffers.length === 0 ? (
             <p className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2] p-3 text-[12px] text-[#94600A]">
               No active food listings match unit <strong>{respondFoodReq?.quantityUnit}</strong> with

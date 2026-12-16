@@ -4,12 +4,12 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { User } from '../../types';
 import { formatDateTime } from '../../utils/format';
 
 export const AdminManagementPage: React.FC = () => {
-  const { state, currentUser, runAction } = useDemoApp();
+  const { state, currentUser, runAsyncAction } = useDemoApp();
   const admins = state.users.filter((u) => u.role === 'ADMIN');
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -19,11 +19,13 @@ export const AdminManagementPage: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
 
   const openCreate = () => {
     setFullName('');
     setEmail('');
     setPhone('');
+    setPassword('');
     setCreateOpen(true);
   };
 
@@ -33,30 +35,50 @@ export const AdminManagementPage: React.FC = () => {
     setPhone(adm.phone);
   };
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
+  const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser || !fullName.trim() || !email.trim() || !phone.trim()) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.managerCreateAdmin(s, currentUser.id, { fullName, email, phone }),
+    if (!currentUser || !fullName.trim() || !email.trim() || !phone.trim() || password.length < 8) {
+      return;
+    }
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.managerCreateAdmin({
+        fullName,
+        email,
+        phoneNumber: phone,
+        password,
+      }),
     );
-    if (ok) setCreateOpen(false);
+    if (ok) {
+      setPassword('');
+      setCreateOpen(false);
+    }
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
+  const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser || !editAdmin || !fullName.trim() || !phone.trim()) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.managerUpdateAdmin(s, currentUser.id, editAdmin.id, { fullName, phone }),
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.managerUpdateAdmin(editAdmin.id, {
+        fullName,
+        phoneNumber: phone,
+      }),
     );
     if (ok) setEditAdmin(null);
   };
 
-  const handleConfirmStatus = () => {
+  const handleConfirmStatus = async () => {
     if (!currentUser || !confirmToggle) return;
     const nextStatus = confirmToggle.accountStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    runAction((s) =>
-      pagirvuMockService.managerToggleAdminStatus(s, currentUser.id, confirmToggle.id, nextStatus),
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.managerUpdateAdminStatus(
+        confirmToggle.id,
+        nextStatus,
+        `Status changed to ${nextStatus} from Manager Admin Management`,
+      ),
     );
+    if (ok) {
+      setConfirmToggle(null);
+    }
   };
 
   return (
@@ -143,8 +165,8 @@ export const AdminManagementPage: React.FC = () => {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create Admin Account (Simulated)"
-        subtitle="Only Manager / Owner can provision Admin accounts."
+        title="Create Admin Account"
+        subtitle="Only Manager / Owner can provision Admin accounts in PostgreSQL."
         maxWidth="md"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
@@ -156,7 +178,7 @@ export const AdminManagementPage: React.FC = () => {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-              placeholder="e.g., Priya Natarajan"
+              placeholder="e.g., Meenakshi Sundaram"
             />
           </div>
           <div>
@@ -167,7 +189,7 @@ export const AdminManagementPage: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-              placeholder="name@pagirvu.demo"
+              placeholder="admin.ops@pagirvu.local"
             />
           </div>
           <div>
@@ -179,6 +201,20 @@ export const AdminManagementPage: React.FC = () => {
               onChange={(e) => setPhone(e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               placeholder="+91 98400 00000"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#46524E]">
+              Initial Password (min 8 chars) *
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+              placeholder="At least 8 characters"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -257,7 +293,7 @@ export const AdminManagementPage: React.FC = () => {
         }
         message={
           confirmToggle?.accountStatus === 'ACTIVE'
-            ? `Deactivating ${confirmToggle?.fullName} immediately invalidates all active sessions in PostgreSQL (simulated) and prevents further login.`
+            ? `Deactivating ${confirmToggle?.fullName} immediately invalidates active access in PostgreSQL and prevents further login.`
             : `Reactivate Admin access for ${confirmToggle?.fullName}?`
         }
         confirmLabel={confirmToggle?.accountStatus === 'ACTIVE' ? 'Deactivate Admin' : 'Activate'}

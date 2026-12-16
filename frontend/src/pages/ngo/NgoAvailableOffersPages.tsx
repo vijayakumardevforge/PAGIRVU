@@ -4,12 +4,15 @@ import { PAGIRVU_IMAGES } from '../../assets/images';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
+import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodDonation, GoodsDonation } from '../../types';
 import {
   formatDateTime,
+  formatServingArrangement,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
@@ -18,7 +21,7 @@ import {
 } from '../../utils/format';
 
 export const NgoAvailableFoodPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SURPLUS' | 'PLANNED'>('ALL');
   const [detailOffer, setDetailOffer] = useState<FoodDonation | null>(null);
@@ -33,12 +36,29 @@ export const NgoAvailableFoodPage: React.FC = () => {
     currentOrganisation.verificationStatus === 'APPROVED' &&
     currentOrganisation.organisationStatus === 'ACTIVE';
 
-  const getProviderName = (id: string) =>
-    state.organisations.find((o) => o.id === id)?.name ?? id;
+  const getProviderOrg = (id: string) => state.organisations.find((o) => o.id === id);
+  const getProviderName = (id: string) => getProviderOrg(id)?.name ?? id;
+
+  const isFoodWithinReach = (f: FoodDonation, providerCity?: string): boolean => {
+    const estimate = estimateFoodDistanceBetweenDistricts(
+      f.district ?? providerCity ?? f.location,
+      currentOrganisation.city,
+    );
+    if (estimate.isSameDistrict) {
+      return true;
+    }
+    if (!f.allowCrossDistrict || !f.maxTransportDistanceKm || f.maxTransportDistanceKm <= 0) {
+      return false;
+    }
+    return estimate.distanceKm !== null && estimate.distanceKm <= f.maxTransportDistanceKm;
+  };
 
   const matchingOffers = state.foodDonations.filter((f) => {
     const provider = state.organisations.find((o) => o.id === f.providerOrganisationId);
     if (!provider || provider.verificationStatus !== 'APPROVED' || provider.organisationStatus !== 'ACTIVE') {
+      return false;
+    }
+    if (!isFoodWithinReach(f, provider.city)) {
       return false;
     }
     const matchType = typeFilter === 'ALL' || f.foodType === typeFilter;
@@ -47,15 +67,31 @@ export const NgoAvailableFoodPage: React.FC = () => {
       !q ||
       f.foodName.toLowerCase().includes(q) ||
       f.location.toLowerCase().includes(q) ||
+      provider.city.toLowerCase().includes(q) ||
       provider.name.toLowerCase().includes(q);
     return matchType && matchSearch;
   });
 
-  const visibleOffers = matchingOffers.filter((f) => {
-    const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
-    const rem = getFoodRemainingQuantity(f, state.foodDonationRequests);
-    return effectiveStatus !== 'CLOSED' && effectiveStatus !== 'EXPIRED' && rem > 0;
-  });
+  const visibleOffers = matchingOffers
+    .filter((f) => {
+      const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
+      const rem = getFoodRemainingQuantity(f, state.foodDonationRequests);
+      return effectiveStatus !== 'CLOSED' && effectiveStatus !== 'EXPIRED' && rem > 0;
+    })
+    .sort((a, b) => {
+      const distA = estimateFoodDistanceBetweenDistricts(
+        a.district ?? getProviderOrg(a.providerOrganisationId)?.city ?? a.location,
+        currentOrganisation.city,
+      );
+      const distB = estimateFoodDistanceBetweenDistricts(
+        b.district ?? getProviderOrg(b.providerOrganisationId)?.city ?? b.location,
+        currentOrganisation.city,
+      );
+      if (distA.isSameDistrict !== distB.isSameDistrict) {
+        return distA.isSameDistrict ? -1 : 1;
+      }
+      return (distA.distanceKm ?? 9999) - (distB.distanceKm ?? 9999);
+    });
 
   const expiredOffers = matchingOffers.filter((f) => {
     const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
@@ -72,17 +108,15 @@ export const NgoAvailableFoodPage: React.FC = () => {
       )
     : [];
 
-  const handleRequestSubmit = (e: React.FormEvent) => {
+  const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requestOffer) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.createFoodRequestOrResponse(s, currentUser.id, {
-        foodDonationId: requestOffer.id,
-        ngoOrganisationId: currentOrganisation.id,
-        foodRequirementId: linkedReqId || null,
-        initiatedBy: 'NGO',
-        proposedQuantity: reqQty,
-        note,
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.createDonationRequest({
+        donationId: requestOffer.id,
+        requestedQuantity: reqQty,
+        requestMessage: note,
+        requirementId: linkedReqId || undefined,
       }),
     );
     if (ok) {
@@ -96,7 +130,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Available Food Donations"
-        description="Browse Surplus and Planned food listings from verified providers and request available quantities."
+        description={`Showing active food offers in ${currentOrganisation.city} and nearby districts within each donor's approved transport km limit.`}
       />
       <OrgStatusGateBanner />
 
@@ -167,7 +201,28 @@ export const NgoAvailableFoodPage: React.FC = () => {
                   <p className="flex items-center gap-1 text-[#64716D]">
                     <MapPin className="h-3.5 w-3.5" /> {offer.location}
                   </p>
+                  <p className="text-[#46524E]">
+                    Serving:{' '}
+                    <span className="font-medium text-navy-900">
+                      {formatServingArrangement(
+                        offer.servingArrangement,
+                        offer.servingArrangementOther,
+                      )}
+                    </span>
+                  </p>
                 </div>
+                <FoodDistanceInfoCard
+                  compact
+                  providerName={getProviderName(offer.providerOrganisationId)}
+                  providerDistrict={
+                    offer.district ?? getProviderOrg(offer.providerOrganisationId)?.city
+                  }
+                  providerLocation={offer.location}
+                  ngoName={currentOrganisation.name}
+                  ngoDistrict={currentOrganisation.city}
+                  allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
+                  maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
+                />
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
@@ -293,10 +348,30 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 </p>
               </div>
               <div className="col-span-2">
+                <span className="text-[#64716D]">Serving Arrangement</span>
+                <p className="font-medium text-navy-900">
+                  {formatServingArrangement(
+                    detailOffer.servingArrangement,
+                    detailOffer.servingArrangementOther,
+                  )}
+                </p>
+              </div>
+              <div className="col-span-2">
                 <span className="text-[#64716D]">Dispatch Address</span>
                 <p className="font-medium">{detailOffer.location}</p>
               </div>
             </div>
+            <FoodDistanceInfoCard
+              providerName={getProviderName(detailOffer.providerOrganisationId)}
+              providerDistrict={
+                detailOffer.district ?? getProviderOrg(detailOffer.providerOrganisationId)?.city
+              }
+              providerLocation={detailOffer.location}
+              ngoName={currentOrganisation.name}
+              ngoDistrict={currentOrganisation.city}
+              allowCrossDistrict={Boolean(detailOffer.allowCrossDistrict)}
+              maxTransportDistanceKm={detailOffer.maxTransportDistanceKm ?? null}
+            />
           </div>
         )}
       </Modal>
@@ -314,6 +389,18 @@ export const NgoAvailableFoodPage: React.FC = () => {
       >
         {requestOffer && (
           <form onSubmit={handleRequestSubmit} className="space-y-4">
+            <FoodDistanceInfoCard
+              providerName={getProviderName(requestOffer.providerOrganisationId)}
+              providerDistrict={
+                requestOffer.district ?? getProviderOrg(requestOffer.providerOrganisationId)?.city
+              }
+              providerLocation={requestOffer.location}
+              ngoName={currentOrganisation.name}
+              ngoDistrict={currentOrganisation.city}
+              allowCrossDistrict={Boolean(requestOffer.allowCrossDistrict)}
+              maxTransportDistanceKm={requestOffer.maxTransportDistanceKm ?? null}
+              title="Food Location & Distance Before Requesting"
+            />
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
                 Requested Quantity ({requestOffer.quantityUnit}) *
@@ -384,7 +471,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
 };
 
 export const NgoAvailableGoodsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [catFilter, setCatFilter] = useState('ALL');
   const [requestOffer, setRequestOffer] = useState<GoodsDonation | null>(null);
   const [reqQty, setReqQty] = useState(1);
@@ -420,17 +507,15 @@ export const NgoAvailableGoodsPage: React.FC = () => {
       )
     : [];
 
-  const handleRequestSubmit = (e: React.FormEvent) => {
+  const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requestOffer) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.createGoodsRequestOrResponse(s, currentUser.id, {
-        goodsDonationId: requestOffer.id,
-        ngoOrganisationId: currentOrganisation.id,
-        goodsRequirementId: linkedReqId || null,
-        initiatedBy: 'NGO',
-        proposedQuantity: reqQty,
-        note,
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.createDonationRequest({
+        donationId: requestOffer.id,
+        requestedQuantity: reqQty,
+        requestMessage: note,
+        requirementId: linkedReqId || undefined,
       }),
     );
     if (ok) {

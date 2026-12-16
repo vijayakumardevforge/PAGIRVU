@@ -3,12 +3,13 @@ import { Check, X } from 'lucide-react';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { getEffectiveFoodStatus } from '../../utils/format';
 
 export const NgoRequestsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [tab, setTab] = useState<'FOOD' | 'GOODS'>('FOOD');
 
   if (!currentUser || !currentOrganisation) return null;
@@ -20,8 +21,8 @@ export const NgoRequestsPage: React.FC = () => {
     (r) => r.ngoOrganisationId === currentOrganisation.id,
   );
 
-  const getProviderName = (id: string) =>
-    state.organisations.find((o) => o.id === id)?.name ?? id;
+  const getProviderOrg = (id: string) => state.organisations.find((o) => o.id === id);
+  const getProviderName = (id: string) => getProviderOrg(id)?.name ?? id;
 
   return (
     <div className="space-y-6">
@@ -108,6 +109,21 @@ export const NgoRequestsPage: React.FC = () => {
                         This food listing is {effectiveOfferStatus.toLowerCase()} — acceptance is disabled.
                       </p>
                     )}
+                    <div className="pt-2">
+                      <FoodDistanceInfoCard
+                        compact
+                        providerName={getProviderName(offer.providerOrganisationId)}
+                        providerDistrict={
+                          offer.district ?? getProviderOrg(offer.providerOrganisationId)?.city
+                        }
+                        providerLocation={offer.location}
+                        ngoName={currentOrganisation.name}
+                        ngoDistrict={currentOrganisation.city}
+                        allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
+                        maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
+                        title="Food Location & Distance Before Accepting"
+                      />
+                    </div>
                   </div>
 
                   {canDecideProviderResponse && (
@@ -116,8 +132,8 @@ export const NgoRequestsPage: React.FC = () => {
                         type="button"
                         disabled={offerBlocked}
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideFoodRequest(s, currentUser.id, r.id, 'ACCEPT'),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'ACCEPT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
@@ -127,8 +143,8 @@ export const NgoRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideFoodRequest(s, currentUser.id, r.id, 'REJECT'),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'REJECT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
@@ -144,13 +160,8 @@ export const NgoRequestsPage: React.FC = () => {
                         type="button"
                         disabled={offerBlocked}
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideFoodRequest(
-                              s,
-                              currentUser.id,
-                              r.id,
-                              'ACCEPT_REVISION',
-                            ),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'ACCEPT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
@@ -160,13 +171,8 @@ export const NgoRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideFoodRequest(
-                              s,
-                              currentUser.id,
-                              r.id,
-                              'REJECT_REVISION',
-                            ),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'REJECT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
@@ -215,8 +221,8 @@ export const NgoRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideGoodsRequest(s, currentUser.id, r.id, 'ACCEPT'),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'ACCEPT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white"
@@ -226,8 +232,8 @@ export const NgoRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideGoodsRequest(s, currentUser.id, r.id, 'REJECT'),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'REJECT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
@@ -242,13 +248,8 @@ export const NgoRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideGoodsRequest(
-                              s,
-                              currentUser.id,
-                              r.id,
-                              'ACCEPT_REVISION',
-                            ),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'ACCEPT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white"
@@ -258,13 +259,8 @@ export const NgoRequestsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          runAction((s) =>
-                            pagirvuMockService.decideGoodsRequest(
-                              s,
-                              currentUser.id,
-                              r.id,
-                              'REJECT_REVISION',
-                            ),
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'REJECT'),
                           )
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"

@@ -5,13 +5,14 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { DocumentPreviewModal } from '../../components/dialogs/DocumentPreviewModal';
 import { OrgDetailModal } from '../../components/dialogs/OrgDetailModal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { Organisation, OrganisationType, VerificationDocument } from '../../types';
+import { getVerificationStatusLabel } from '../../utils/format';
 
 export const AdminDirectoryPage: React.FC<{ organisationType: OrganisationType }> = ({
   organisationType,
 }) => {
-  const { state, currentUser, runAction } = useDemoApp();
+  const { state, currentUser, runAsyncAction } = useDemoApp();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedOrg, setSelectedOrg] = useState<Organisation | null>(null);
@@ -57,7 +58,8 @@ export const AdminDirectoryPage: React.FC<{ organisationType: OrganisationType }
           className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
           <option value="ALL">All Verification States</option>
-          <option value="APPROVED">Approved</option>
+          <option value="APPROVED">Approved / Verified</option>
+          <option value="UNDER_REVIEW">Under Review</option>
           <option value="PENDING">Pending</option>
           <option value="REJECTED">Rejected</option>
         </select>
@@ -96,7 +98,11 @@ export const AdminDirectoryPage: React.FC<{ organisationType: OrganisationType }
                       </p>
                     </td>
                     <td className="px-5 py-3.5 text-xs text-[#64716D]">
-                      <p>{org.registrationNumber}</p>
+                      <p>
+                        {org.isIndividualOrganizer
+                          ? `Event-Based Individual • ${org.city}`
+                          : `${org.registrationNumber} • ${org.city}`}
+                      </p>
                       {organisationType === 'PROVIDER' && (
                         <p className="text-[11px] text-[#64716D]">
                           {[
@@ -110,7 +116,13 @@ export const AdminDirectoryPage: React.FC<{ organisationType: OrganisationType }
                       )}
                     </td>
                     <td className="px-5 py-3.5">
-                      <StatusBadge status={org.verificationStatus} />
+                      <StatusBadge
+                        status={org.verificationStatus}
+                        label={getVerificationStatusLabel(
+                          org.verificationStatus,
+                          org.isIndividualOrganizer,
+                        )}
+                      />
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge status={org.organisationStatus} />
@@ -131,18 +143,18 @@ export const AdminDirectoryPage: React.FC<{ organisationType: OrganisationType }
                         {org.organisationStatus === 'ACTIVE' && org.verificationStatus === 'APPROVED' ? (
                           <button
                             type="button"
-                            onClick={() =>
-                              currentUser &&
-                              runAction((s) =>
-                                pagirvuMockService.adminUpdateOrgStatus(
-                                  s,
-                                  currentUser.id,
-                                  org.id,
-                                  'SUSPENDED',
-                                  'Suspended by Admin directory action.',
-                                ),
-                              )
-                            }
+                            onClick={() => {
+                              const owner = state.users.find((u) => u.organisationId === org.id);
+                              if (currentUser && owner) {
+                                void runAsyncAction(() =>
+                                  pagirvuApiService.adminUpdateUserStatus(
+                                    owner.id,
+                                    'SUSPENDED',
+                                    'Suspended by Admin directory action.',
+                                  ),
+                                );
+                              }
+                            }}
                             className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-950 hover:bg-amber-100"
                           >
                             Suspend
@@ -150,18 +162,18 @@ export const AdminDirectoryPage: React.FC<{ organisationType: OrganisationType }
                         ) : org.organisationStatus === 'SUSPENDED' ? (
                           <button
                             type="button"
-                            onClick={() =>
-                              currentUser &&
-                              runAction((s) =>
-                                pagirvuMockService.adminUpdateOrgStatus(
-                                  s,
-                                  currentUser.id,
-                                  org.id,
-                                  'ACTIVE',
-                                  'Reactivated by Admin.',
-                                ),
-                              )
-                            }
+                            onClick={() => {
+                              const owner = state.users.find((u) => u.organisationId === org.id);
+                              if (currentUser && owner) {
+                                void runAsyncAction(() =>
+                                  pagirvuApiService.adminUpdateUserStatus(
+                                    owner.id,
+                                    'ACTIVE',
+                                    'Reactivated by Admin.',
+                                  ),
+                                );
+                              }
+                            }}
                             className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900 hover:bg-emerald-100"
                           >
                             Reactivate

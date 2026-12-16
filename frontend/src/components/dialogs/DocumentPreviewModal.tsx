@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, ShieldCheck, Download } from 'lucide-react';
 import { VerificationDocument } from '../../types';
 import { DOCUMENT_TYPE_LABELS, formatDateTime, formatFileSize } from '../../utils/format';
+import { fetchProtectedDataUrl } from '../../services/api/apiClient';
 import { StatusBadge } from '../common/StatusBadge';
 import { Modal } from './Modal';
 import { useToast } from '../../context/ToastContext';
@@ -18,6 +19,30 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   onClose,
 }) => {
   const { addToast } = useToast();
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!document) {
+      setResolvedUrl(null);
+      return;
+    }
+    if (document.previewDataUrl) {
+      setResolvedUrl(document.previewDataUrl);
+      return;
+    }
+    fetchProtectedDataUrl(`/providers/documents/${document.id}/download`)
+      .then((url) => {
+        if (active) setResolvedUrl(url);
+      })
+      .catch(() => {
+        if (active) setResolvedUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [document]);
+
   if (!document) return null;
 
   return (
@@ -51,12 +76,27 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         <div className="rounded-xl border border-dashed border-[#D8DFDA] bg-[#F7F8F6] p-6">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-forest-800">
             <ShieldCheck className="h-4 w-4" />
-            Protected Backend Document Simulation
+            Private Verification Document
           </div>
           <div className="mt-3 rounded-lg border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
             <p className="text-sm font-medium text-navy-900">
               {document.mockPreviewSummary}
             </p>
+            {resolvedUrl && document.contentType.startsWith('image/') && (
+              <div className="mt-4 overflow-hidden rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-3 text-center">
+                <img
+                  src={resolvedUrl}
+                  alt={document.originalFileName}
+                  className="mx-auto max-h-64 rounded object-contain"
+                />
+              </div>
+            )}
+            {resolvedUrl && document.contentType === 'application/pdf' && (
+              <div className="mt-4 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-3 text-xs text-[#46524E]">
+                PDF file stored privately for verification review:{' '}
+                <strong className="text-navy-900">{document.originalFileName}</strong>
+              </div>
+            )}
             <div className="mt-4 grid grid-cols-1 gap-2 border-t border-[#F1F5F3] pt-3 text-xs text-[#64716D] sm:grid-cols-2">
               <span>Content Type: {document.contentType}</span>
               <span>Submitted: {formatDateTime(document.submittedAt)}</span>
@@ -73,22 +113,29 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <p className="text-xs text-[#64716D]">
-            Manager / Owner accounts are restricted from opening private verification document files.
+            Private identity documents are restricted to the document owner and authorised Admins.
           </p>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                addToast({
-                  type: 'info',
-                  title: 'Simulated private download',
-                  description: `In production, "${document.originalFileName}" streams via authenticated backend verification endpoint.`,
-                })
-              }
+              onClick={() => {
+                if (!resolvedUrl) {
+                  addToast({
+                    type: 'error',
+                    title: 'Download unavailable',
+                    description: 'Could not retrieve file from backend storage.',
+                  });
+                  return;
+                }
+                const a = window.document.createElement('a');
+                a.href = resolvedUrl;
+                a.download = document.originalFileName;
+                a.click();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8DFDA] bg-white px-3.5 py-2 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
             >
               <Download className="h-4 w-4" />
-              Simulate Secure Download
+              Download File
             </button>
             <button
               type="button"

@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 
 export const ContactPage: React.FC = () => {
-  const { state, runAction } = useDemoApp();
+  const { runAsyncAction } = useDemoApp();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [organisationName, setOrganisationName] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [submittedMessages, setSubmittedMessages] = useState<
+    { id: string; subject: string; name: string; email: string }[]
+  >([]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
@@ -23,16 +26,27 @@ export const ContactPage: React.FC = () => {
       setError('Please enter a valid email address.');
       return;
     }
-    const ok = runAction((s) =>
-      pagirvuMockService.submitContactForm(s, {
-        name,
-        email,
-        organisationName,
-        subject,
-        message,
-      }),
+    const ok = await runAsyncAction(
+      () =>
+        pagirvuApiService.submitContactForm({
+          name,
+          email,
+          organisationName,
+          subject,
+          message,
+        }),
+      { skipSync: true },
     );
     if (ok) {
+      setSubmittedMessages((prev) => [
+        {
+          id: `${Date.now()}`,
+          subject: subject.trim(),
+          name: name.trim(),
+          email: email.trim(),
+        },
+        ...prev,
+      ]);
       setName('');
       setEmail('');
       setOrganisationName('');
@@ -149,18 +163,18 @@ export const ContactPage: React.FC = () => {
               className="inline-flex items-center gap-2 rounded-lg bg-[#126B43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837]"
             >
               <Send className="h-4 w-4" />
-              Submit Message (Simulated)
+              Submit Message
             </button>
           </form>
 
-          {state.contactSubmissions.length > 0 && (
+          {submittedMessages.length > 0 && (
             <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
               <div className="flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="h-4 w-4" />
-                Recent Simulated Submissions ({state.contactSubmissions.length})
+                Submitted Inquiries Saved ({submittedMessages.length})
               </div>
               <ul className="mt-2 space-y-1">
-                {state.contactSubmissions.slice(0, 3).map((item) => (
+                {submittedMessages.slice(0, 3).map((item) => (
                   <li key={item.id}>
                     • <strong>{item.subject}</strong> — from {item.name} ({item.email})
                   </li>

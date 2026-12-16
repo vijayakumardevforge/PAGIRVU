@@ -14,16 +14,13 @@ import { PAGIRVU_IMAGES } from '../../assets/images';
 import { useDemoApp } from '../../context/DemoAppContext';
 
 export const LandingPage: React.FC = () => {
-  const { state } = useDemoApp();
+  const { publicSummary } = useDemoApp();
 
-  const approvedOrgsCount = state.organisations.filter(
-    (o) => o.verificationStatus === 'APPROVED',
-  ).length;
-  const totalFoodUnits = state.foodDonations.reduce((s, f) => s + f.totalQuantity, 0);
-  const totalGoodsUnits = state.goodsDonations.reduce((s, g) => s + g.totalQuantity, 0);
-  const confirmedMoney = state.moneyDonations
-    .filter((m) => m.confirmationStatus === 'CONFIRMED')
-    .reduce((s, m) => s + (m.confirmedAmount ?? 0), 0);
+  const approvedOrgsCount =
+    publicSummary.verifiedProvidersCount + publicSummary.verifiedNgosCount;
+  const totalFoodUnits = publicSummary.totalFoodServingsShared;
+  const totalGoodsUnits = publicSummary.totalGoodsUnitsDonated;
+  const confirmedMoney = publicSummary.confirmedMoneyTotal;
 
   return (
     <div>

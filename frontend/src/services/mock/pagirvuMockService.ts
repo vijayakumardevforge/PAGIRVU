@@ -13,6 +13,7 @@ import {
   OrganisationType,
   PagirvuDemoState,
   ProviderClassification,
+  ServingArrangement,
   UserRole,
 } from '../../types';
 import {
@@ -168,7 +169,30 @@ export const pagirvuMockService = {
         fileName: string;
         contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
         fileSizeBytes: number;
+        previewDataUrl?: string;
       };
+      additionalDocs?: Array<{
+        documentType: DocumentType;
+        customDocumentLabel?: string;
+        fileName: string;
+        contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
+        fileSizeBytes: number;
+        previewDataUrl?: string;
+      }>;
+      isIndividualOrganizer?: boolean;
+      eventName?: string;
+      eventDate?: string;
+      eventLocation?: string;
+      identityDeclarationAccepted?: boolean;
+      bankName?: string;
+      branchName?: string;
+      accountHolderName?: string;
+      accountNumber?: string;
+      ifscCode?: string;
+      upiId?: string;
+      upiQrCodeDataUrl?: string;
+      upiQrCodeFileName?: string;
+      officialDonationInstructions?: string;
       submitImmediately: boolean;
     },
   ): ServiceResult {
@@ -178,7 +202,60 @@ export const pagirvuMockService = {
     if (payload.organisationType === 'PROVIDER' && !payload.offersFood && !payload.offersGoods) {
       throw new Error('Providers must enable at least Food or Goods donation capability.');
     }
-    if (payload.submitImmediately && !payload.initialDoc) {
+    const isEventIndividual =
+      payload.organisationType === 'PROVIDER' &&
+      (payload.isIndividualOrganizer || payload.providerClassification === 'EVENT_BASED');
+
+    if (isEventIndividual) {
+      if (
+        !payload.fullName?.trim() ||
+        !payload.loginEmail?.trim() ||
+        !payload.userPhone?.trim() ||
+        !payload.eventName?.trim() ||
+        !payload.eventDate?.trim() ||
+        !payload.eventLocation?.trim() ||
+        !payload.city?.trim()
+      ) {
+        throw new Error('Please complete all required Event Organiser Details.');
+      }
+      if (!payload.identityDeclarationAccepted) {
+        throw new Error(
+          'Please confirm the identity declaration stating the submitted details belong to you.',
+        );
+      }
+      const submittedDocs = [
+        ...(payload.initialDoc ? [payload.initialDoc] : []),
+        ...(payload.additionalDocs ?? []),
+      ];
+      if (payload.submitImmediately) {
+        const hasAadhaar = submittedDocs.some((d) => d.documentType === 'AADHAAR_CARD');
+        const hasPhoto = submittedDocs.some((d) => d.documentType === 'PROFILE_PHOTO');
+        if (!hasAadhaar || !hasPhoto) {
+          throw new Error(
+            'Aadhaar Card and a recent photograph/profile photo are required for Event-Based identity verification.',
+          );
+        }
+      }
+    }
+    if (payload.organisationType === 'NGO') {
+      if (
+        !payload.bankName?.trim() ||
+        !payload.branchName?.trim() ||
+        !payload.accountHolderName?.trim() ||
+        !payload.accountNumber?.trim() ||
+        !payload.ifscCode?.trim() ||
+        !payload.upiId?.trim() ||
+        !payload.officialDonationInstructions?.trim()
+      ) {
+        throw new Error(
+          'Trusts/NGOs must complete all required Donation & Payment Details fields.',
+        );
+      }
+      if (!payload.upiId.includes('@')) {
+        throw new Error('Please enter a valid UPI ID (e.g. trustname@bank).');
+      }
+    }
+    if (payload.submitImmediately && !payload.initialDoc && !(payload.additionalDocs?.length)) {
       throw new Error('At least one supporting verification document is required before submitting for review.');
     }
 
@@ -187,21 +264,54 @@ export const pagirvuMockService = {
     const userId = uid('user');
     const submittedAt = payload.submitImmediately ? ts : null;
 
+    const resolvedName = isEventIndividual
+      ? payload.orgName.trim() || `${payload.fullName.trim()} — ${payload.eventName!.trim()}`
+      : payload.orgName.trim();
+
     const newOrg = {
       id: orgId,
-      name: payload.orgName.trim(),
+      name: resolvedName,
       organisationType: payload.organisationType,
       providerClassification:
         payload.organisationType === 'PROVIDER' ? payload.providerClassification : null,
       offersFood: payload.organisationType === 'PROVIDER' ? payload.offersFood : false,
       offersGoods: payload.organisationType === 'PROVIDER' ? payload.offersGoods : false,
-      registrationNumber: payload.registrationNumber.trim(),
-      address: payload.address.trim(),
+      registrationNumber: isEventIndividual
+        ? 'INDIVIDUAL-EVENT'
+        : payload.registrationNumber.trim(),
+      address: isEventIndividual ? payload.eventLocation!.trim() : payload.address.trim(),
       city: payload.city.trim(),
-      contactEmail: payload.contactEmail.trim(),
-      contactPhone: payload.contactPhone.trim(),
+      contactEmail: isEventIndividual ? payload.loginEmail.trim() : payload.contactEmail.trim(),
+      contactPhone: isEventIndividual ? payload.userPhone.trim() : payload.contactPhone.trim(),
       contactPerson: payload.fullName.trim(),
-      officialDonationInstructions: '',
+      isIndividualOrganizer: isEventIndividual || undefined,
+      eventName: isEventIndividual ? payload.eventName?.trim() : undefined,
+      eventDate: isEventIndividual ? payload.eventDate?.trim() : undefined,
+      eventLocation: isEventIndividual ? payload.eventLocation?.trim() : undefined,
+      identityDeclarationAccepted: isEventIndividual
+        ? Boolean(payload.identityDeclarationAccepted)
+        : undefined,
+      bankName: payload.organisationType === 'NGO' ? payload.bankName?.trim() : undefined,
+      branchName: payload.organisationType === 'NGO' ? payload.branchName?.trim() : undefined,
+      accountHolderName:
+        payload.organisationType === 'NGO' ? payload.accountHolderName?.trim() : undefined,
+      accountNumber:
+        payload.organisationType === 'NGO' ? payload.accountNumber?.trim() : undefined,
+      ifscCode:
+        payload.organisationType === 'NGO' ? payload.ifscCode?.trim().toUpperCase() : undefined,
+      upiId: payload.organisationType === 'NGO' ? payload.upiId?.trim() : undefined,
+      upiQrCodeDataUrl:
+        payload.organisationType === 'NGO' && payload.upiQrCodeDataUrl
+          ? payload.upiQrCodeDataUrl
+          : undefined,
+      upiQrCodeFileName:
+        payload.organisationType === 'NGO' && payload.upiQrCodeDataUrl
+          ? payload.upiQrCodeFileName?.trim()
+          : undefined,
+      officialDonationInstructions:
+        payload.organisationType === 'NGO'
+          ? payload.officialDonationInstructions?.trim() ?? ''
+          : '',
       verificationStatus: 'PENDING' as const,
       organisationStatus: 'ACTIVE' as const,
       submittedForReviewAt: submittedAt,
@@ -227,22 +337,27 @@ export const pagirvuMockService = {
       updatedAt: ts,
     };
 
+    const allIncomingDocs = [
+      ...(payload.initialDoc ? [payload.initialDoc] : []),
+      ...(payload.additionalDocs ?? []),
+    ];
     const docs = [...state.verificationDocuments];
-    if (payload.initialDoc) {
+    for (const incomingDoc of [...allIncomingDocs].reverse()) {
       docs.unshift({
         id: uid('doc'),
         organisationId: orgId,
-        documentType: payload.initialDoc.documentType,
-        customDocumentLabel: payload.initialDoc.customDocumentLabel,
-        originalFileName: payload.initialDoc.fileName,
-        contentType: payload.initialDoc.contentType,
-        fileSizeBytes: payload.initialDoc.fileSizeBytes,
+        documentType: incomingDoc.documentType,
+        customDocumentLabel: incomingDoc.customDocumentLabel,
+        originalFileName: incomingDoc.fileName,
+        contentType: incomingDoc.contentType,
+        fileSizeBytes: incomingDoc.fileSizeBytes,
         submittedAt: ts,
         reviewStatus: 'PENDING',
         reviewedBy: null,
         reviewNote: null,
         reviewedAt: null,
-        mockPreviewSummary: `Simulated Document Preview: ${payload.initialDoc.fileName} uploaded by ${newOrg.name}.`,
+        previewDataUrl: incomingDoc.previewDataUrl,
+        mockPreviewSummary: `Private Verification Document (${incomingDoc.fileName}) uploaded by ${newOrg.name} — Pending Admin review.`,
       });
     }
 
@@ -269,9 +384,11 @@ export const pagirvuMockService = {
 
     return {
       nextState,
-      message: payload.submitImmediately
-        ? `${newOrg.name} registered and submitted for Admin verification.`
-        : `${newOrg.name} registered in PENDING status. Upload a document and submit for review.`,
+      message: isEventIndividual
+        ? 'Registration submitted successfully. Your identity documents are pending verification.'
+        : payload.submitImmediately
+          ? `${newOrg.name} registered and submitted for Admin verification.`
+          : `${newOrg.name} registered in PENDING status. Upload a document and submit for review.`,
     };
   },
 
@@ -290,6 +407,14 @@ export const pagirvuMockService = {
       contactEmail: string;
       contactPhone: string;
       contactPerson: string;
+      bankName?: string;
+      branchName?: string;
+      accountHolderName?: string;
+      accountNumber?: string;
+      ifscCode?: string;
+      upiId?: string;
+      upiQrCodeDataUrl?: string;
+      upiQrCodeFileName?: string;
       officialDonationInstructions?: string;
     },
   ): ServiceResult {
@@ -297,6 +422,9 @@ export const pagirvuMockService = {
     if (!org) throw new Error('Organisation not found.');
     if (org.organisationStatus === 'SUSPENDED' || org.organisationStatus === 'INACTIVE') {
       throw new Error('Suspended or inactive organisations cannot edit profile details.');
+    }
+    if (org.organisationType === 'NGO' && updates.upiId?.trim() && !updates.upiId.includes('@')) {
+      throw new Error('Please enter a valid UPI ID (e.g. trustname@bank).');
     }
 
     const sensitiveChanged =
@@ -309,6 +437,22 @@ export const pagirvuMockService = {
 
     const ts = nowIso();
     const shouldReverify = org.verificationStatus === 'APPROVED' && sensitiveChanged;
+
+    const nextQrDataUrl =
+      org.organisationType === 'NGO'
+        ? 'upiQrCodeDataUrl' in updates
+          ? updates.upiQrCodeDataUrl || undefined
+          : org.upiQrCodeDataUrl
+        : org.upiQrCodeDataUrl;
+
+    const nextQrFileName =
+      org.organisationType === 'NGO'
+        ? nextQrDataUrl
+          ? 'upiQrCodeFileName' in updates
+            ? updates.upiQrCodeFileName?.trim() || undefined
+            : org.upiQrCodeFileName
+          : undefined
+        : org.upiQrCodeFileName;
 
     const updatedOrg = {
       ...org,
@@ -323,6 +467,32 @@ export const pagirvuMockService = {
       contactEmail: updates.contactEmail.trim(),
       contactPhone: updates.contactPhone.trim(),
       contactPerson: updates.contactPerson.trim(),
+      bankName:
+        org.organisationType === 'NGO'
+          ? (updates.bankName ?? org.bankName ?? '').trim()
+          : org.bankName,
+      branchName:
+        org.organisationType === 'NGO'
+          ? (updates.branchName ?? org.branchName ?? '').trim()
+          : org.branchName,
+      accountHolderName:
+        org.organisationType === 'NGO'
+          ? (updates.accountHolderName ?? org.accountHolderName ?? '').trim()
+          : org.accountHolderName,
+      accountNumber:
+        org.organisationType === 'NGO'
+          ? (updates.accountNumber ?? org.accountNumber ?? '').trim()
+          : org.accountNumber,
+      ifscCode:
+        org.organisationType === 'NGO'
+          ? (updates.ifscCode ?? org.ifscCode ?? '').trim().toUpperCase()
+          : org.ifscCode,
+      upiId:
+        org.organisationType === 'NGO'
+          ? (updates.upiId ?? org.upiId ?? '').trim()
+          : org.upiId,
+      upiQrCodeDataUrl: nextQrDataUrl,
+      upiQrCodeFileName: nextQrFileName,
       officialDonationInstructions:
         updates.officialDonationInstructions ?? org.officialDonationInstructions,
       verificationStatus: shouldReverify ? ('PENDING' as const) : org.verificationStatus,
@@ -364,6 +534,7 @@ export const pagirvuMockService = {
       contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
       fileSizeBytes: number;
       replaceDocId?: string;
+      previewDataUrl?: string;
     },
   ): ServiceResult {
     const org = state.organisations.find((o) => o.id === orgId);
@@ -395,7 +566,8 @@ export const pagirvuMockService = {
       reviewedBy: null,
       reviewNote: null,
       reviewedAt: null,
-      mockPreviewSummary: `Simulated Document Preview: ${docInput.fileName} (${docInput.documentType}) uploaded for ${org.name}.`,
+      previewDataUrl: docInput.previewDataUrl,
+      mockPreviewSummary: `Private Document Preview: ${docInput.fileName} (${docInput.documentType}) uploaded for ${org.name}.`,
     };
 
     const wasApproved = org.verificationStatus === 'APPROVED';
@@ -487,7 +659,7 @@ export const pagirvuMockService = {
     state: PagirvuDemoState,
     adminUserId: string,
     orgId: string,
-    decision: 'APPROVED' | 'REJECTED',
+    decision: 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED',
     reason?: string,
   ): ServiceResult {
     const org = state.organisations.find((o) => o.id === orgId);
@@ -503,45 +675,61 @@ export const pagirvuMockService = {
           ? {
               ...o,
               verificationStatus: decision,
-              submittedForReviewAt: decision === 'REJECTED' ? null : o.submittedForReviewAt,
+              submittedForReviewAt:
+                decision === 'REJECTED' ? null : (o.submittedForReviewAt ?? ts),
               rejectionReason: decision === 'REJECTED' ? reason!.trim() : null,
               verifiedAt: decision === 'APPROVED' ? ts : o.verifiedAt,
               updatedAt: ts,
             }
           : o,
       ),
-      verificationDocuments: state.verificationDocuments.map((d) =>
-        d.organisationId === orgId && d.reviewStatus === 'PENDING'
-          ? {
-              ...d,
-              reviewStatus: decision,
-              reviewedBy: adminUserId,
-              reviewNote:
-                decision === 'APPROVED'
-                  ? 'Approved during Admin verification review.'
-                  : reason!.trim(),
-              reviewedAt: ts,
-            }
-          : d,
-      ),
+      verificationDocuments:
+        decision === 'UNDER_REVIEW'
+          ? state.verificationDocuments
+          : state.verificationDocuments.map((d) =>
+              d.organisationId === orgId && d.reviewStatus === 'PENDING'
+                ? {
+                    ...d,
+                    reviewStatus: decision,
+                    reviewedBy: adminUserId,
+                    reviewNote:
+                      decision === 'APPROVED'
+                        ? 'Approved during Admin verification review.'
+                        : reason!.trim(),
+                    reviewedAt: ts,
+                  }
+                : d,
+            ),
       auditRecords: appendAudit(
         state,
         adminUserId,
-        decision === 'APPROVED' ? 'ORG_APPROVED' : 'ORG_REJECTED',
+        decision === 'UNDER_REVIEW'
+          ? 'ORG_MARKED_UNDER_REVIEW'
+          : decision === 'APPROVED'
+            ? 'ORG_APPROVED'
+            : 'ORG_REJECTED',
         'Organisation',
         orgId,
-        `${decision === 'APPROVED' ? 'Approved' : 'Rejected'} ${org.name}${
-          decision === 'REJECTED' ? ` — Reason: ${reason!.trim()}` : ''
-        }.`,
+        `${
+          decision === 'UNDER_REVIEW'
+            ? 'Marked Under Review:'
+            : decision === 'APPROVED'
+              ? org.isIndividualOrganizer
+                ? 'Verified'
+                : 'Approved'
+              : 'Rejected'
+        } ${org.name}${decision === 'REJECTED' ? ` — Reason: ${reason!.trim()}` : ''}.`,
       ),
     };
 
     return {
       nextState,
       message:
-        decision === 'APPROVED'
-          ? `${org.name} approved successfully.`
-          : `${org.name} rejected with recorded feedback.`,
+        decision === 'UNDER_REVIEW'
+          ? `${org.name} status updated to Under Review.`
+          : decision === 'APPROVED'
+            ? `${org.name} ${org.isIndividualOrganizer ? 'verified' : 'approved'} successfully.`
+            : `${org.name} rejected with recorded feedback.`,
     };
   },
 
@@ -694,15 +882,18 @@ export const pagirvuMockService = {
     payload: {
       foodName: string;
       description: string;
+      servingArrangement: ServingArrangement;
+      servingArrangementOther?: string;
       foodType: 'SURPLUS' | 'PLANNED';
       mealCategory: MealCategory;
       totalQuantity: number;
-      quantityUnit: FoodUnit;
+      quantityUnit?: FoodUnit;
       estimatedServings: number;
       preparationDatetime: string;
       lastConsumptionDatetime: string;
       availabilityDate: string;
       location: string;
+      district?: string;
       deliveryTime: string;
       safetyDeclarationAccepted: boolean;
       imageUrl?: string;
@@ -711,6 +902,15 @@ export const pagirvuMockService = {
     const org = assertApprovedActiveOrg(state, orgId);
     if (!org.offersFood) {
       throw new Error('This provider profile does not have Food donation capability enabled.');
+    }
+    if (!payload.servingArrangement) {
+      throw new Error('Please specify how the food will be served to beneficiaries.');
+    }
+    if (
+      payload.servingArrangement === 'OTHER' &&
+      !payload.servingArrangementOther?.trim()
+    ) {
+      throw new Error('Please describe the serving arrangement when "Other" is selected.');
     }
     if (!payload.safetyDeclarationAccepted) {
       throw new Error('Food safety suitability declaration must be confirmed.');
@@ -730,16 +930,32 @@ export const pagirvuMockService = {
       throw new Error('Last-consumption deadline must be in the future; expired food cannot be listed.');
     }
 
+    const resolvedUnit: FoodUnit = payload.quantityUnit ?? 'SERVINGS';
     const ts = nowIso();
     const id = uid('food');
     const offer: FoodDonation = {
       id,
       providerOrganisationId: orgId,
-      ...payload,
+      foodName: payload.foodName,
+      description: payload.description,
+      servingArrangement: payload.servingArrangement,
+      servingArrangementOther:
+        payload.servingArrangement === 'OTHER'
+          ? payload.servingArrangementOther?.trim()
+          : undefined,
+      foodType: payload.foodType,
+      mealCategory: payload.mealCategory,
+      totalQuantity: payload.totalQuantity,
+      quantityUnit: resolvedUnit,
+      estimatedServings: payload.estimatedServings,
       preparationDatetime: payload.preparationDatetime.trim(),
       lastConsumptionDatetime: payload.lastConsumptionDatetime.trim(),
       availabilityDate: payload.availabilityDate.trim(),
+      location: payload.location,
+      district: payload.district?.trim() || org.city,
       deliveryTime: payload.deliveryTime.trim(),
+      safetyDeclarationAccepted: payload.safetyDeclarationAccepted,
+      imageUrl: payload.imageUrl,
       status: 'AVAILABLE',
       createdAt: ts,
     };
@@ -752,7 +968,7 @@ export const pagirvuMockService = {
         'FOOD_OFFER_CREATED',
         'FoodDonation',
         id,
-        `${org.name} published ${payload.foodType} food offer: ${payload.foodName} (${payload.totalQuantity} ${payload.quantityUnit}).`,
+        `${org.name} published ${payload.foodType} food offer: ${payload.foodName} (${payload.totalQuantity} ${resolvedUnit}).`,
       ),
     };
     return { nextState, message: 'Food donation listing published.' };
@@ -773,6 +989,14 @@ export const pagirvuMockService = {
       }
       if (isFoodExpired(existing)) {
         throw new Error('Expired food listings cannot be edited.');
+      }
+      if (updated.servingArrangement === 'OTHER' && !updated.servingArrangementOther?.trim()) {
+        throw new Error('Please describe the serving arrangement when "Other" is selected.');
+      }
+      if (updated.servingArrangement !== 'OTHER') {
+        updated.servingArrangementOther = undefined;
+      } else if (updated.servingArrangementOther) {
+        updated.servingArrangementOther = updated.servingArrangementOther.trim();
       }
       const allocated = getFoodAllocatedQuantity(offerId, state.foodDonationRequests);
       if (updated.totalQuantity < allocated) {

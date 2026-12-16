@@ -8,7 +8,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { GoodsCategory, GoodsCondition, GoodsDonation, GoodsUnit } from '../../types';
 import {
   GOODS_CATEGORIES,
@@ -19,7 +19,7 @@ import {
 } from '../../utils/format';
 
 export const ProviderGoodsDonationsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [catFilter, setCatFilter] = useState('ALL');
   const [editItem, setEditItem] = useState<GoodsDonation | null>(null);
   const [closeTarget, setCloseTarget] = useState<GoodsDonation | null>(null);
@@ -47,13 +47,13 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
     setEditDesc(g.description);
   };
 
-  const handleEditSave = (e: React.FormEvent) => {
+  const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editItem) return;
     const allocated = getGoodsAllocatedQuantity(editItem.id, state.goodsDonationRequests);
     if (editQty < allocated) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.updateGoodsOffer(s, currentUser.id, editItem.id, {
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.updateGoodsOffer(editItem.id, {
         itemName: editName.trim(),
         totalQuantity: editQty,
         description: editDesc.trim(),
@@ -244,14 +244,13 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(closeTarget)}
         onClose={() => setCloseTarget(null)}
-        onConfirm={() =>
-          closeTarget &&
-          runAction((s) =>
-            pagirvuMockService.updateGoodsOffer(s, currentUser.id, closeTarget.id, {
-              status: 'CLOSED',
-            }),
-          )
-        }
+        onConfirm={() => {
+          if (closeTarget) {
+            void runAsyncAction(() =>
+              pagirvuApiService.updateGoodsOffer(closeTarget.id, { status: 'CLOSED' }),
+            );
+          }
+        }}
         title="Close Goods Listing?"
         message={`Close "${closeTarget?.itemName}"?`}
         confirmLabel="Close Listing"
@@ -262,7 +261,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
 };
 
 export const ProviderAddGoodsPage: React.FC = () => {
-  const { currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const navigate = useNavigate();
 
   const [itemName, setItemName] = useState('');
@@ -281,10 +280,10 @@ export const ProviderAddGoodsPage: React.FC = () => {
     currentOrganisation.organisationStatus === 'ACTIVE' &&
     currentOrganisation.offersGoods;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = runAction((s) =>
-      pagirvuMockService.createGoodsOffer(s, currentUser.id, currentOrganisation.id, {
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.createGoodsOffer({
         itemName: itemName.trim(),
         category,
         description: description.trim(),
@@ -293,6 +292,7 @@ export const ProviderAddGoodsPage: React.FC = () => {
         quantityUnit,
         availabilityDate,
         location: location.trim(),
+        district: currentOrganisation.city,
       }),
     );
     if (ok) navigate('/provider/goods-donations');

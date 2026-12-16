@@ -1,0 +1,309 @@
+import React, { useRef, useState } from 'react';
+import { Landmark, QrCode, Trash2, Upload } from 'lucide-react';
+import { readQrImageAsDataUrl } from '../../utils/qrUpload';
+
+export interface TrustPaymentFormValues {
+  bankName: string;
+  branchName: string;
+  accountHolderName: string;
+  accountNumber: string;
+  ifscCode: string;
+  upiId: string;
+  upiQrCodeDataUrl: string;
+  upiQrCodeFileName: string;
+  upiQrFile?: File | null;
+  officialDonationInstructions: string;
+}
+
+export const EMPTY_TRUST_PAYMENT_VALUES: TrustPaymentFormValues = {
+  bankName: '',
+  branchName: '',
+  accountHolderName: '',
+  accountNumber: '',
+  ifscCode: '',
+  upiId: '',
+  upiQrCodeDataUrl: '',
+  upiQrCodeFileName: '',
+  upiQrFile: null,
+  officialDonationInstructions: '',
+};
+
+interface TrustPaymentFieldsSectionProps {
+  values: TrustPaymentFormValues;
+  onChange: (next: TrustPaymentFormValues) => void;
+  acceptsMoneyDonations?: boolean;
+  onToggleAcceptsMoneyDonations?: (enabled: boolean) => void;
+  required?: boolean;
+  title?: string;
+  subtitle?: string;
+}
+
+export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps> = ({
+  values,
+  onChange,
+  acceptsMoneyDonations = true,
+  onToggleAcceptsMoneyDonations,
+  required = true,
+  title = 'Donation & Payment Details (Optional)',
+  subtitle = 'Only needed if your trust wants to receive direct external money donations.',
+}) => {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [qrError, setQrError] = useState<string | null>(null);
+  const reqMark = required ? ' *' : '';
+
+  const updateField = <K extends keyof TrustPaymentFormValues>(
+    field: K,
+    val: TrustPaymentFormValues[K],
+  ) => {
+    onChange({ ...values, [field]: val });
+  };
+
+  const handleQrFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setQrError(null);
+    try {
+      const { dataUrl, fileName, rawFile } = await readQrImageAsDataUrl(file);
+      onChange({
+        ...values,
+        upiQrCodeDataUrl: dataUrl,
+        upiQrCodeFileName: fileName,
+        upiQrFile: rawFile ?? file,
+      });
+    } catch (err) {
+      setQrError(err instanceof Error ? err.message : 'Unable to upload QR image.');
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleClearQr = () => {
+    setQrError(null);
+    onChange({
+      ...values,
+      upiQrCodeDataUrl: '',
+      upiQrCodeFileName: '',
+    });
+  };
+
+  return (
+    <div className="space-y-4 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6]/70 p-4 sm:p-5">
+      <div className="border-b border-[#E5E9E6] pb-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <Landmark className="h-4 w-4 text-[#126B43]" />
+              <h3 className="text-sm font-semibold text-[#182329]">{title}</h3>
+            </div>
+            {subtitle && <p className="mt-0.5 text-xs text-[#64716D]">{subtitle}</p>}
+          </div>
+          {onToggleAcceptsMoneyDonations && (
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                acceptsMoneyDonations
+                  ? 'border-[#C6E6CC] bg-[#DFF2E3] text-[#176B3C]'
+                  : 'border-[#D8DFDA] bg-white text-[#5B6763]'
+              }`}
+            >
+              {acceptsMoneyDonations ? 'Accepting Money Donations' : 'Not Accepting Money Donations'}
+            </span>
+          )}
+        </div>
+
+        {onToggleAcceptsMoneyDonations && (
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#D8DFDA] bg-white p-3 text-xs">
+            <input
+              type="checkbox"
+              checked={acceptsMoneyDonations}
+              onChange={(e) => onToggleAcceptsMoneyDonations(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-[#D8DFDA] text-[#126B43] focus:ring-[#126B43]"
+            />
+            <div>
+              <span className="font-semibold text-[#182329]">
+                Enable direct external money donations for our trust
+              </span>
+              <p className="mt-0.5 text-[#64716D]">
+                Optional — leave unchecked if your trust only receives Food &amp; Goods. You can
+                enable or update this status anytime from Trust Profile Settings.
+              </p>
+            </div>
+          </label>
+        )}
+      </div>
+
+      {!acceptsMoneyDonations ? (
+        <div className="rounded-lg border border-dashed border-[#D8DFDA] bg-white p-4 text-xs text-[#5B6763]">
+          Money donations are currently <strong className="text-[#182329]">disabled</strong> for
+          this trust. No bank account or UPI details are required — turn on the option above
+          whenever you wish to accept direct monetary transfers from donors.
+        </div>
+      ) : (
+        <>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label className="block text-xs font-medium text-[#182329]">
+            Bank Name{reqMark}
+          </label>
+          <input
+            type="text"
+            required={required}
+            value={values.bankName}
+            onChange={(e) => updateField('bankName', e.target.value)}
+            placeholder="e.g. Canara Bank"
+            className="pg-input mt-1"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-[#182329]">
+            Branch Name{reqMark}
+          </label>
+          <input
+            type="text"
+            required={required}
+            value={values.branchName}
+            onChange={(e) => updateField('branchName', e.target.value)}
+            placeholder="e.g. Tambaram"
+            className="pg-input mt-1"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-[#182329]">
+            Account Holder Name{reqMark}
+          </label>
+          <input
+            type="text"
+            required={required}
+            value={values.accountHolderName}
+            onChange={(e) => updateField('accountHolderName', e.target.value)}
+            placeholder="e.g. Annai Charitable Trust"
+            className="pg-input mt-1"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-[#182329]">
+            Account Number{reqMark}
+          </label>
+          <input
+            type="text"
+            required={required}
+            value={values.accountNumber}
+            onChange={(e) => updateField('accountNumber', e.target.value)}
+            placeholder="e.g. 0945101048291"
+            className="pg-input mt-1 font-mono"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-[#182329]">
+            IFSC Code{reqMark}
+          </label>
+          <input
+            type="text"
+            required={required}
+            value={values.ifscCode}
+            onChange={(e) => updateField('ifscCode', e.target.value.toUpperCase())}
+            placeholder="e.g. CNRB0000945"
+            className="pg-input mt-1 font-mono uppercase"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-[#182329]">
+            UPI ID{reqMark}
+          </label>
+          <input
+            type="text"
+            required={required}
+            value={values.upiId}
+            onChange={(e) => updateField('upiId', e.target.value)}
+            placeholder="e.g. annaicharitable@cnrb"
+            className="pg-input mt-1 font-mono"
+          />
+        </div>
+      </div>
+
+      {/* UPI QR Code Upload */}
+      <div className="space-y-2">
+        <label className="block text-xs font-medium text-[#182329]">
+          UPI QR Code Upload (Optional — PNG, JPG, WEBP up to 5 MB)
+        </label>
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-[#D8DFDA] bg-white p-3.5">
+          {values.upiQrCodeDataUrl ? (
+            <>
+              <img
+                src={values.upiQrCodeDataUrl}
+                alt="Uploaded Trust UPI QR Preview"
+                className="h-20 w-20 rounded-lg border border-[#E5E9E6] object-contain p-1"
+              />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="truncate text-xs font-medium text-[#182329]">
+                  {values.upiQrCodeFileName || 'uploaded-upi-qr.png'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1 text-xs font-medium text-[#182329] hover:bg-[#F7F8F6]">
+                    <Upload className="h-3.5 w-3.5" /> Replace QR
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleQrFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleClearQr}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Remove
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex w-full flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-xs text-[#64716D]">
+                <QrCode className="h-5 w-5 text-[#64716D]" />
+                <span>Upload your official trust UPI QR image so donors can view or download it.</span>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D8DFDA] bg-[#F7F8F6] px-3 py-1.5 text-xs font-semibold text-[#182329] hover:border-[#126B43] hover:text-[#126B43]">
+                <Upload className="h-3.5 w-3.5" /> Upload QR Image
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleQrFileChange}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          )}
+        </div>
+        {qrError && <p className="text-xs font-medium text-rose-700">{qrError}</p>}
+      </div>
+
+      {/* Preferred Donation Payment Instructions */}
+      <div>
+        <label className="block text-xs font-medium text-[#182329]">
+          Preferred Donation Payment Instructions{reqMark}
+        </label>
+        <textarea
+          rows={3}
+          required={required}
+          value={values.officialDonationInstructions}
+          onChange={(e) => updateField('officialDonationInstructions', e.target.value)}
+          placeholder="e.g. Direct bank transfer or cheque at the trust office. Please share UTR/reference after remittance."
+          className="pg-textarea mt-1"
+        />
+      </div>
+        </>
+      )}
+    </div>
+  );
+};

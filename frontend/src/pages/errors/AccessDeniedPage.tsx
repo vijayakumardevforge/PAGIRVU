@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { DemoModeBar } from '../../components/common/DemoModeBar';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
 import { UserRole } from '../../types';
 import { ROLE_LABELS } from '../../utils/format';
 
@@ -24,14 +23,14 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
   requiredRole,
   attemptedPath,
 }) => {
-  const { currentUser, runAction } = useDemoApp();
+  const { currentUser, logoutSession } = useDemoApp();
   const navigate = useNavigate();
 
   const homePath = currentUser ? HOME_BY_ROLE[currentUser.role] : '/login';
 
-  const handleLogout = () => {
-    const ok = runAction((s) => pagirvuMockService.logout(s));
-    if (ok) navigate('/login', { replace: true });
+  const handleLogout = async () => {
+    await logoutSession();
+    navigate('/login', { replace: true });
   };
 
   return (

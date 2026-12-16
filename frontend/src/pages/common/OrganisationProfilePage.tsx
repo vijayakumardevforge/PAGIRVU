@@ -1,18 +1,33 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Eye, FileUp, Lock, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { TamilNaduDistrictSelect } from '../../components/common/TamilNaduDistrictSelect';
+import {
+  TrustPaymentFieldsSection,
+  TrustPaymentFormValues,
+} from '../../components/common/TrustPaymentFieldsSection';
 import { DocumentPreviewModal } from '../../components/dialogs/DocumentPreviewModal';
 import { ConfirmDialog } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { useToast } from '../../context/ToastContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { DocumentType, ProviderClassification, VerificationDocument } from '../../types';
-import { DOCUMENT_TYPE_LABELS, formatDateTime, formatFileSize } from '../../utils/format';
+import {
+  DOCUMENT_TYPE_LABELS,
+  formatDateTime,
+  formatFileSize,
+  getVerificationStatusLabel,
+} from '../../utils/format';
+import {
+  createSamplePdfFile,
+  createSamplePngFile,
+  readVerificationFileAsDataUrl,
+} from '../../utils/qrUpload';
 
 export const OrganisationProfilePage: React.FC = () => {
-  const { currentUser, currentOrganisation, state, runAction } = useDemoApp();
+  const { currentUser, currentOrganisation, state, runAsyncAction, refreshWorkspace } = useDemoApp();
   const { addToast } = useToast();
   const [previewDoc, setPreviewDoc] = useState<VerificationDocument | null>(null);
   const [confirmSensitiveSave, setConfirmSensitiveSave] = useState(false);
@@ -32,12 +47,65 @@ export const OrganisationProfilePage: React.FC = () => {
   const [contactEmail, setContactEmail] = useState(currentOrganisation?.contactEmail ?? '');
   const [contactPhone, setContactPhone] = useState(currentOrganisation?.contactPhone ?? '');
   const [contactPerson, setContactPerson] = useState(currentOrganisation?.contactPerson ?? '');
-  const [officialDonationInstructions, setOfficialDonationInstructions] = useState(
-    currentOrganisation?.officialDonationInstructions ?? '',
+  const [acceptsMoneyDonations, setAcceptsMoneyDonations] = useState<boolean>(
+    currentOrganisation?.acceptsMoneyDonations ?? false,
   );
+  const [trustPayment, setTrustPayment] = useState<TrustPaymentFormValues>({
+    bankName: currentOrganisation?.bankName ?? '',
+    branchName: currentOrganisation?.branchName ?? '',
+    accountHolderName: currentOrganisation?.accountHolderName ?? '',
+    accountNumber: currentOrganisation?.accountNumber ?? '',
+    ifscCode: currentOrganisation?.ifscCode ?? '',
+    upiId: currentOrganisation?.upiId ?? '',
+    upiQrCodeDataUrl: currentOrganisation?.upiQrCodeDataUrl ?? '',
+    upiQrCodeFileName: currentOrganisation?.upiQrCodeFileName ?? '',
+    officialDonationInstructions: currentOrganisation?.officialDonationInstructions ?? '',
+  });
+
+  useEffect(() => {
+    if (!currentOrganisation) return;
+    setName(currentOrganisation.name);
+    setRegistrationNumber(currentOrganisation.registrationNumber);
+    setAddress(currentOrganisation.address);
+    setCity(currentOrganisation.city);
+    setOffersFood(currentOrganisation.offersFood);
+    setOffersGoods(currentOrganisation.offersGoods);
+    setProviderClassification(currentOrganisation.providerClassification ?? '');
+    setContactEmail(currentOrganisation.contactEmail);
+    setContactPhone(currentOrganisation.contactPhone);
+    setContactPerson(currentOrganisation.contactPerson);
+    setAcceptsMoneyDonations(
+      Boolean(
+        currentOrganisation.acceptsMoneyDonations ??
+          (currentOrganisation.bankName || currentOrganisation.upiId),
+      ),
+    );
+    setTrustPayment({
+      bankName: currentOrganisation.bankName ?? '',
+      branchName: currentOrganisation.branchName ?? '',
+      accountHolderName: currentOrganisation.accountHolderName ?? '',
+      accountNumber: currentOrganisation.accountNumber ?? '',
+      ifscCode: currentOrganisation.ifscCode ?? '',
+      upiId: currentOrganisation.upiId ?? '',
+      upiQrCodeDataUrl: currentOrganisation.upiQrCodeDataUrl ?? '',
+      upiQrCodeFileName: currentOrganisation.upiQrCodeFileName ?? '',
+      officialDonationInstructions: currentOrganisation.officialDonationInstructions ?? '',
+    });
+    setDocType(
+      currentOrganisation.organisationType === 'NGO'
+        ? 'TRUST_NGO_REGISTRATION'
+        : currentOrganisation.isIndividualOrganizer
+          ? 'AADHAAR_CARD'
+          : 'ORG_REGISTRATION',
+    );
+  }, [currentOrganisation?.id, currentOrganisation?.acceptsMoneyDonations]);
 
   const [docType, setDocType] = useState<DocumentType>(
-    currentOrganisation?.organisationType === 'NGO' ? 'TRUST_NGO_REGISTRATION' : 'ORG_REGISTRATION',
+    currentOrganisation?.organisationType === 'NGO'
+      ? 'TRUST_NGO_REGISTRATION'
+      : currentOrganisation?.isIndividualOrganizer
+        ? 'AADHAAR_CARD'
+        : 'ORG_REGISTRATION',
   );
   const [customDocLabel, setCustomDocLabel] = useState('');
   const [replaceDocId, setReplaceDocId] = useState('');
@@ -65,8 +133,8 @@ export const OrganisationProfilePage: React.FC = () => {
     (currentOrganisation.providerClassification ?? '') !== providerClassification;
 
   const performSave = () => {
-    runAction((s) =>
-      pagirvuMockService.updateOrganisationProfile(s, currentUser.id, currentOrganisation.id, {
+    void runAsyncAction(() =>
+      pagirvuApiService.updateOrganisationProfile(currentOrganisation.organisationType, {
         name,
         registrationNumber,
         address,
@@ -75,18 +143,46 @@ export const OrganisationProfilePage: React.FC = () => {
         offersGoods,
         providerClassification:
           currentOrganisation.organisationType === 'PROVIDER'
-            ? (providerClassification || null)
+            ? providerClassification || null
             : null,
         contactEmail,
         contactPhone,
         contactPerson,
-        officialDonationInstructions,
+        ...(currentOrganisation.organisationType === 'NGO'
+          ? { acceptsMoneyDonations, ...(acceptsMoneyDonations ? trustPayment : {}) }
+          : {}),
       }),
     );
   };
 
   const handleSaveSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (currentOrganisation.organisationType === 'NGO' && acceptsMoneyDonations) {
+      if (
+        !trustPayment.bankName.trim() ||
+        !trustPayment.branchName.trim() ||
+        !trustPayment.accountHolderName.trim() ||
+        !trustPayment.accountNumber.trim() ||
+        !trustPayment.ifscCode.trim() ||
+        !trustPayment.upiId.trim() ||
+        !trustPayment.officialDonationInstructions.trim()
+      ) {
+        addToast({
+          type: 'error',
+          title: 'Payment details required',
+          description: 'Please fill all bank & UPI fields, or turn off direct money donations.',
+        });
+        return;
+      }
+      if (!trustPayment.upiId.includes('@')) {
+        addToast({
+          type: 'error',
+          title: 'Invalid UPI ID',
+          description: 'Please enter a valid UPI ID (for example: trustname@bank).',
+        });
+        return;
+      }
+    }
     if (currentOrganisation.verificationStatus === 'APPROVED' && sensitiveChanged) {
       setConfirmSensitiveSave(true);
     } else {
@@ -94,61 +190,62 @@ export const OrganisationProfilePage: React.FC = () => {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setUploadError('');
     const file = e.target.files?.[0];
     if (!file) return;
-    const allowed: ('application/pdf' | 'image/jpeg' | 'image/png')[] = [
-      'application/pdf',
-      'image/jpeg',
-      'image/png',
-    ];
-    if (!allowed.includes(file.type as 'application/pdf' | 'image/jpeg' | 'image/png')) {
-      setUploadError('Only PDF, JPG, or PNG files up to 5 MB are allowed.');
-      return;
+    try {
+      const uploaded = await readVerificationFileAsDataUrl(file);
+      await runAsyncAction(() =>
+        pagirvuApiService.uploadDocument(
+          currentOrganisation.organisationType,
+          docType,
+          uploaded.rawFile ?? file,
+          docType === 'OTHER' ? customDocLabel : undefined,
+        ),
+      );
+      setReplaceDocId('');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Unable to upload file.');
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError('Uploaded file exceeds 5 MB limit.');
-      return;
-    }
-    runAction((s) =>
-      pagirvuMockService.uploadVerificationDocument(s, currentUser.id, currentOrganisation.id, {
-        documentType: docType,
-        customDocumentLabel: docType === 'OTHER' ? customDocLabel : undefined,
-        fileName: file.name,
-        contentType: file.type as 'application/pdf' | 'image/jpeg' | 'image/png',
-        fileSizeBytes: file.size,
-        replaceDocId: replaceDocId || undefined,
-      }),
-    );
-    setReplaceDocId('');
   };
 
   const handleUploadDemoFile = () => {
     setUploadError('');
-    runAction((s) =>
-      pagirvuMockService.uploadVerificationDocument(s, currentUser.id, currentOrganisation.id, {
-        documentType: docType,
-        customDocumentLabel: docType === 'OTHER' ? customDocLabel : undefined,
-        fileName:
-          docType === 'FSSAI_LICENSE'
-            ? 'renewed_fssai_license_2027.pdf'
-            : 'updated_supporting_document.pdf',
-        contentType: 'application/pdf',
-        fileSizeBytes: 915000,
-        replaceDocId: replaceDocId || undefined,
-      }),
+    const isPng =
+      docType === 'AADHAAR_CARD' || docType === 'PAN_CARD' || docType === 'PROFILE_PHOTO';
+    const fileName =
+      docType === 'FSSAI_LICENSE'
+        ? 'renewed_fssai_license_2027.pdf'
+        : docType === 'AADHAAR_CARD'
+          ? 'demo_aadhaar_identity.png'
+          : docType === 'PAN_CARD'
+            ? 'demo_pan_optional.png'
+            : docType === 'PROFILE_PHOTO'
+              ? 'demo_organiser_photo.png'
+              : 'updated_supporting_document.pdf';
+    const sampleFile = isPng ? createSamplePngFile(fileName) : createSamplePdfFile(fileName);
+    void runAsyncAction(() =>
+      pagirvuApiService.uploadDocument(
+        currentOrganisation.organisationType,
+        docType,
+        sampleFile,
+        docType === 'OTHER' ? customDocLabel : undefined,
+      ),
     );
     setReplaceDocId('');
   };
 
   const handleSubmitForReview = () => {
-    runAction((s) =>
-      pagirvuMockService.submitOrganisationForReview(s, currentUser.id, currentOrganisation.id),
-    );
+    void refreshWorkspace();
+    addToast({
+      type: 'info',
+      title: 'Verification status synchronized',
+      description: 'Uploaded documents are queued for Admin review.',
+    });
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 8) {
       addToast({
@@ -158,7 +255,9 @@ export const OrganisationProfilePage: React.FC = () => {
       });
       return;
     }
-    const ok = runAction((s) => pagirvuMockService.changeDemoPassword(s, currentUser.id));
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.changePassword(currentPassword, newPassword),
+    );
     if (ok) {
       setCurrentPassword('');
       setNewPassword('');
@@ -168,19 +267,42 @@ export const OrganisationProfilePage: React.FC = () => {
   const availableDocTypes: DocumentType[] =
     currentOrganisation.organisationType === 'NGO'
       ? ['TRUST_NGO_REGISTRATION', 'ORG_REGISTRATION', 'OTHER']
-      : offersFood
-        ? ['ORG_REGISTRATION', 'FSSAI_LICENSE', 'OTHER']
-        : ['ORG_REGISTRATION', 'OTHER'];
+      : currentOrganisation.isIndividualOrganizer
+        ? ['AADHAAR_CARD', 'PAN_CARD', 'PROFILE_PHOTO', 'OTHER']
+        : offersFood
+          ? ['ORG_REGISTRATION', 'FSSAI_LICENSE', 'OTHER']
+          : ['ORG_REGISTRATION', 'OTHER'];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Organisation Profile & Verification"
+        title={
+          currentOrganisation.isIndividualOrganizer
+            ? 'Event Organiser Profile & Identity Verification'
+            : 'Organisation Profile & Verification'
+        }
         description="Ordinary contact updates retain APPROVED status; sensitive legal/address/capability or document changes trigger PENDING re-verification."
         badge={
-          <div className="flex gap-1.5">
-            <StatusBadge status={currentOrganisation.verificationStatus} />
+          <div className="flex flex-wrap gap-1.5">
+            <StatusBadge
+              status={currentOrganisation.verificationStatus}
+              label={getVerificationStatusLabel(
+                currentOrganisation.verificationStatus,
+                currentOrganisation.isIndividualOrganizer,
+              )}
+            />
             <StatusBadge status={currentOrganisation.organisationStatus} />
+            {currentOrganisation.organisationType === 'NGO' && (
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                  acceptsMoneyDonations
+                    ? 'border-[#C6E6CC] bg-[#DFF2E3] text-[#176B3C]'
+                    : 'border-[#D8DFDA] bg-[#F7F8F6] text-[#5B6763]'
+                }`}
+              >
+                {acceptsMoneyDonations ? 'Accepting Money Donations' : 'Not Accepting Money Donations'}
+              </span>
+            )}
           </div>
         }
         actions={
@@ -226,7 +348,9 @@ export const OrganisationProfilePage: React.FC = () => {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-[#182329]">
-                  Legal Organisation Name *
+                  {currentOrganisation.isIndividualOrganizer
+                    ? 'Event / Organiser Title *'
+                    : 'Legal Organisation Name *'}
                 </label>
                 <input
                   type="text"
@@ -236,23 +360,41 @@ export const OrganisationProfilePage: React.FC = () => {
                   className="pg-input mt-1"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-[#182329]">
-                  Registration Number *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={registrationNumber}
-                  onChange={(e) => setRegistrationNumber(e.target.value)}
-                  className="pg-input mt-1"
-                />
-              </div>
+              {!currentOrganisation.isIndividualOrganizer ? (
+                <div>
+                  <label className="block text-xs font-medium text-[#182329]">
+                    Registration Number *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={registrationNumber}
+                    onChange={(e) => setRegistrationNumber(e.target.value)}
+                    className="pg-input mt-1"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-medium text-[#182329]">
+                    Event Name &amp; Date
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={`${currentOrganisation.eventName ?? 'Event'}${
+                      currentOrganisation.eventDate ? ` (${currentOrganisation.eventDate})` : ''
+                    }`}
+                    className="pg-input mt-1 bg-[#F7F8F6] text-[#64716D]"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#182329]">Address *</label>
+                <label className="block text-xs font-medium text-[#182329]">
+                  {currentOrganisation.isIndividualOrganizer ? 'Event Location *' : 'Address *'}
+                </label>
                 <input
                   type="text"
                   required
@@ -262,13 +404,13 @@ export const OrganisationProfilePage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#182329]">City *</label>
-                <input
-                  type="text"
-                  required
+                <label className="block text-xs font-medium text-[#182329]">
+                  Tamil Nadu District *
+                </label>
+                <TamilNaduDistrictSelect
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="pg-input mt-1"
+                  onChange={setCity}
+                  className="mt-1"
                 />
               </div>
             </div>
@@ -322,21 +464,6 @@ export const OrganisationProfilePage: React.FC = () => {
                 </div>
               </div>
 
-              {currentOrganisation.organisationType === 'NGO' && (
-                <div>
-                  <label className="block text-xs font-medium text-[#182329]">
-                    Official Contact &amp; Direct Money Donation Instructions (Phase 4 Display)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={officialDonationInstructions}
-                    onChange={(e) => setOfficialDonationInstructions(e.target.value)}
-                    className="pg-textarea mt-1"
-                    placeholder="Official Trust bank/UPI handle or office cheque contact details. Never store bank passwords or UPI PINs."
-                  />
-                </div>
-              )}
-
               <div className="flex items-center justify-between rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-3.5 py-2.5 text-xs text-[#64716D]">
                 <span className="flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5 text-[#7E8985]" />
@@ -345,6 +472,18 @@ export const OrganisationProfilePage: React.FC = () => {
                 </span>
               </div>
             </div>
+
+            {currentOrganisation.organisationType === 'NGO' && (
+              <TrustPaymentFieldsSection
+                values={trustPayment}
+                onChange={setTrustPayment}
+                acceptsMoneyDonations={acceptsMoneyDonations}
+                onToggleAcceptsMoneyDonations={setAcceptsMoneyDonations}
+                required={acceptsMoneyDonations}
+                title="3. Donation & Payment Details (Optional)"
+                subtitle="Toggle on if your trust accepts direct external money donations, and update this status anytime."
+              />
+            )}
 
             {/* Section 3: Donation Capabilities */}
             {currentOrganisation.organisationType === 'PROVIDER' && (
@@ -541,7 +680,13 @@ export const OrganisationProfilePage: React.FC = () => {
               <div>
                 <div className="text-[#64716D]">Verification Status</div>
                 <div className="mt-1">
-                  <StatusBadge status={currentOrganisation.verificationStatus} />
+                  <StatusBadge
+                    status={currentOrganisation.verificationStatus}
+                    label={getVerificationStatusLabel(
+                      currentOrganisation.verificationStatus,
+                      currentOrganisation.isIndividualOrganizer,
+                    )}
+                  />
                 </div>
               </div>
               <div>

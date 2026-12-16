@@ -14,26 +14,101 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PAGIRVU_IMAGES } from '../../assets/images';
 import { EmptyState } from '../../components/common/EmptyState';
+import {
+  FoodDistanceInfoCard,
+  ProviderDistrictProximityCard,
+} from '../../components/common/FoodDistanceInfoCard';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
-import { FoodDonation, FoodType, FoodUnit, MealCategory } from '../../types';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
+import { FoodDonation, FoodType, MealCategory, ServingArrangement } from '../../types';
 import {
-  FOOD_UNITS,
   formatDateTime,
+  formatServingArrangement,
   getEffectiveFoodStatus,
   getFoodAllocatedQuantity,
   getFoodRemainingQuantity,
   MEAL_CATEGORIES,
+  SERVING_ARRANGEMENT_OPTIONS,
   toDateInputValue,
   toDateTimeInputValue,
 } from '../../utils/format';
 
+interface ServingArrangementSelectorProps {
+  value: ServingArrangement | '';
+  otherValue: string;
+  onChange: (next: ServingArrangement) => void;
+  onOtherChange: (next: string) => void;
+}
+
+const ServingArrangementSelector: React.FC<ServingArrangementSelectorProps> = ({
+  value,
+  otherValue,
+  onChange,
+  onOtherChange,
+}) => (
+  <div className="space-y-2.5">
+    <label className="block text-xs font-medium text-[#46524E]">
+      How will the food be served to beneficiaries? *
+    </label>
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {SERVING_ARRANGEMENT_OPTIONS.map((opt) => {
+        const selected = value === opt.value;
+        return (
+          <label
+            key={opt.value}
+            className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition-colors ${
+              selected
+                ? 'border-[#126B43] bg-[#F2FAF5] ring-1 ring-[#126B43]/20'
+                : 'border-[#D8DFDA] bg-white hover:border-[#9DB5A9]'
+            }`}
+          >
+            <input
+              type="radio"
+              name="servingArrangement"
+              value={opt.value}
+              checked={selected}
+              onChange={() => {
+                onChange(opt.value);
+                if (opt.value !== 'OTHER') {
+                  onOtherChange('');
+                }
+              }}
+              className="mt-0.5 h-4 w-4 accent-[#126B43]"
+            />
+            <span className="space-y-0.5 text-xs">
+              <span className="block font-semibold text-[#182329]">{opt.label}</span>
+              <span className="block text-[#64716D] leading-snug">{opt.description}</span>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+
+    {value === 'OTHER' && (
+      <div className="pt-1">
+        <label className="block text-xs font-medium text-[#46524E]">
+          Describe Serving Arrangement *
+        </label>
+        <textarea
+          name="servingArrangementOther"
+          rows={2}
+          required
+          value={otherValue}
+          onChange={(e) => onOtherChange(e.target.value)}
+          className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+          placeholder="Describe how the food will be served or handed over..."
+        />
+      </div>
+    )}
+  </div>
+);
+
 export const ProviderFoodDonationsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SURPLUS' | 'PLANNED'>('ALL');
   const [editItem, setEditItem] = useState<FoodDonation | null>(null);
   const [closeTarget, setCloseTarget] = useState<FoodDonation | null>(null);
@@ -51,12 +126,21 @@ export const ProviderFoodDonationsPage: React.FC = () => {
       (typeFilter === 'ALL' || f.foodType === typeFilter),
   );
 
+  const [editServingArrangement, setEditServingArrangement] = useState<ServingArrangement>('READY_TO_SERVE');
+  const [editServingArrangementOther, setEditServingArrangementOther] = useState('');
+  const [editAllowCrossDistrict, setEditAllowCrossDistrict] = useState(false);
+  const [editMaxKm, setEditMaxKm] = useState<number>(50);
+
   const openEdit = (f: FoodDonation) => {
     setEditError('');
     setEditItem(f);
+    setEditServingArrangement(f.servingArrangement ?? 'READY_TO_SERVE');
+    setEditServingArrangementOther(f.servingArrangementOther ?? '');
+    setEditAllowCrossDistrict(Boolean(f.allowCrossDistrict));
+    setEditMaxKm(f.maxTransportDistanceKm ?? 50);
   };
 
-  const handleEditSave = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleEditSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editItem) return;
     setEditError('');
@@ -80,6 +164,14 @@ export const ProviderFoodDonationsPage: React.FC = () => {
       setEditError('Please fill in all required listing and date/time fields.');
       return;
     }
+    if (editServingArrangement === 'OTHER' && !editServingArrangementOther.trim()) {
+      setEditError('Please describe the serving arrangement when Other is selected.');
+      return;
+    }
+    if (editAllowCrossDistrict && (!Number.isFinite(editMaxKm) || editMaxKm < 1 || editMaxKm > 1000)) {
+      setEditError('Please enter a valid transport distance between 1 and 1000 km.');
+      return;
+    }
 
     const allocated = getFoodAllocatedQuantity(editItem.id, state.foodDonationRequests);
     if (!Number.isFinite(totalQuantity) || totalQuantity < Math.max(1, allocated)) {
@@ -98,15 +190,19 @@ export const ProviderFoodDonationsPage: React.FC = () => {
       return;
     }
 
-    const ok = runAction((s) =>
-      pagirvuMockService.updateFoodOffer(s, currentUser.id, editItem.id, {
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.updateFoodOffer(editItem.id, {
         foodName,
         totalQuantity,
         description,
         preparationDatetime,
         lastConsumptionDatetime,
         deliveryTime,
-        availabilityDate,
+        servingArrangement: editServingArrangement,
+        servingArrangementOther:
+          editServingArrangement === 'OTHER' ? editServingArrangementOther.trim() : undefined,
+        allowCrossDistrict: editAllowCrossDistrict,
+        maxTransportDistanceKm: editAllowCrossDistrict ? editMaxKm : null,
       }),
     );
     if (ok) setEditItem(null);
@@ -201,6 +297,15 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                     <span className="col-span-2 flex items-center gap-1 text-rose-700 font-medium">
                       <Clock className="h-3.5 w-3.5" /> Consume by:{' '}
                       {formatDateTime(offer.lastConsumptionDatetime)}
+                    </span>
+                    <span className="col-span-2 text-[#46524E]">
+                      Serving:{' '}
+                      <strong className="text-navy-900">
+                        {formatServingArrangement(
+                          offer.servingArrangement,
+                          offer.servingArrangementOther,
+                        )}
+                      </strong>
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -334,6 +439,46 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
+            <ServingArrangementSelector
+              value={editServingArrangement}
+              otherValue={editServingArrangementOther}
+              onChange={setEditServingArrangement}
+              onOtherChange={setEditServingArrangementOther}
+            />
+            <div className="rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-3.5 space-y-2.5 text-xs">
+              <label className="flex cursor-pointer items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={editAllowCrossDistrict}
+                  onChange={(e) => setEditAllowCrossDistrict(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-[#126B43]"
+                />
+                <span>
+                  <strong className="text-[#182329]">
+                    Also share with NGOs in nearby districts
+                  </strong>
+                  <span className="block text-[#64716D]">
+                    Unchecked = visible to {editItem.district ?? currentOrganisation.city} NGOs only.
+                  </span>
+                </span>
+              </label>
+              {editAllowCrossDistrict && (
+                <div>
+                  <label className="block font-medium text-[#182329]">
+                    Maximum transport distance you are OK with (km) *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    required
+                    value={editMaxKm}
+                    onChange={(e) => setEditMaxKm(Number(e.target.value))}
+                    className="mt-1 w-40 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-sm"
+                  />
+                </div>
+              )}
+            </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -356,14 +501,13 @@ export const ProviderFoodDonationsPage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(closeTarget)}
         onClose={() => setCloseTarget(null)}
-        onConfirm={() =>
-          closeTarget &&
-          runAction((s) =>
-            pagirvuMockService.updateFoodOffer(s, currentUser.id, closeTarget.id, {
-              status: 'CLOSED',
-            }),
-          )
-        }
+        onConfirm={() => {
+          if (closeTarget) {
+            void runAsyncAction(() =>
+              pagirvuApiService.updateFoodOffer(closeTarget.id, { status: 'CLOSED' }),
+            );
+          }
+        }}
         title="Close Food Listing?"
         message={`Close "${closeTarget?.foodName}"? Existing accepted allocations remain valid, but no new NGO requests can be made.`}
         confirmLabel="Close Listing"
@@ -374,7 +518,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
 };
 
 export const ProviderAddFoodPage: React.FC = () => {
-  const { currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const navigate = useNavigate();
 
   const initialDates = useMemo(() => {
@@ -390,6 +534,10 @@ export const ProviderAddFoodPage: React.FC = () => {
   }, []);
 
   const [safetyAccepted, setSafetyAccepted] = useState(true);
+  const [servingArrangement, setServingArrangement] = useState<ServingArrangement | ''>('');
+  const [servingArrangementOther, setServingArrangementOther] = useState('');
+  const [allowCrossDistrict, setAllowCrossDistrict] = useState(false);
+  const [maxTransportDistanceKm, setMaxTransportDistanceKm] = useState(50);
   const [error, setError] = useState('');
 
   if (!currentUser || !currentOrganisation) return null;
@@ -399,7 +547,7 @@ export const ProviderAddFoodPage: React.FC = () => {
     currentOrganisation.organisationStatus === 'ACTIVE' &&
     currentOrganisation.offersFood;
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     const fd = new FormData(e.currentTarget);
@@ -408,7 +556,6 @@ export const ProviderAddFoodPage: React.FC = () => {
     const foodType = String(fd.get('foodType') ?? 'SURPLUS') as FoodType;
     const mealCategory = String(fd.get('mealCategory') ?? 'LUNCH') as MealCategory;
     const totalQuantity = Number(fd.get('totalQuantity'));
-    const quantityUnit = String(fd.get('quantityUnit') ?? 'SERVINGS') as FoodUnit;
     const estimatedServings = Number(fd.get('estimatedServings'));
     const preparationDatetime = String(fd.get('preparationDatetime') ?? '').trim();
     const lastConsumptionDatetime = String(fd.get('lastConsumptionDatetime') ?? '').trim();
@@ -428,6 +575,14 @@ export const ProviderAddFoodPage: React.FC = () => {
       setError('Please complete all required fields and date/time values.');
       return;
     }
+    if (!servingArrangement) {
+      setError('Please select how the food will be served to beneficiaries.');
+      return;
+    }
+    if (servingArrangement === 'OTHER' && !servingArrangementOther.trim()) {
+      setError('Please describe the serving arrangement when Other is selected.');
+      return;
+    }
     const prepDate = new Date(preparationDatetime);
     const consumeDate = new Date(lastConsumptionDatetime);
     if (Number.isNaN(prepDate.getTime()) || Number.isNaN(consumeDate.getTime())) {
@@ -442,19 +597,31 @@ export const ProviderAddFoodPage: React.FC = () => {
       setError('Last-consumption deadline must be in the future; expired food cannot be listed.');
       return;
     }
-    const ok = runAction((s) =>
-      pagirvuMockService.createFoodOffer(s, currentUser.id, currentOrganisation.id, {
+    if (
+      allowCrossDistrict &&
+      (!Number.isFinite(maxTransportDistanceKm) ||
+        maxTransportDistanceKm < 1 ||
+        maxTransportDistanceKm > 1000)
+    ) {
+      setError('Please enter a valid transport distance between 1 and 1000 km.');
+      return;
+    }
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.createFoodOffer({
         foodName,
         description,
+        servingArrangement,
+        servingArrangementOther:
+          servingArrangement === 'OTHER' ? servingArrangementOther.trim() : undefined,
         foodType,
         mealCategory,
-        totalQuantity,
-        quantityUnit,
-        estimatedServings,
+        estimatedServings: estimatedServings || totalQuantity,
         preparationDatetime,
         lastConsumptionDatetime,
-        availabilityDate,
         location,
+        district: currentOrganisation.city,
+        allowCrossDistrict,
+        maxTransportDistanceKm: allowCrossDistrict ? maxTransportDistanceKm : null,
         deliveryTime,
         safetyDeclarationAccepted: safetyAccepted,
       }),
@@ -525,7 +692,14 @@ export const ProviderAddFoodPage: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <ServingArrangementSelector
+            value={servingArrangement}
+            otherValue={servingArrangementOther}
+            onChange={setServingArrangement}
+            onOtherChange={setServingArrangementOther}
+          />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-[#46524E]">Meal Category *</label>
               <select
@@ -550,20 +724,6 @@ export const ProviderAddFoodPage: React.FC = () => {
                 defaultValue={50}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#46524E]">Controlled Unit *</label>
-              <select
-                name="quantityUnit"
-                defaultValue="SERVINGS"
-                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-              >
-                {FOOD_UNITS.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
@@ -646,6 +806,104 @@ export const ProviderAddFoodPage: React.FC = () => {
             </div>
           </div>
 
+          <div className="rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 space-y-3 text-xs">
+            <div>
+              <p className="font-semibold text-[#182329]">
+                District Reach &amp; Food Transport Limit *
+              </p>
+              <p className="mt-0.5 text-[#64716D]">
+                By default, food listings are shown only to verified trusts in{' '}
+                <strong>{currentOrganisation.city}</strong> to avoid long-distance spoilage.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${
+                  !allowCrossDistrict
+                    ? 'border-[#126B43] bg-[#F2FAF5] ring-1 ring-[#126B43]/20'
+                    : 'border-[#D8DFDA] bg-white'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="crossDistrictReach"
+                  checked={!allowCrossDistrict}
+                  onChange={() => setAllowCrossDistrict(false)}
+                  className="mt-0.5 h-4 w-4 accent-[#126B43]"
+                />
+                <span>
+                  <span className="block font-semibold text-[#182329]">
+                    Same District Only ({currentOrganisation.city})
+                  </span>
+                  <span className="block text-[#64716D]">
+                    Only trusts inside {currentOrganisation.city} will see this food listing.
+                  </span>
+                </span>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${
+                  allowCrossDistrict
+                    ? 'border-[#126B43] bg-[#F2FAF5] ring-1 ring-[#126B43]/20'
+                    : 'border-[#D8DFDA] bg-white'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="crossDistrictReach"
+                  checked={allowCrossDistrict}
+                  onChange={() => setAllowCrossDistrict(true)}
+                  className="mt-0.5 h-4 w-4 accent-[#126B43]"
+                />
+                <span>
+                  <span className="block font-semibold text-[#182329]">
+                    Yes — OK to Transport to Nearby Districts
+                  </span>
+                  <span className="block text-[#64716D]">
+                    Specify how many km you are willing to deliver/coordinate across districts.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            {allowCrossDistrict && (
+              <div className="rounded-lg border border-[#C6E6CC] bg-white p-3.5 space-y-1.5">
+                <label className="block text-xs font-semibold text-[#182329]">
+                  How many km are you OK to transport food to another district? *
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    required
+                    value={maxTransportDistanceKm}
+                    onChange={(e) => setMaxTransportDistanceKm(Number(e.target.value))}
+                    className="w-36 rounded-lg border border-[#D8DFDA] px-3 py-1.5 text-sm font-semibold text-[#182329]"
+                  />
+                  <span className="text-[11px] text-[#64716D]">
+                    km (NGOs outside {currentOrganisation.city} will see this food in Available Food
+                    only if within <strong>{maxTransportDistanceKm || 0} km</strong>)
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <ProviderDistrictProximityCard
+            providerName={currentOrganisation.name}
+            providerDistrict={currentOrganisation.city}
+            pickupLocation={currentOrganisation.address}
+            allowCrossDistrict={allowCrossDistrict}
+            maxTransportDistanceKm={allowCrossDistrict ? maxTransportDistanceKm : null}
+            ngos={state.organisations.filter(
+              (o) =>
+                o.organisationType === 'NGO' &&
+                o.verificationStatus === 'APPROVED' &&
+                o.organisationStatus === 'ACTIVE',
+            )}
+          />
+
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
             <div className="flex items-start gap-2.5">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -711,6 +969,14 @@ export const ProviderFoodDetailPage: React.FC = () => {
   const allocated = getFoodAllocatedQuantity(offer.id, state.foodDonationRequests);
   const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
   const effectiveStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
+  const providerOrg = state.organisations.find((o) => o.id === offer.providerOrganisationId);
+  const providerDistrict = offer.district ?? providerOrg?.city ?? 'Unspecified';
+  const approvedNgos = state.organisations.filter(
+    (o) =>
+      o.organisationType === 'NGO' &&
+      o.verificationStatus === 'APPROVED' &&
+      o.organisationStatus === 'ACTIVE',
+  );
 
   return (
     <div className="space-y-6">
@@ -735,6 +1001,12 @@ export const ProviderFoodDetailPage: React.FC = () => {
             </div>
             <h1 className="text-2xl font-bold text-navy-900">{offer.foodName}</h1>
             <p className="text-sm text-[#64716D]">{offer.description}</p>
+            <div className="rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-3.5 py-2.5 text-xs">
+              <span className="font-medium text-[#64716D]">Serving Arrangement: </span>
+              <span className="font-semibold text-navy-900">
+                {formatServingArrangement(offer.servingArrangement, offer.servingArrangementOther)}
+              </span>
+            </div>
             {effectiveStatus === 'EXPIRED' && (
               <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
                 This food listing has passed its consume-by deadline and is EXPIRED. New NGO requests, acceptances, and handover dispatches are blocked.
@@ -775,14 +1047,25 @@ export const ProviderFoodDetailPage: React.FC = () => {
               </div>
               <div>
                 <span className="text-[#64716D] flex items-center gap-1">
-                  <MapPin className="h-3 w-3" /> Location
+                  <MapPin className="h-3 w-3" /> District &amp; Location
                 </span>
-                <p className="font-medium">{offer.location}</p>
+                <p className="font-medium">
+                  {providerDistrict} • {offer.location}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      <ProviderDistrictProximityCard
+        providerName={providerOrg?.name ?? 'Provider'}
+        providerDistrict={providerDistrict}
+        pickupLocation={offer.location}
+        allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
+        maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
+        ngos={approvedNgos}
+      />
 
       <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <h2 className="mb-3 text-base font-semibold text-navy-900">
@@ -798,18 +1081,30 @@ export const ProviderFoodDetailPage: React.FC = () => {
               return (
                 <div
                   key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5E9E6] p-3.5 text-xs"
+                  className="flex flex-col gap-3 rounded-lg border border-[#E5E9E6] p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
-                    <p className="text-sm font-semibold text-navy-900">{ngo?.name}</p>
-                    <p className="text-[#64716D]">
-                      Initiated by {r.initiatedBy} • Proposed: {r.proposedQuantity}{' '}
-                      {offer.quantityUnit}
-                      {r.agreedQuantity ? ` • Agreed: ${r.agreedQuantity} ${offer.quantityUnit}` : ''}
-                    </p>
-                    <p className="text-[#64716D]">
-                      Handover Batches: {batches.length}
-                    </p>
+                  <div className="space-y-2 flex-1">
+                    <div>
+                      <p className="text-sm font-semibold text-navy-900">{ngo?.name}</p>
+                      <p className="text-[#64716D]">
+                        Initiated by {r.initiatedBy} • Proposed: {r.proposedQuantity}{' '}
+                        {offer.quantityUnit}
+                        {r.agreedQuantity ? ` • Agreed: ${r.agreedQuantity} ${offer.quantityUnit}` : ''}
+                      </p>
+                      <p className="text-[#64716D]">
+                        Handover Batches: {batches.length}
+                      </p>
+                    </div>
+                    <FoodDistanceInfoCard
+                      compact
+                      providerName={providerOrg?.name ?? 'Provider'}
+                      providerDistrict={providerDistrict}
+                      providerLocation={offer.location}
+                      ngoName={ngo?.name}
+                      ngoDistrict={ngo?.city}
+                      allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
+                      maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
+                    />
                   </div>
                   <StatusBadge status={r.status} />
                 </div>

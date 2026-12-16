@@ -39,8 +39,29 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   ORG_REGISTRATION: 'Organisation Registration Certificate',
   TRUST_NGO_REGISTRATION: 'Trust / NGO Registration (12A / 80G / Darpan)',
   FSSAI_LICENSE: 'FSSAI Food Safety License / Registration',
+  AADHAAR_CARD: 'Aadhaar Card (Identity Verification)',
+  PAN_CARD: 'PAN Card (Optional)',
+  PROFILE_PHOTO: 'Recent Photograph / Profile Photo',
   OTHER: 'Other Supporting Document',
 };
+
+export function getVerificationStatusLabel(
+  status: string,
+  isIndividualOrganizer?: boolean | null,
+): string {
+  switch (status) {
+    case 'PENDING':
+      return 'Pending';
+    case 'UNDER_REVIEW':
+      return 'Under Review';
+    case 'APPROVED':
+      return isIndividualOrganizer ? 'Verified' : 'Approved';
+    case 'REJECTED':
+      return 'Rejected';
+    default:
+      return status.replace(/_/g, ' ');
+  }
+}
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   MANAGER_OWNER: 'Manager / Owner',
@@ -214,4 +235,49 @@ export function getGoodsSentForRequest(
   return handovers
     .filter((h) => h.goodsDonationRequestId === requestId)
     .reduce((sum, h) => sum + h.quantitySent, 0);
+}
+
+export type FoodServingArrangementOption = {
+  value: FoodDonation['servingArrangement'];
+  label: string;
+  description: string;
+};
+
+export const SERVING_ARRANGEMENT_OPTIONS: ReadonlyArray<FoodServingArrangementOption> = [
+  {
+    value: 'NGO_WILL_SERVE',
+    label: 'Trust/NGO will serve the food',
+    description:
+      'The donor provides the food, and the trust/NGO handles serving it to beneficiaries.',
+  },
+  {
+    value: 'INDIVIDUALLY_PACKED',
+    label: 'Individually packed meals',
+    description:
+      'The donor provides food in individual meal packages, ready for distribution.',
+  },
+  {
+    value: 'READY_TO_SERVE',
+    label: 'Ready-to-serve food',
+    description:
+      'The food is supplied in containers, and the trust/NGO distributes it directly.',
+  },
+  {
+    value: 'OTHER',
+    label: 'Other',
+    description: 'Describe the serving arrangement.',
+  },
+];
+
+export function formatServingArrangement(
+  arrangement?: FoodDonation['servingArrangement'] | null,
+  customDescription?: string | null,
+): string {
+  if (!arrangement) return '—';
+  const match = SERVING_ARRANGEMENT_OPTIONS.find((item) => item.value === arrangement);
+  if (arrangement === 'OTHER') {
+    const trimmed = customDescription?.trim();
+    return trimmed ? `Other — ${trimmed}` : 'Other';
+  }
+  return match ? match.label : formatEnumLabel(arrangement);
 }

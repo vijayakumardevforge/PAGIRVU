@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { SharedAuditLogsView, SharedReportsPanel } from '../../components/common/SharedMonitoringViews';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 
 export const AdminReportsPage: React.FC = () => (
   <div className="space-y-6">
@@ -25,16 +25,16 @@ export const AdminAuditHistoryPage: React.FC = () => (
 );
 
 export const AdminProfilePage: React.FC = () => {
-  const { currentUser, runAction } = useDemoApp();
+  const { currentUser, runAsyncAction } = useDemoApp();
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
 
   if (!currentUser) return null;
 
-  const handlePw = (e: React.FormEvent) => {
+  const handlePw = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPw.length < 8) return;
-    const ok = runAction((s) => pagirvuMockService.changeDemoPassword(s, currentUser.id));
+    const ok = await runAsyncAction(() => pagirvuApiService.changePassword(currentPw, newPw));
     if (ok) {
       setCurrentPw('');
       setNewPw('');

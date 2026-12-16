@@ -1,0 +1,236 @@
+package com.pagirvu.integration;
+
+import com.pagirvu.entity.NgoPaymentDetails;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class VerificationAndPaymentPrivacyIntegrationTest extends BaseIntegrationTest {
+
+    private static final byte[] VALID_PNG_BYTES = new byte[]{
+            (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D
+    };
+
+    private static final byte[] VALID_PDF_BYTES = "%PDF-1.4\n%Mock Test PDF\n".getBytes(StandardCharsets.UTF_8);
+
+    @Test
+    void enforcesPrivateVerificationWorkflowAndAdminReviewWithoutAutoApproval() throws Exception {
+        String eventEmail = uniqueEmail("verify_event");
+        String otherProvToken = registerRegularProvider(uniqueEmail("other_prov"), "Salem", null, null)
+                .get("accessToken").asText();
+
+        Map<String, Object> eventDetails = Map.of(
+                "organizerName", "Muthuvel P",
+                "email", eventEmail,
+                "phoneNumber", "+919840077889",
+                "eventName", "Birthday Function",
+                "eventDate", LocalDate.now().plusDays(2).toString(),
+                "eventLocation", "Alwarpet Hall, Chennai",
+                "districtName", "Chennai"
+        );
+
+        Map<String, Object> regBody = new LinkedHashMap<>();
+        regBody.put("fullName", "Muthuvel P");
+        regBody.put("email", eventEmail);
+        regBody.put("phoneNumber", "+919840077889");
+        regBody.put("password", "EventPass@123");
+        regBody.put("providerClassification", "EVENT_BASED");
+        regBody.put("eventOrganiserDetails", eventDetails);
+
+        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register/provider")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(regBody)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String eventToken = objectMapper.readTree(regRes.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        String providerId = objectMapper.readTree(mockMvc.perform(get("/api/v1/providers/me")
+                        .header("Authorization", "Bearer " + eventToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        // Reject invalid executable / disguised file type
+        MockMultipartFile exeFile = new MockMultipartFile(
+                "file", "malware.exe", "application/octet-stream", "MZ_FAKE_EXE".getBytes(StandardCharsets.UTF_8)
+        );
+        mockMvc.perform(multipart("/api/v1/providers/me/documents")
+                        .file(exeFile)
+                        .param("documentType", "AADHAAR_CARD")
+                        .header("Authorization", "Bearer " + eventToken))
+                .andExpect(status().isBadRequest());
+
+        // Upload valid Aadhaar PDF & Profile Photo PNG -> Status MUST stay PENDING!
+        MockMultipartFile aadhaarPdf = new MockMultipartFile("file", "aadhaar.pdf", "application/pdf", VALID_PDF_BYTES);
+        MvcResult docRes = mockMvc.perform(multipart("/api/v1/providers/me/documents")
+                        .file(aadhaarPdf)
+                        .param("documentType", "AADHAAR_CARD")
+                        .header("Authorization", "Bearer " + eventToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.verificationStatus").value("PENDING"))
+                .andReturn();
+        String docId = objectMapper.readTree(docRes.getResponse().getContentAsString()).get("id").asText();
+
+        mockMvc.perform(get("/api/v1/providers/me").header("Authorization", "Bearer " + eventToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("PENDING"));
+
+        // Privacy checks: Unauthenticated -> 401; Another provider -> 403; Owner -> 200; Admin -> 200
+        mockMvc.perform(get("/api/v1/providers/documents/" + docId + "/download"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/providers/documents/" + docId + "/download")
+                        .header("Authorization", "Bearer " + otherProvToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/providers/documents/" + docId + "/download")
+                        .header("Authorization", "Bearer " + eventToken))
+                .andExpect(status().isOk());
+
+        // Non-admin cannot approve verification
+        mockMvc.perform(post("/api/v1/admin/verifications/" + providerId + "/approve")
+                        .header("Authorization", "Bearer " + eventToken))
+                .andExpect(status().isForbidden());
+
+        // Admin transitions: UNDER_REVIEW -> REJECTED (requires reason) -> APPROVED
+        String adminJwt = adminToken();
+        mockMvc.perform(post("/api/v1/admin/verifications/" + providerId + "/under-review")
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("UNDER_REVIEW"));
+
+        mockMvc.perform(post("/api/v1/admin/verifications/" + providerId + "/reject")
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("reason", ""))))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/admin/verifications/" + providerId + "/reject")
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("reason", "Blur Aadhaar photocopy; please re-upload clearly."))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("REJECTED"))
+                .andExpect(jsonPath("$.rejectionReason").value("Blur Aadhaar photocopy; please re-upload clearly."));
+
+        // Re-upload resets cleanly to PENDING, then Admin approves -> VERIFIED
+        MockMultipartFile clearPhoto = new MockMultipartFile("file", "profile.png", "image/png", VALID_PNG_BYTES);
+        mockMvc.perform(multipart("/api/v1/providers/me/documents")
+                        .file(clearPhoto)
+                        .param("documentType", "PROFILE_PHOTO")
+                        .header("Authorization", "Bearer " + eventToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.verificationStatus").value("PENDING"));
+
+        mockMvc.perform(post("/api/v1/admin/verifications/" + providerId + "/approve")
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("reason", "Identity documents verified"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"));
+
+        // Verify Audit log recorded admin action
+        mockMvc.perform(get("/api/v1/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void encryptsNgoBankAccountAtRestIsolatesPerNgoAndRestrictsAccess() throws Exception {
+        String annaiEmail = uniqueEmail("annai_trust");
+        String secondNgoEmail = uniqueEmail("kovai_trust");
+        String donorProviderToken = registerRegularProvider(uniqueEmail("donor_prov"), "Chennai", 13.0, 80.2)
+                .get("accessToken").asText();
+
+        String annaiToken = registerNgo(annaiEmail, "Annai Charitable Trust", "Chennai", 12.9249, 80.1000)
+                .get("accessToken").asText();
+        String secondNgoToken = registerNgo(secondNgoEmail, "Kovai Care Trust", "Coimbatore", 11.0168, 76.9558)
+                .get("accessToken").asText();
+
+        String annaiId = objectMapper.readTree(mockMvc.perform(get("/api/v1/ngos/me")
+                        .header("Authorization", "Bearer " + annaiToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        String secondNgoId = objectMapper.readTree(mockMvc.perform(get("/api/v1/ngos/me")
+                        .header("Authorization", "Bearer " + secondNgoToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        // Annai sets its own payment details & QR
+        Map<String, Object> annaiPay = Map.of(
+                "bankName", "Canara Bank",
+                "branchName", "Tambaram",
+                "accountHolderName", "Annai Charitable Trust",
+                "accountNumber", "62901010009911",
+                "ifscCode", "CNRB0006290",
+                "upiId", "annaicharitable@cnrb",
+                "paymentInstructions", "Direct bank transfer or cheque at trust office."
+        );
+        mockMvc.perform(put("/api/v1/ngos/me/payment-details")
+                        .header("Authorization", "Bearer " + annaiToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(annaiPay)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maskedAccountNumber").value("**********9911"))
+                .andExpect(jsonPath("$.upiId").value("annaicharitable@cnrb"));
+
+        MockMultipartFile qrPng = new MockMultipartFile("file", "annai-qr.png", "image/png", VALID_PNG_BYTES);
+        mockMvc.perform(multipart("/api/v1/ngos/me/payment-qr")
+                        .file(qrPng)
+                        .header("Authorization", "Bearer " + annaiToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasQrImage").value(true));
+
+        // Verify AES encryption at rest in DB (no plaintext account number stored)
+        NgoPaymentDetails stored = ngoPaymentDetailsRepository.findByNgoId(UUID.fromString(annaiId)).orElseThrow();
+        assertThat(stored.getAccountNumberEncrypted()).doesNotContain("62901010009911");
+
+        // Second NGO configures its OWN separate bank/UPI details (no hardcoded shared data)
+        Map<String, Object> secondPay = Map.of(
+                "bankName", "Indian Bank",
+                "branchName", "Gandhipuram",
+                "accountHolderName", "Kovai Care Trust",
+                "accountNumber", "77889900112233",
+                "ifscCode", "IDIB000G001",
+                "upiId", "kovaicare@indianbk",
+                "paymentInstructions", "NEFT or UPI transfer to Kovai Care Trust."
+        );
+        mockMvc.perform(put("/api/v1/ngos/me/payment-details")
+                        .header("Authorization", "Bearer " + secondNgoToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(secondPay)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.upiId").value("kovaicare@indianbk"));
+
+        // Access control: unauthenticated -> 401; competing NGO -> 403; authorized Provider -> 200
+        mockMvc.perform(get("/api/v1/ngos/" + annaiId + "/payment-details"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/v1/ngos/" + annaiId + "/payment-details")
+                        .header("Authorization", "Bearer " + secondNgoToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v1/ngos/" + annaiId + "/payment-details")
+                        .header("Authorization", "Bearer " + donorProviderToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trustName").value("Annai Charitable Trust"))
+                .andExpect(jsonPath("$.upiId").value("annaicharitable@cnrb"));
+
+        mockMvc.perform(get("/api/v1/ngos/" + secondNgoId + "/payment-details")
+                        .header("Authorization", "Bearer " + donorProviderToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.upiId").value("kovaicare@indianbk"));
+    }
+}

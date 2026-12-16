@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, Check, HandHeart, History, Plus } from 'lucide-react';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { pagirvuMockService } from '../../services/mock/pagirvuMockService';
+import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { MoneyDonationRecord } from '../../types';
 import { formatCurrency, formatDate, formatDateTime, toDateInputValue } from '../../utils/format';
 
 export const NgoMoneyContributionsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [actionTarget, setActionTarget] = useState<{
     record: MoneyDonationRecord;
     mode: 'CONFIRM' | 'DISPUTE';
@@ -28,13 +29,11 @@ export const NgoMoneyContributionsPage: React.FC = () => {
     .filter((m) => m.confirmationStatus === 'CONFIRMED')
     .reduce((s, m) => s + (m.confirmedAmount ?? 0), 0);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!actionTarget) return;
-    const ok = runAction((s) =>
-      pagirvuMockService.confirmOrDisputeMoney(
-        s,
-        currentUser.id,
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.decideMoneyDonation(
         actionTarget.record.id,
         actionTarget.mode === 'CONFIRM' ? 'CONFIRMED' : 'DISPUTED',
         confirmedAmt,
@@ -54,6 +53,34 @@ export const NgoMoneyContributionsPage: React.FC = () => {
         description="Confirm, update, or dispute direct external contributions reported by donor organisations."
       />
       <OrgStatusGateBanner />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E5E9E6] bg-white px-5 py-3.5 text-xs shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+        <div className="space-y-0.5">
+          <p className="font-semibold text-[#182329]">
+            Direct Money Donation Status:{' '}
+            <span
+              className={
+                currentOrganisation.acceptsMoneyDonations ? 'text-[#126B43]' : 'text-[#5B6763]'
+              }
+            >
+              {currentOrganisation.acceptsMoneyDonations
+                ? 'Enabled (Accepting Money Donations)'
+                : 'Disabled (Optional — Food & Goods Only)'}
+            </span>
+          </p>
+          <p className="text-[#64716D]">
+            {currentOrganisation.acceptsMoneyDonations
+              ? 'Donors can view your official bank & UPI instructions and report external contributions.'
+              : 'Enable direct money donations and add bank/UPI details in Trust Profile whenever your trust wishes to accept funds.'}
+          </p>
+        </div>
+        <Link
+          to="/ngo/profile"
+          className="rounded-lg border border-[#D8DFDA] bg-[#F7F8F6] px-3 py-1.5 font-semibold text-[#182329] hover:border-[#126B43] hover:text-[#126B43]"
+        >
+          Update in Trust Profile →
+        </Link>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
@@ -201,7 +228,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
 };
 
 export const NgoDistributionRecordsPage: React.FC = () => {
-  const { state, currentUser, currentOrganisation, runAction } = useDemoApp();
+  const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [modalTarget, setModalTarget] = useState<{
     category: 'FOOD' | 'GOODS';
     handoverId: string;
@@ -234,23 +261,17 @@ export const NgoDistributionRecordsPage: React.FC = () => {
     (h) => myGoodsReqIds.has(h.goodsDonationRequestId) && h.quantityReceived !== null,
   );
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modalTarget) return;
-    const ok = runAction((s) =>
-      modalTarget.category === 'FOOD'
-        ? pagirvuMockService.recordFoodDistribution(s, currentUser.id, modalTarget.handoverId, {
-            distributedQuantity: distQty,
-            distributionDate: distDate,
-            beneficiarySummary: beneficiarySummary.trim(),
-            notes: notes.trim(),
-          })
-        : pagirvuMockService.recordGoodsDistribution(s, currentUser.id, modalTarget.handoverId, {
-            distributedQuantity: distQty,
-            distributionDate: distDate,
-            beneficiarySummary: beneficiarySummary.trim(),
-            notes: notes.trim(),
-          }),
+    const ok = await runAsyncAction(() =>
+      pagirvuApiService.createDistributionRecord({
+        deliveryId: modalTarget.handoverId,
+        distributedQuantity: distQty,
+        distributionDate: distDate,
+        beneficiarySummary: beneficiarySummary.trim(),
+        notes: notes.trim(),
+      }),
     );
     if (ok) {
       setModalTarget(null);

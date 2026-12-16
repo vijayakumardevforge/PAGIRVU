@@ -1,61 +1,87 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { INITIAL_MOCK_STATE } from '../data/mock/seedData';
 import {
-  normalizeExpiredFoodState,
-  pagirvuMockService,
-  ServiceResult,
-} from '../services/mock/pagirvuMockService';
+  clearAuthSession,
+  getAuthSession,
+} from '../services/api/apiClient';
+import { EMPTY_LIVE_STATE } from '../services/api/apiMappers';
+import {
+  pagirvuApiService,
+  PublicSummaryDto,
+} from '../services/api/pagirvuApiService';
 import { Organisation, PagirvuDemoState, User } from '../types';
 import { useToast } from './ToastContext';
 
-const STORAGE_KEY = 'pagirvu_prototype_state_v1';
+export interface ServiceResult {
+  ok: boolean;
+  message: string;
+  state: PagirvuDemoState;
+}
 
 interface DemoAppContextValue {
   state: PagirvuDemoState;
   currentUser: User | null;
   currentOrganisation: Organisation | null;
+  publicSummary: PublicSummaryDto;
+  isSyncing: boolean;
   runAction: (fn: (s: PagirvuDemoState) => ServiceResult) => boolean;
+  runAsyncAction: (fn: () => Promise<string>, options?: { skipSync?: boolean }) => Promise<boolean>;
+  refreshWorkspace: () => Promise<PagirvuDemoState | null>;
+  logoutSession: () => Promise<void>;
   resetDemoData: () => void;
 }
 
+const DEFAULT_SUMMARY: PublicSummaryDto = {
+  verifiedProvidersCount: 0,
+  verifiedNgosCount: 0,
+  totalFoodServingsShared: 0,
+  totalGoodsUnitsDonated: 0,
+  confirmedMoneyTotal: 0,
+};
+
 const DemoAppContext = createContext<DemoAppContextValue | undefined>(undefined);
 
-function loadInitialState(): PagirvuDemoState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PagirvuDemoState>;
-      if (
-        parsed &&
-        Array.isArray(parsed.organisations) &&
-        Array.isArray(parsed.users) &&
-        Array.isArray(parsed.foodDonations) &&
-        Array.isArray(parsed.goodsDonations) &&
-        Array.isArray(parsed.moneyDonations)
-      ) {
-        return normalizeExpiredFoodState({
-          ...INITIAL_MOCK_STATE,
-          ...parsed,
-        });
-      }
-    }
-  } catch {
-    // Fall back to default seed data if storage is unavailable or corrupted
-  }
-  return normalizeExpiredFoodState(INITIAL_MOCK_STATE);
-}
-
 export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PagirvuDemoState>(loadInitialState);
+  const [state, setState] = useState<PagirvuDemoState>(EMPTY_LIVE_STATE);
+  const [publicSummary, setPublicSummary] = useState<PublicSummaryDto>(DEFAULT_SUMMARY);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const { addToast } = useToast();
 
-  useEffect(() => {
+  const refreshPublicSummary = useCallback(async () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const summary = await pagirvuApiService.fetchPublicSummary();
+      setPublicSummary(summary);
     } catch {
-      // Ignore storage quota errors in restricted browser modes
+      // Keep default zeros if backend is starting up
     }
-  }, [state]);
+  }, []);
+
+  const refreshWorkspace = useCallback(async (): Promise<PagirvuDemoState | null> => {
+    const session = getAuthSession();
+    if (!session) {
+      setState(EMPTY_LIVE_STATE);
+      await refreshPublicSummary();
+      return null;
+    }
+
+    setIsSyncing(true);
+    try {
+      const nextState = await pagirvuApiService.fetchWorkspaceState();
+      setState(nextState);
+      await refreshPublicSummary();
+      return nextState;
+    } catch {
+      clearAuthSession();
+      setState(EMPTY_LIVE_STATE);
+      return null;
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [refreshPublicSummary]);
+
+  useEffect(() => {
+    void refreshWorkspace();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const currentUser = useMemo(
     () => state.users.find((u) => u.id === state.currentUserId) ?? null,
@@ -70,39 +96,72 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [state.organisations, currentUser],
   );
 
-  const runAction = useCallback(
-    (fn: (s: PagirvuDemoState) => ServiceResult): boolean => {
+  const runAsyncAction = useCallback(
+    async (
+      fn: () => Promise<string>,
+      options?: { skipSync?: boolean },
+    ): Promise<boolean> => {
       try {
-        const result = fn(state);
-        setState(normalizeExpiredFoodState(result.nextState));
-        addToast({ type: 'success', title: result.message });
+        const message = await fn();
+        if (!options?.skipSync) {
+          await refreshWorkspace();
+        } else {
+          await refreshPublicSummary();
+        }
+        addToast({ type: 'success', title: message });
         return true;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unable to complete simulated action.';
-        addToast({ type: 'error', title: 'Action blocked', description: msg });
+        const msg = err instanceof Error ? err.message : 'Unable to complete request.';
+        addToast({ type: 'error', title: 'Action failed', description: msg });
         return false;
       }
     },
-    [state, addToast],
+    [refreshWorkspace, refreshPublicSummary, addToast],
+  );
+
+  const logoutSession = useCallback(async () => {
+    await pagirvuApiService.logout();
+    setState(EMPTY_LIVE_STATE);
+    await refreshPublicSummary();
+    addToast({ type: 'info', title: 'Signed out cleanly' });
+  }, [refreshPublicSummary, addToast]);
+
+  // Fallback compatibility stub should any legacy view invoke synchronous runAction
+  const runAction = useCallback(
+    (_fn: (s: PagirvuDemoState) => ServiceResult): boolean => {
+      addToast({
+        type: 'warning',
+        title: 'Live backend mode active',
+        description: 'This action requires backend endpoint integration.',
+      });
+      return false;
+    },
+    [addToast],
   );
 
   const resetDemoData = useCallback(() => {
-    setState((prev) =>
-      normalizeExpiredFoodState({
-        ...INITIAL_MOCK_STATE,
-        currentUserId: prev.currentUserId,
-      }),
-    );
+    void refreshWorkspace();
     addToast({
       type: 'info',
-      title: 'Demo data restored',
-      description: 'All fictional records were reset to the initial presentation baseline.',
+      title: 'Workspace synchronized',
+      description: 'Reloaded live data directly from PostgreSQL.',
     });
-  }, [addToast]);
+  }, [refreshWorkspace, addToast]);
 
   return (
     <DemoAppContext.Provider
-      value={{ state, currentUser, currentOrganisation, runAction, resetDemoData }}
+      value={{
+        state,
+        currentUser,
+        currentOrganisation,
+        publicSummary,
+        isSyncing,
+        runAction,
+        runAsyncAction,
+        refreshWorkspace,
+        logoutSession,
+        resetDemoData,
+      }}
     >
       {children}
     </DemoAppContext.Provider>
@@ -112,7 +171,7 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
 export function useDemoApp() {
   const ctx = useContext(DemoAppContext);
   if (!ctx) {
-    throw new Error('useDemoApp must be used within DemoAppProvider');
+    throw new Error('useDemoApp must be used inside DemoAppProvider');
   }
   return ctx;
 }
