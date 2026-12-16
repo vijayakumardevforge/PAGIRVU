@@ -4,8 +4,10 @@ import com.pagirvu.dto.request.CreateGoodsDonationRequest;
 import com.pagirvu.dto.request.UpdateGoodsDonationRequest;
 import com.pagirvu.dto.response.DonationResponse;
 import com.pagirvu.entity.*;
+import com.pagirvu.enums.AccountStatus;
 import com.pagirvu.enums.DonationStatus;
 import com.pagirvu.enums.DonationType;
+import com.pagirvu.enums.VerificationStatus;
 import com.pagirvu.exception.BadRequestException;
 import com.pagirvu.exception.ForbiddenActionException;
 import com.pagirvu.exception.ResourceNotFoundException;
@@ -48,6 +50,11 @@ public class GoodsDonationService {
     @Transactional
     public DonationResponse createGoodsDonation(UUID providerUserId, CreateGoodsDonationRequest request) {
         ProviderProfile provider = providerService.getProviderEntityByUserId(providerUserId);
+        if (provider.getVerificationStatus() != VerificationStatus.VERIFIED
+                || provider.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new ForbiddenActionException(
+                    "Your Provider / Donor account must be verified by an Admin and active before publishing goods donations.");
+        }
         if (request.availabilityDate().isBefore(LocalDate.now())) {
             throw new BadRequestException("Goods availability date cannot be in the past.");
         }

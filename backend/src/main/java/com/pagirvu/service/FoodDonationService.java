@@ -4,9 +4,11 @@ import com.pagirvu.dto.request.CreateFoodDonationRequest;
 import com.pagirvu.dto.request.UpdateFoodDonationRequest;
 import com.pagirvu.dto.response.DonationResponse;
 import com.pagirvu.entity.*;
+import com.pagirvu.enums.AccountStatus;
 import com.pagirvu.enums.DonationStatus;
 import com.pagirvu.enums.DonationType;
 import com.pagirvu.enums.ServingMethod;
+import com.pagirvu.enums.VerificationStatus;
 import com.pagirvu.exception.BadRequestException;
 import com.pagirvu.exception.ForbiddenActionException;
 import com.pagirvu.exception.ResourceNotFoundException;
@@ -53,6 +55,11 @@ public class FoodDonationService {
     @Transactional
     public DonationResponse createFoodDonation(UUID providerUserId, CreateFoodDonationRequest request) {
         ProviderProfile provider = providerService.getProviderEntityByUserId(providerUserId);
+        if (provider.getVerificationStatus() != VerificationStatus.VERIFIED
+                || provider.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new ForbiddenActionException(
+                    "Your Provider / Donor account must be verified by an Admin and active before publishing food donations.");
+        }
         if (!provider.isOffersFood()) {
             throw new BadRequestException("Your provider profile is configured as non-food and cannot publish food donations.");
         }

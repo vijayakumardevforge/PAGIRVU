@@ -335,11 +335,17 @@ class FoodAndGoodsDonationIntegrationTest extends BaseIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of("requestedQuantity", 10))))
                 .andExpect(status().isForbidden());
 
-        // PENDING Provider also sees 0 NGO requirements
+        // PENDING Provider also sees 0 NGO requirements and cannot publish Food/Goods donations
         mockMvc.perform(get("/api/v1/requirements")
                         .header("Authorization", "Bearer " + pendingProvToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+
+        mockMvc.perform(post("/api/v1/donations/food")
+                        .header("Authorization", "Bearer " + pendingProvToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(foodPayload)))
+                .andExpect(status().isForbidden());
 
         // Once Admin verifies the NGO, the donation becomes visible and accessible
         String pendingNgoId = objectMapper.readTree(
