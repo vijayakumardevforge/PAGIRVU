@@ -126,27 +126,50 @@ export interface TrustPaymentValidationInput {
   officialDonationInstructions: string;
 }
 
-export function validateTrustPaymentDetails(values: TrustPaymentValidationInput): string | null {
+export type TrustPaymentFieldKey = keyof TrustPaymentValidationInput;
+
+export function getTrustPaymentFieldErrors(
+  values: TrustPaymentValidationInput,
+): Partial<Record<TrustPaymentFieldKey, string>> {
+  const errors: Partial<Record<TrustPaymentFieldKey, string>> = {};
   if (!REGEX_PATTERNS.bankOrBranchName.test(values.bankName.trim())) {
-    return 'Enter a valid Bank Name (at least 3 characters, e.g., Canara Bank).';
+    errors.bankName = 'Enter a valid Bank Name (at least 3 characters, e.g., Canara Bank).';
   }
   if (!REGEX_PATTERNS.bankOrBranchName.test(values.branchName.trim())) {
-    return 'Enter a valid Branch Name (at least 3 characters, e.g., Tambaram).';
+    errors.branchName = 'Enter a valid Branch Name (at least 3 characters, e.g., Tambaram).';
   }
   if (!REGEX_PATTERNS.bankOrBranchName.test(values.accountHolderName.trim())) {
-    return 'Enter a valid Account Holder Name (at least 3 characters, e.g., Annai Charitable Trust).';
+    errors.accountHolderName =
+      'Enter a valid Account Holder Name (at least 3 characters, e.g., Annai Charitable Trust).';
   }
   if (!REGEX_PATTERNS.bankAccountNumber.test(values.accountNumber.trim())) {
-    return 'Account Number must contain 6 to 22 digits only.';
+    errors.accountNumber = 'Account Number must contain 6 to 22 digits only.';
   }
   if (!REGEX_PATTERNS.ifscCode.test(values.ifscCode.trim())) {
-    return 'Enter a valid 11-character IFSC Code (e.g., CNRB0000945).';
+    errors.ifscCode = 'Enter a valid 11-character IFSC Code (e.g., CNRB0000945).';
   }
   if (!REGEX_PATTERNS.upiId.test(values.upiId.trim())) {
-    return 'Enter a valid UPI ID (for example: trustname@cnrb).';
+    errors.upiId = 'Enter a valid UPI ID (for example: trustname@cnrb).';
   }
   if (values.officialDonationInstructions.trim().length < 8) {
-    return 'Enter clear Donation Payment Instructions (at least 8 characters).';
+    errors.officialDonationInstructions =
+      'Enter clear Donation Payment Instructions (at least 8 characters).';
   }
-  return null;
+  return errors;
+}
+
+export function validateTrustPaymentDetails(values: TrustPaymentValidationInput): string | null {
+  const errors = getTrustPaymentFieldErrors(values);
+  return Object.values(errors)[0] ?? null;
+}
+
+export function scrollToFirstInvalidField(): void {
+  if (typeof document === 'undefined') return;
+  window.requestAnimationFrame(() => {
+    const target = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.focus({ preventScroll: true });
+    }
+  });
 }

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Landmark, QrCode, Trash2, Upload } from 'lucide-react';
 import { readQrImageAsDataUrl } from '../../utils/qrUpload';
+import { getTrustPaymentFieldErrors, TrustPaymentFieldKey } from '../../utils/validation';
 
 export interface TrustPaymentFormValues {
   bankName: string;
@@ -34,6 +35,7 @@ interface TrustPaymentFieldsSectionProps {
   acceptsMoneyDonations?: boolean;
   onToggleAcceptsMoneyDonations?: (enabled: boolean) => void;
   required?: boolean;
+  showErrors?: boolean;
   title?: string;
   subtitle?: string;
 }
@@ -44,12 +46,23 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
   acceptsMoneyDonations = true,
   onToggleAcceptsMoneyDonations,
   required = true,
+  showErrors = false,
   title = 'Donation & Payment Details (Optional)',
   subtitle = 'Only needed if your trust wants to receive direct external money donations.',
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
   const reqMark = required ? ' *' : '';
+  const allErrors = required && acceptsMoneyDonations ? getTrustPaymentFieldErrors(values) : {};
+
+  const getVisibleError = (key: TrustPaymentFieldKey, currentVal: string): string | undefined => {
+    const err = allErrors[key];
+    if (!err) return undefined;
+    return showErrors || currentVal.trim().length > 0 ? err : undefined;
+  };
+
+  const errInputCls = (hasErr: boolean) =>
+    hasErr ? '!border-rose-500 !bg-rose-50/40 focus:!border-rose-600 focus:!ring-rose-500/20' : '';
 
   const updateField = <K extends keyof TrustPaymentFormValues>(
     field: K,
@@ -150,11 +163,17 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
           <input
             type="text"
             required={required}
+            aria-invalid={Boolean(getVisibleError('bankName', values.bankName))}
             value={values.bankName}
             onChange={(e) => updateField('bankName', e.target.value)}
             placeholder="e.g. Canara Bank"
-            className="pg-input mt-1"
+            className={`pg-input mt-1 ${errInputCls(Boolean(getVisibleError('bankName', values.bankName)))}`}
           />
+          {getVisibleError('bankName', values.bankName) && (
+            <p className="mt-1 text-[11px] font-medium text-rose-700">
+              {getVisibleError('bankName', values.bankName)}
+            </p>
+          )}
         </div>
 
         <div>
@@ -164,11 +183,17 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
           <input
             type="text"
             required={required}
+            aria-invalid={Boolean(getVisibleError('branchName', values.branchName))}
             value={values.branchName}
             onChange={(e) => updateField('branchName', e.target.value)}
             placeholder="e.g. Tambaram"
-            className="pg-input mt-1"
+            className={`pg-input mt-1 ${errInputCls(Boolean(getVisibleError('branchName', values.branchName)))}`}
           />
+          {getVisibleError('branchName', values.branchName) && (
+            <p className="mt-1 text-[11px] font-medium text-rose-700">
+              {getVisibleError('branchName', values.branchName)}
+            </p>
+          )}
         </div>
 
         <div>
@@ -178,11 +203,17 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
           <input
             type="text"
             required={required}
+            aria-invalid={Boolean(getVisibleError('accountHolderName', values.accountHolderName))}
             value={values.accountHolderName}
             onChange={(e) => updateField('accountHolderName', e.target.value)}
             placeholder="e.g. Annai Charitable Trust"
-            className="pg-input mt-1"
+            className={`pg-input mt-1 ${errInputCls(Boolean(getVisibleError('accountHolderName', values.accountHolderName)))}`}
           />
+          {getVisibleError('accountHolderName', values.accountHolderName) && (
+            <p className="mt-1 text-[11px] font-medium text-rose-700">
+              {getVisibleError('accountHolderName', values.accountHolderName)}
+            </p>
+          )}
         </div>
 
         <div>
@@ -192,11 +223,17 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
           <input
             type="text"
             required={required}
+            aria-invalid={Boolean(getVisibleError('accountNumber', values.accountNumber))}
             value={values.accountNumber}
             onChange={(e) => updateField('accountNumber', e.target.value)}
             placeholder="e.g. 0945101048291"
-            className="pg-input mt-1 font-mono"
+            className={`pg-input mt-1 font-mono ${errInputCls(Boolean(getVisibleError('accountNumber', values.accountNumber)))}`}
           />
+          {getVisibleError('accountNumber', values.accountNumber) && (
+            <p className="mt-1 text-[11px] font-medium text-rose-700">
+              {getVisibleError('accountNumber', values.accountNumber)}
+            </p>
+          )}
         </div>
 
         <div>
@@ -206,11 +243,17 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
           <input
             type="text"
             required={required}
+            aria-invalid={Boolean(getVisibleError('ifscCode', values.ifscCode))}
             value={values.ifscCode}
             onChange={(e) => updateField('ifscCode', e.target.value.toUpperCase())}
             placeholder="e.g. CNRB0000945"
-            className="pg-input mt-1 font-mono uppercase"
+            className={`pg-input mt-1 font-mono uppercase ${errInputCls(Boolean(getVisibleError('ifscCode', values.ifscCode)))}`}
           />
+          {getVisibleError('ifscCode', values.ifscCode) && (
+            <p className="mt-1 text-[11px] font-medium text-rose-700">
+              {getVisibleError('ifscCode', values.ifscCode)}
+            </p>
+          )}
         </div>
 
         <div>
@@ -220,11 +263,17 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
           <input
             type="text"
             required={required}
+            aria-invalid={Boolean(getVisibleError('upiId', values.upiId))}
             value={values.upiId}
             onChange={(e) => updateField('upiId', e.target.value)}
             placeholder="e.g. annaicharitable@cnrb"
-            className="pg-input mt-1 font-mono"
+            className={`pg-input mt-1 font-mono ${errInputCls(Boolean(getVisibleError('upiId', values.upiId)))}`}
           />
+          {getVisibleError('upiId', values.upiId) && (
+            <p className="mt-1 text-[11px] font-medium text-rose-700">
+              {getVisibleError('upiId', values.upiId)}
+            </p>
+          )}
         </div>
       </div>
 
@@ -296,11 +345,26 @@ export const TrustPaymentFieldsSection: React.FC<TrustPaymentFieldsSectionProps>
         <textarea
           rows={3}
           required={required}
+          aria-invalid={Boolean(
+            getVisibleError('officialDonationInstructions', values.officialDonationInstructions),
+          )}
           value={values.officialDonationInstructions}
           onChange={(e) => updateField('officialDonationInstructions', e.target.value)}
           placeholder="e.g. Direct bank transfer or cheque at the trust office. Please share UTR/reference after remittance."
-          className="pg-textarea mt-1"
+          className={`pg-textarea mt-1 ${errInputCls(
+            Boolean(
+              getVisibleError(
+                'officialDonationInstructions',
+                values.officialDonationInstructions,
+              ),
+            ),
+          )}`}
         />
+        {getVisibleError('officialDonationInstructions', values.officialDonationInstructions) && (
+          <p className="mt-1 text-[11px] font-medium text-rose-700">
+            {getVisibleError('officialDonationInstructions', values.officialDonationInstructions)}
+          </p>
+        )}
       </div>
         </>
       )}

@@ -21,6 +21,7 @@ import {
 } from '../../utils/format';
 import { readVerificationFileAsDataUrl } from '../../utils/qrUpload';
 import {
+  scrollToFirstInvalidField,
   validateAddressOrLocation,
   validateEmailFormat,
   validateOrganisationName,
@@ -35,6 +36,7 @@ export const OrganisationProfilePage: React.FC = () => {
   const { addToast } = useToast();
   const [previewDoc, setPreviewDoc] = useState<VerificationDocument | null>(null);
   const [confirmSensitiveSave, setConfirmSensitiveSave] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const [name, setName] = useState(currentOrganisation?.name ?? '');
   const [registrationNumber, setRegistrationNumber] = useState(
@@ -137,6 +139,7 @@ export const OrganisationProfilePage: React.FC = () => {
     (currentOrganisation.providerClassification ?? '') !== providerClassification;
 
   const performSave = () => {
+    setSubmitAttempted(false);
     void runAsyncAction(() =>
       pagirvuApiService.updateOrganisationProfile(currentOrganisation.organisationType, {
         name,
@@ -159,32 +162,52 @@ export const OrganisationProfilePage: React.FC = () => {
     );
   };
 
+  const fieldErrors = {
+    name: validateOrganisationName(name, currentOrganisation.organisationType === 'NGO'),
+    registrationNumber: !currentOrganisation.isIndividualOrganizer
+      ? validateRegistrationNumber(
+          registrationNumber,
+          currentOrganisation.organisationType === 'NGO',
+        )
+      : null,
+    address: validateAddressOrLocation(
+      address,
+      currentOrganisation.isIndividualOrganizer ? 'Event Location' : 'Address',
+    ),
+    contactPerson: validatePersonName(contactPerson, 'Contact Person'),
+    contactEmail: validateEmailFormat(contactEmail, 'Contact Email'),
+    contactPhone: validatePhoneFormat(contactPhone, 'Contact Phone'),
+  };
+
+  const getFieldErr = (key: keyof typeof fieldErrors, val: string): string | null => {
+    const err = fieldErrors[key];
+    if (!err) return null;
+    return submitAttempted || val.trim().length > 0 ? err : null;
+  };
+
+  const errBorderCls = (hasErr: boolean) =>
+    hasErr ? '!border-rose-500 !bg-rose-50/40 focus:!border-rose-600 focus:!ring-rose-500/20' : '';
+
   const handleSaveSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitAttempted(true);
     const checks = [
-      validateOrganisationName(name, currentOrganisation.organisationType === 'NGO'),
-      !currentOrganisation.isIndividualOrganizer
-        ? validateRegistrationNumber(
-            registrationNumber,
-            currentOrganisation.organisationType === 'NGO',
-          )
-        : null,
-      validateAddressOrLocation(
-        address,
-        currentOrganisation.isIndividualOrganizer ? 'Event Location' : 'Address',
-      ),
-      validatePersonName(contactPerson, 'Contact Person'),
-      validateEmailFormat(contactEmail, 'Contact Email'),
-      validatePhoneFormat(contactPhone, 'Contact Phone'),
+      fieldErrors.name,
+      fieldErrors.registrationNumber,
+      fieldErrors.address,
+      fieldErrors.contactPerson,
+      fieldErrors.contactEmail,
+      fieldErrors.contactPhone,
       currentOrganisation.organisationType === 'NGO' && acceptsMoneyDonations
         ? validateTrustPaymentDetails(trustPayment)
         : null,
     ];
     const firstError = checks.find(Boolean);
     if (firstError) {
+      scrollToFirstInvalidField();
       addToast({
         type: 'error',
-        title: 'Invalid format',
+        title: 'Please fix highlighted field',
         description: firstError,
       });
       return;
@@ -310,6 +333,7 @@ export const OrganisationProfilePage: React.FC = () => {
         {/* Profile Form */}
         <form
           onSubmit={handleSaveSubmit}
+          noValidate
           className="lg:col-span-7 space-y-5 rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
         >
           <div className="flex items-center justify-between border-b border-[#E5E9E6] pb-3">
@@ -335,10 +359,16 @@ export const OrganisationProfilePage: React.FC = () => {
                 <input
                   type="text"
                   required
+                  aria-invalid={Boolean(getFieldErr('name', name))}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="pg-input mt-1"
+                  className={`pg-input mt-1 ${errBorderCls(Boolean(getFieldErr('name', name)))}`}
                 />
+                {getFieldErr('name', name) && (
+                  <p className="mt-1 text-[11px] font-medium text-rose-700">
+                    {getFieldErr('name', name)}
+                  </p>
+                )}
               </div>
               {!currentOrganisation.isIndividualOrganizer ? (
                 <div>
@@ -348,10 +378,16 @@ export const OrganisationProfilePage: React.FC = () => {
                   <input
                     type="text"
                     required
+                    aria-invalid={Boolean(getFieldErr('registrationNumber', registrationNumber))}
                     value={registrationNumber}
                     onChange={(e) => setRegistrationNumber(e.target.value)}
-                    className="pg-input mt-1"
+                    className={`pg-input mt-1 ${errBorderCls(Boolean(getFieldErr('registrationNumber', registrationNumber)))}`}
                   />
+                  {getFieldErr('registrationNumber', registrationNumber) && (
+                    <p className="mt-1 text-[11px] font-medium text-rose-700">
+                      {getFieldErr('registrationNumber', registrationNumber)}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div>
@@ -378,10 +414,16 @@ export const OrganisationProfilePage: React.FC = () => {
                 <input
                   type="text"
                   required
+                  aria-invalid={Boolean(getFieldErr('address', address))}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="pg-input mt-1"
+                  className={`pg-input mt-1 ${errBorderCls(Boolean(getFieldErr('address', address)))}`}
                 />
+                {getFieldErr('address', address) && (
+                  <p className="mt-1 text-[11px] font-medium text-rose-700">
+                    {getFieldErr('address', address)}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#182329]">
@@ -420,10 +462,16 @@ export const OrganisationProfilePage: React.FC = () => {
                   <input
                     type="text"
                     required
+                    aria-invalid={Boolean(getFieldErr('contactPerson', contactPerson))}
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
-                    className="pg-input mt-1"
+                    className={`pg-input mt-1 ${errBorderCls(Boolean(getFieldErr('contactPerson', contactPerson)))}`}
                   />
+                  {getFieldErr('contactPerson', contactPerson) && (
+                    <p className="mt-1 text-[11px] font-medium text-rose-700">
+                      {getFieldErr('contactPerson', contactPerson)}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#182329]">
@@ -432,10 +480,16 @@ export const OrganisationProfilePage: React.FC = () => {
                   <input
                     type="email"
                     required
+                    aria-invalid={Boolean(getFieldErr('contactEmail', contactEmail))}
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    className="pg-input mt-1"
+                    className={`pg-input mt-1 ${errBorderCls(Boolean(getFieldErr('contactEmail', contactEmail)))}`}
                   />
+                  {getFieldErr('contactEmail', contactEmail) && (
+                    <p className="mt-1 text-[11px] font-medium text-rose-700">
+                      {getFieldErr('contactEmail', contactEmail)}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#182329]">
@@ -444,10 +498,16 @@ export const OrganisationProfilePage: React.FC = () => {
                   <input
                     type="tel"
                     required
+                    aria-invalid={Boolean(getFieldErr('contactPhone', contactPhone))}
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
-                    className="pg-input mt-1"
+                    className={`pg-input mt-1 ${errBorderCls(Boolean(getFieldErr('contactPhone', contactPhone)))}`}
                   />
+                  {getFieldErr('contactPhone', contactPhone) && (
+                    <p className="mt-1 text-[11px] font-medium text-rose-700">
+                      {getFieldErr('contactPhone', contactPhone)}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -467,6 +527,7 @@ export const OrganisationProfilePage: React.FC = () => {
                 acceptsMoneyDonations={acceptsMoneyDonations}
                 onToggleAcceptsMoneyDonations={setAcceptsMoneyDonations}
                 required={acceptsMoneyDonations}
+                showErrors={submitAttempted}
                 title="3. Donation & Payment Details (Optional)"
                 subtitle="Toggle on if your trust accepts direct external money donations, and update this status anytime."
               />

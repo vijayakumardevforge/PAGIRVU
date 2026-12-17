@@ -24,6 +24,7 @@ import {
 } from '../../components/common/TrustPaymentFieldsSection';
 import {
   REGEX_PATTERNS,
+  scrollToFirstInvalidField,
   validateAddressOrLocation,
   validateEmailFormat,
   validateEventName,
@@ -175,7 +176,14 @@ export const RegisterPage: React.FC = () => {
   const [trustPayment, setTrustPayment] = useState<TrustPaymentFormValues>(
     EMPTY_TRUST_PAYMENT_VALUES,
   );
+  const [showStep1Errors, setShowStep1Errors] = useState(false);
+  const [showStep2Errors, setShowStep2Errors] = useState(false);
   const [error, setError] = useState('');
+
+  const showFieldErr = (err: string | null, val: string, attempted: boolean): string | null =>
+    err && (attempted || val.trim().length > 0) ? err : null;
+  const regErrCls = (hasErr: boolean) =>
+    hasErr ? 'border-rose-500 bg-rose-50/40' : 'border-[#D8DFDA]';
 
   const availableDocTypes: DocumentType[] =
     organisationType === 'NGO'
@@ -220,6 +228,7 @@ export const RegisterPage: React.FC = () => {
 
   const validateStep1 = () => {
     setError('');
+    setShowStep1Errors(true);
     if (isEventIndividual) {
       const checks = [
         validatePersonName(fullName, 'Full Name'),
@@ -233,6 +242,7 @@ export const RegisterPage: React.FC = () => {
       const firstErr = checks.find(Boolean);
       if (firstErr) {
         setError(firstErr);
+        scrollToFirstInvalidField();
         return false;
       }
       if (!offersFood && !offersGoods) {
@@ -254,6 +264,7 @@ export const RegisterPage: React.FC = () => {
     const firstErr = checks.find(Boolean);
     if (firstErr) {
       setError(firstErr);
+      scrollToFirstInvalidField();
       return false;
     }
     if (organisationType === 'PROVIDER' && !offersFood && !offersGoods) {
@@ -265,15 +276,52 @@ export const RegisterPage: React.FC = () => {
 
   const validateStep2 = () => {
     setError('');
-    if (password.length < 8) {
-      setError('Account password must be at least 8 characters long.');
-      return false;
-    }
-    if (password !== confirmPassword) {
-      setError('Password and Confirm Password do not match.');
-      return false;
-    }
-    if (isEventIndividual) {
+    setShowStep2Errors(true);
+    if (!isEventIndividual) {
+      const contactChecks = [
+        validatePersonName(fullName, 'Primary User Name'),
+        validateEmailFormat(loginEmail, 'Login Email'),
+        validatePhoneFormat(userPhone, 'User Phone'),
+        validateEmailFormat(
+          contactEmail,
+          organisationType === 'NGO' ? 'Trust Official Email' : 'Business Contact Email',
+        ),
+        validatePhoneFormat(
+          contactPhone,
+          organisationType === 'NGO' ? 'Trust Official Phone' : 'Business Contact Phone',
+        ),
+      ];
+      const firstContactErr = contactChecks.find(Boolean);
+      if (firstContactErr) {
+        setError(firstContactErr);
+        scrollToFirstInvalidField();
+        return false;
+      }
+
+      if (organisationType === 'NGO' && acceptsMoneyDonations) {
+        const paymentErr = validateTrustPaymentDetails(trustPayment);
+        if (paymentErr) {
+          setError(paymentErr);
+          scrollToFirstInvalidField();
+          return false;
+        }
+      }
+      if (submitImmediately && !selectedFile) {
+        setError(
+          'At least one supporting verification document is required to submit for Admin review (or uncheck submit immediately to save as PENDING draft).',
+        );
+        return false;
+      }
+      if (
+        submitImmediately &&
+        docType === 'OTHER' &&
+        !REGEX_PATTERNS.customDocLabel.test(customDocLabel.trim())
+      ) {
+        setError('Enter a valid Custom Document Description (at least 4 characters with letters).');
+        scrollToFirstInvalidField();
+        return false;
+      }
+    } else {
       if (!identityDeclarationAccepted) {
         setError(
           'Please confirm the declaration that the submitted details and identity documents belong to you.',
@@ -286,47 +334,15 @@ export const RegisterPage: React.FC = () => {
         );
         return false;
       }
-      return true;
     }
-
-    const contactChecks = [
-      validatePersonName(fullName, 'Primary User Name'),
-      validateEmailFormat(loginEmail, 'Login Email'),
-      validatePhoneFormat(userPhone, 'User Phone'),
-      validateEmailFormat(
-        contactEmail,
-        organisationType === 'NGO' ? 'Trust Official Email' : 'Business Contact Email',
-      ),
-      validatePhoneFormat(
-        contactPhone,
-        organisationType === 'NGO' ? 'Trust Official Phone' : 'Business Contact Phone',
-      ),
-    ];
-    const firstContactErr = contactChecks.find(Boolean);
-    if (firstContactErr) {
-      setError(firstContactErr);
+    if (password.length < 8) {
+      setError('Account password must be at least 8 characters long.');
+      scrollToFirstInvalidField();
       return false;
     }
-
-    if (organisationType === 'NGO' && acceptsMoneyDonations) {
-      const paymentErr = validateTrustPaymentDetails(trustPayment);
-      if (paymentErr) {
-        setError(paymentErr);
-        return false;
-      }
-    }
-    if (submitImmediately && !selectedFile) {
-      setError(
-        'At least one supporting verification document is required to submit for Admin review (or uncheck submit immediately to save as PENDING draft).',
-      );
-      return false;
-    }
-    if (
-      submitImmediately &&
-      docType === 'OTHER' &&
-      !REGEX_PATTERNS.customDocLabel.test(customDocLabel.trim())
-    ) {
-      setError('Enter a valid Custom Document Description (at least 4 characters with letters).');
+    if (password !== confirmPassword) {
+      setError('Password and Confirm Password do not match.');
+      scrollToFirstInvalidField();
       return false;
     }
     return true;
@@ -584,51 +600,78 @@ export const RegisterPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div>
-                    <label className="block text-xs font-medium text-[#46524E]">
-                      Full Name *
-                    </label>
-                    <input
-                      id="reg-event-fullname"
-                      name="regEventFullName"
-                      type="text"
-                      autoComplete="off"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-                      placeholder="Your full name"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#46524E]">
-                      Email Address *
-                    </label>
-                    <input
-                      id="reg-event-email"
-                      name="regEventEmail"
-                      type="email"
-                      autoComplete="off"
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-                      placeholder="you@example.com"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#46524E]">
-                      Mobile Number *
-                    </label>
-                    <input
-                      id="reg-event-phone"
-                      name="regEventPhone"
-                      type="tel"
-                      autoComplete="off"
-                      value={userPhone}
-                      onChange={(e) => setUserPhone(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-                      placeholder="+91 98400 00000"
-                    />
-                  </div>
+                  {(() => {
+                    const fnErr = showFieldErr(
+                      validatePersonName(fullName, 'Full Name'),
+                      fullName,
+                      showStep1Errors,
+                    );
+                    const emErr = showFieldErr(
+                      validateEmailFormat(loginEmail, 'Email Address'),
+                      loginEmail,
+                      showStep1Errors,
+                    );
+                    const phErr = showFieldErr(
+                      validatePhoneFormat(userPhone, 'Mobile Number'),
+                      userPhone,
+                      showStep1Errors,
+                    );
+                    return (
+                      <>
+                        <div>
+                          <label className="block text-xs font-medium text-[#46524E]">
+                            Full Name *
+                          </label>
+                          <input
+                            id="reg-event-fullname"
+                            name="regEventFullName"
+                            type="text"
+                            autoComplete="off"
+                            aria-invalid={Boolean(fnErr)}
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(Boolean(fnErr))}`}
+                            placeholder="Your full name"
+                          />
+                          {fnErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{fnErr}</p>}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#46524E]">
+                            Email Address *
+                          </label>
+                          <input
+                            id="reg-event-email"
+                            name="regEventEmail"
+                            type="email"
+                            autoComplete="off"
+                            aria-invalid={Boolean(emErr)}
+                            value={loginEmail}
+                            onChange={(e) => setLoginEmail(e.target.value)}
+                            className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(Boolean(emErr))}`}
+                            placeholder="you@example.com"
+                          />
+                          {emErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{emErr}</p>}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#46524E]">
+                            Mobile Number *
+                          </label>
+                          <input
+                            id="reg-event-phone"
+                            name="regEventPhone"
+                            type="tel"
+                            autoComplete="off"
+                            aria-invalid={Boolean(phErr)}
+                            value={userPhone}
+                            onChange={(e) => setUserPhone(e.target.value)}
+                            className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(Boolean(phErr))}`}
+                            placeholder="+91 98400 00000"
+                          />
+                          {phErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{phErr}</p>}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -638,11 +681,23 @@ export const RegisterPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      aria-invalid={Boolean(
+                        showFieldErr(validateEventName(eventName), eventName, showStep1Errors),
+                      )}
                       value={eventName}
                       onChange={(e) => setEventName(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(
+                        Boolean(
+                          showFieldErr(validateEventName(eventName), eventName, showStep1Errors),
+                        ),
+                      )}`}
                       placeholder="e.g. Wedding, Birthday Party, Family Function, Corporate Event"
                     />
+                    {showFieldErr(validateEventName(eventName), eventName, showStep1Errors) && (
+                      <p className="mt-1 text-[11px] font-medium text-rose-700">
+                        {showFieldErr(validateEventName(eventName), eventName, showStep1Errors)}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
@@ -650,10 +705,18 @@ export const RegisterPage: React.FC = () => {
                     </label>
                     <input
                       type="date"
+                      aria-invalid={showStep1Errors && !eventDate.trim()}
                       value={eventDate}
                       onChange={(e) => setEventDate(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(
+                        showStep1Errors && !eventDate.trim(),
+                      )}`}
                     />
+                    {showStep1Errors && !eventDate.trim() && (
+                      <p className="mt-1 text-[11px] font-medium text-rose-700">
+                        Event Date is required.
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -664,11 +727,39 @@ export const RegisterPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      aria-invalid={Boolean(
+                        showFieldErr(
+                          validateAddressOrLocation(eventLocation, 'Event Location'),
+                          eventLocation,
+                          showStep1Errors,
+                        ),
+                      )}
                       value={eventLocation}
                       onChange={(e) => setEventLocation(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+                      className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(
+                        Boolean(
+                          showFieldErr(
+                            validateAddressOrLocation(eventLocation, 'Event Location'),
+                            eventLocation,
+                            showStep1Errors,
+                          ),
+                        ),
+                      )}`}
                       placeholder="Hall / venue name, street, landmark"
                     />
+                    {showFieldErr(
+                      validateAddressOrLocation(eventLocation, 'Event Location'),
+                      eventLocation,
+                      showStep1Errors,
+                    ) && (
+                      <p className="mt-1 text-[11px] font-medium text-rose-700">
+                        {showFieldErr(
+                          validateAddressOrLocation(eventLocation, 'Event Location'),
+                          eventLocation,
+                          showStep1Errors,
+                        )}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
@@ -696,11 +787,16 @@ export const RegisterPage: React.FC = () => {
                       name="regOrgName"
                       type="text"
                       autoComplete="off"
+                      aria-invalid={Boolean(
+                        (showStep1Errors || orgName.trim()) &&
+                          validateOrganisationName(orgName, organisationType === 'NGO'),
+                      )}
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
                       className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-forest-700 focus:outline-none ${
-                        orgName.trim() && validateOrganisationName(orgName, organisationType === 'NGO')
-                          ? 'border-rose-400 bg-rose-50/40'
+                        (showStep1Errors || orgName.trim()) &&
+                        validateOrganisationName(orgName, organisationType === 'NGO')
+                          ? 'border-rose-500 bg-rose-50/40'
                           : 'border-[#D8DFDA]'
                       }`}
                       placeholder={
@@ -711,12 +807,14 @@ export const RegisterPage: React.FC = () => {
                     />
                     <p
                       className={`mt-1 text-[11px] ${
-                        orgName.trim() && validateOrganisationName(orgName, organisationType === 'NGO')
+                        (showStep1Errors || orgName.trim()) &&
+                        validateOrganisationName(orgName, organisationType === 'NGO')
                           ? 'text-rose-700 font-medium'
                           : 'text-[#64716D]'
                       }`}
                     >
-                      {orgName.trim() && validateOrganisationName(orgName, organisationType === 'NGO')
+                      {(showStep1Errors || orgName.trim()) &&
+                      validateOrganisationName(orgName, organisationType === 'NGO')
                         ? validateOrganisationName(orgName, organisationType === 'NGO')
                         : 'Minimum 5 characters (letters required).'}
                     </p>
@@ -732,12 +830,19 @@ export const RegisterPage: React.FC = () => {
                       name="regRegistrationNumber"
                       type="text"
                       autoComplete="off"
+                      aria-invalid={Boolean(
+                        (showStep1Errors || registrationNumber.trim()) &&
+                          validateRegistrationNumber(
+                            registrationNumber,
+                            organisationType === 'NGO',
+                          ),
+                      )}
                       value={registrationNumber}
                       onChange={(e) => setRegistrationNumber(e.target.value)}
                       className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-forest-700 focus:outline-none ${
-                        registrationNumber.trim() &&
+                        (showStep1Errors || registrationNumber.trim()) &&
                         validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
-                          ? 'border-rose-400 bg-rose-50/40'
+                          ? 'border-rose-500 bg-rose-50/40'
                           : 'border-[#D8DFDA]'
                       }`}
                       placeholder={
@@ -748,13 +853,13 @@ export const RegisterPage: React.FC = () => {
                     />
                     <p
                       className={`mt-1 text-[11px] ${
-                        registrationNumber.trim() &&
+                        (showStep1Errors || registrationNumber.trim()) &&
                         validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
                           ? 'text-rose-700 font-medium'
                           : 'text-[#64716D]'
                       }`}
                     >
-                      {registrationNumber.trim() &&
+                      {(showStep1Errors || registrationNumber.trim()) &&
                       validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
                         ? validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
                         : organisationType === 'NGO'
@@ -776,23 +881,30 @@ export const RegisterPage: React.FC = () => {
                       name="regOrgAddress"
                       type="text"
                       autoComplete="off"
+                      aria-invalid={Boolean(
+                        (showStep1Errors || address.trim()) &&
+                          validateAddressOrLocation(address, 'Address'),
+                      )}
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-forest-700 focus:outline-none ${
-                        address.trim() && validateAddressOrLocation(address, 'Address')
-                          ? 'border-rose-400 bg-rose-50/40'
+                        (showStep1Errors || address.trim()) &&
+                        validateAddressOrLocation(address, 'Address')
+                          ? 'border-rose-500 bg-rose-50/40'
                           : 'border-[#D8DFDA]'
                       }`}
                       placeholder="No. 15, GST Road, Tambaram, Chennai 600045"
                     />
                     <p
                       className={`mt-1 text-[11px] ${
-                        address.trim() && validateAddressOrLocation(address, 'Address')
+                        (showStep1Errors || address.trim()) &&
+                        validateAddressOrLocation(address, 'Address')
                           ? 'text-rose-700 font-medium'
                           : 'text-[#64716D]'
                       }`}
                     >
-                      {address.trim() && validateAddressOrLocation(address, 'Address')
+                      {(showStep1Errors || address.trim()) &&
+                      validateAddressOrLocation(address, 'Address')
                         ? validateAddressOrLocation(address, 'Address')
                         : 'Enter complete street, area, and PIN code (min 10 characters).'}
                     </p>
@@ -911,95 +1023,152 @@ export const RegisterPage: React.FC = () => {
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div>
-                    <label htmlFor="reg-primary-name" className="block text-xs font-medium text-[#46524E]">
-                      Primary User Name *
-                    </label>
-                    <input
-                      id="reg-primary-name"
-                      name="reg_primary_name"
-                      type="text"
-                      autoComplete="off"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder="Full name"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="reg-login-email" className="block text-xs font-medium text-[#46524E]">
-                      Login Email *
-                    </label>
-                    <input
-                      id="reg-login-email"
-                      name="reg_login_email"
-                      type="email"
-                      autoComplete="off"
-                      value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder="login@organisation.org"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="reg-user-phone" className="block text-xs font-medium text-[#46524E]">
-                      User Phone *
-                    </label>
-                    <input
-                      id="reg-user-phone"
-                      name="reg_user_phone"
-                      type="tel"
-                      autoComplete="off"
-                      value={userPhone}
-                      onChange={(e) => setUserPhone(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder="+91 98400 00000"
-                    />
-                  </div>
+                  {(() => {
+                    const pnErr = showFieldErr(
+                      validatePersonName(fullName, 'Primary User Name'),
+                      fullName,
+                      showStep2Errors,
+                    );
+                    const leErr = showFieldErr(
+                      validateEmailFormat(loginEmail, 'Login Email'),
+                      loginEmail,
+                      showStep2Errors,
+                    );
+                    const upErr = showFieldErr(
+                      validatePhoneFormat(userPhone, 'User Phone'),
+                      userPhone,
+                      showStep2Errors,
+                    );
+                    return (
+                      <>
+                        <div>
+                          <label htmlFor="reg-primary-name" className="block text-xs font-medium text-[#46524E]">
+                            Primary User Name *
+                          </label>
+                          <input
+                            id="reg-primary-name"
+                            name="reg_primary_name"
+                            type="text"
+                            autoComplete="off"
+                            aria-invalid={Boolean(pnErr)}
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${regErrCls(Boolean(pnErr))}`}
+                            placeholder="Full name"
+                          />
+                          {pnErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{pnErr}</p>}
+                        </div>
+                        <div>
+                          <label htmlFor="reg-login-email" className="block text-xs font-medium text-[#46524E]">
+                            Login Email *
+                          </label>
+                          <input
+                            id="reg-login-email"
+                            name="reg_login_email"
+                            type="email"
+                            autoComplete="off"
+                            aria-invalid={Boolean(leErr)}
+                            value={loginEmail}
+                            onChange={(e) => setLoginEmail(e.target.value)}
+                            className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${regErrCls(Boolean(leErr))}`}
+                            placeholder="login@organisation.org"
+                          />
+                          {leErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{leErr}</p>}
+                        </div>
+                        <div>
+                          <label htmlFor="reg-user-phone" className="block text-xs font-medium text-[#46524E]">
+                            User Phone *
+                          </label>
+                          <input
+                            id="reg-user-phone"
+                            name="reg_user_phone"
+                            type="tel"
+                            autoComplete="off"
+                            aria-invalid={Boolean(upErr)}
+                            value={userPhone}
+                            onChange={(e) => setUserPhone(e.target.value)}
+                            className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${regErrCls(Boolean(upErr))}`}
+                            placeholder="+91 98400 00000"
+                          />
+                          {upErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{upErr}</p>}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="reg-org-contact-email" className="block text-xs font-medium text-[#46524E]">
-                      {organisationType === 'NGO'
-                        ? 'Trust Official Email *'
-                        : 'Business Contact Email *'}
-                    </label>
-                    <input
-                      id="reg-org-contact-email"
-                      name="reg_org_contact_email"
-                      type="email"
-                      autoComplete="off"
-                      value={contactEmail}
-                      onChange={(e) => setContactEmail(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder={
+                  {(() => {
+                    const ceErr = showFieldErr(
+                      validateEmailFormat(
+                        contactEmail,
                         organisationType === 'NGO'
-                          ? 'trust@annaicharitable.org'
-                          : 'contact@caterers.in'
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="reg-org-contact-phone" className="block text-xs font-medium text-[#46524E]">
-                      {organisationType === 'NGO'
-                        ? 'Trust Official Phone *'
-                        : 'Business Contact Phone *'}
-                    </label>
-                    <input
-                      id="reg-org-contact-phone"
-                      name="reg_org_contact_phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="off"
-                      data-lpignore="true"
-                      data-form-type="other"
-                      value={contactPhone}
-                      onChange={(e) => setContactPhone(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder="+91 98400 00000"
-                    />
-                  </div>
+                          ? 'Trust Official Email'
+                          : 'Business Contact Email',
+                      ),
+                      contactEmail,
+                      showStep2Errors,
+                    );
+                    const cpErr = showFieldErr(
+                      validatePhoneFormat(
+                        contactPhone,
+                        organisationType === 'NGO'
+                          ? 'Trust Official Phone'
+                          : 'Business Contact Phone',
+                      ),
+                      contactPhone,
+                      showStep2Errors,
+                    );
+                    return (
+                      <>
+                        <div>
+                          <label htmlFor="reg-org-contact-email" className="block text-xs font-medium text-[#46524E]">
+                            {organisationType === 'NGO'
+                              ? 'Trust Official Email *'
+                              : 'Business Contact Email *'}
+                          </label>
+                          <input
+                            id="reg-org-contact-email"
+                            name="reg_org_contact_email"
+                            type="email"
+                            autoComplete="off"
+                            aria-invalid={Boolean(ceErr)}
+                            value={contactEmail}
+                            onChange={(e) => setContactEmail(e.target.value)}
+                            className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${regErrCls(Boolean(ceErr))}`}
+                            placeholder={
+                              organisationType === 'NGO'
+                                ? 'trust@annaicharitable.org'
+                                : 'contact@caterers.in'
+                            }
+                          />
+                          {ceErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{ceErr}</p>}
+                        </div>
+                        <div>
+                          <label htmlFor="reg-org-contact-phone" className="block text-xs font-medium text-[#46524E]">
+                            {organisationType === 'NGO'
+                              ? 'Trust Official Phone *'
+                              : 'Business Contact Phone *'}
+                          </label>
+                          <input
+                            id="reg-org-contact-phone"
+                            name="reg_org_contact_phone"
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="off"
+                            data-lpignore="true"
+                            data-form-type="other"
+                            aria-invalid={Boolean(cpErr)}
+                            value={contactPhone}
+                            onChange={(e) => setContactPhone(e.target.value)}
+                            className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${regErrCls(Boolean(cpErr))}`}
+                            placeholder="+91 98400 00000"
+                          />
+                          {cpErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{cpErr}</p>}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 {organisationType === 'NGO' && (
@@ -1009,6 +1178,7 @@ export const RegisterPage: React.FC = () => {
                     acceptsMoneyDonations={acceptsMoneyDonations}
                     onToggleAcceptsMoneyDonations={setAcceptsMoneyDonations}
                     required={acceptsMoneyDonations}
+                    showErrors={showStep2Errors}
                   />
                 )}
 
