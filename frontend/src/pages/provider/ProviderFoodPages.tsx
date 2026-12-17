@@ -26,6 +26,7 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodDonation, FoodType, MealCategory, ServingArrangement } from '../../types';
 import {
+  blockInvalidIntegerKeys,
   formatDateTime,
   formatServingArrangement,
   getEffectiveFoodStatus,
@@ -119,6 +120,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SURPLUS' | 'PLANNED'>('ALL');
   const [editItem, setEditItem] = useState<FoodDonation | null>(null);
   const [closeTarget, setCloseTarget] = useState<FoodDonation | null>(null);
+  const [editTotalQty, setEditTotalQty] = useState<NumericInputValue>(1);
   const [editError, setEditError] = useState('');
   const [editServingArrangement, setEditServingArrangement] = useState<ServingArrangement>('READY_TO_SERVE');
   const [editServingArrangementOther, setEditServingArrangementOther] = useState('');
@@ -140,6 +142,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
   const openEdit = (f: FoodDonation) => {
     setEditError('');
     setEditItem(f);
+    setEditTotalQty(f.totalQuantity);
     setEditServingArrangement(f.servingArrangement ?? 'READY_TO_SERVE');
     setEditServingArrangementOther(f.servingArrangementOther ?? '');
     setEditAllowCrossDistrict(Boolean(f.allowCrossDistrict));
@@ -152,7 +155,6 @@ export const ProviderFoodDonationsPage: React.FC = () => {
     setEditError('');
     const fd = new FormData(e.currentTarget);
     const foodName = String(fd.get('foodName') ?? '').trim();
-    const totalQuantity = Number(fd.get('totalQuantity'));
     const description = String(fd.get('description') ?? '').trim();
     const preparationDatetime = String(fd.get('preparationDatetime') ?? '').trim();
     const lastConsumptionDatetime = String(fd.get('lastConsumptionDatetime') ?? '').trim();
@@ -183,8 +185,15 @@ export const ProviderFoodDonationsPage: React.FC = () => {
     }
 
     const allocated = getFoodAllocatedQuantity(editItem.id, state.foodDonationRequests);
-    if (!Number.isFinite(totalQuantity) || totalQuantity < Math.max(1, allocated)) {
-      setEditError(`Total quantity must be at least ${Math.max(1, allocated)} ${editItem.quantityUnit}.`);
+    if (
+      typeof editTotalQty !== 'number' ||
+      !Number.isFinite(editTotalQty) ||
+      editTotalQty < Math.max(1, allocated) ||
+      editTotalQty > 100000
+    ) {
+      setEditError(
+        `Total quantity must be between ${Math.max(1, allocated)} and 100,000 ${editItem.quantityUnit}.`,
+      );
       return;
     }
 
@@ -202,7 +211,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
     const ok = await runAsyncAction(() =>
       pagirvuApiService.updateFoodOffer(editItem.id, {
         foodName,
-        totalQuantity,
+        totalQuantity: editTotalQty,
         description,
         preparationDatetime,
         lastConsumptionDatetime,
@@ -383,8 +392,13 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                   name="totalQuantity"
                   type="number"
                   min={Math.max(1, getFoodAllocatedQuantity(editItem.id, state.foodDonationRequests))}
+                  max={100000}
                   required
-                  defaultValue={editItem.totalQuantity}
+                  value={editTotalQty}
+                  onKeyDown={blockInvalidIntegerKeys}
+                  onChange={(e) =>
+                    setEditTotalQty(parseNumericInput(e.target.value, { max: 100000 }))
+                  }
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 />
               </div>
@@ -482,9 +496,10 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                     min={1}
                     max={1000}
                     required
-                    placeholder="e.g. 50"
+                    placeholder="1–1000"
                     value={editMaxKm}
-                    onChange={(e) => setEditMaxKm(parseNumericInput(e.target.value))}
+                    onKeyDown={blockInvalidIntegerKeys}
+                    onChange={(e) => setEditMaxKm(parseNumericInput(e.target.value, { max: 1000 }))}
                     className="mt-1 w-40 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-sm"
                   />
                 </div>
@@ -546,6 +561,7 @@ export const ProviderAddFoodPage: React.FC = () => {
 
   const [safetyAccepted, setSafetyAccepted] = useState(true);
   const [mealCategory, setMealCategory] = useState<MealCategory>('LUNCH');
+  const [estimatedServings, setEstimatedServings] = useState<NumericInputValue>(50);
   const [availabilityDate, setAvailabilityDate] = useState(initialDates.availabilityDate);
   const [staleMealFreshConfirmed, setStaleMealFreshConfirmed] = useState(false);
   const [servingArrangement, setServingArrangement] = useState<ServingArrangement | ''>('');
@@ -572,7 +588,6 @@ export const ProviderAddFoodPage: React.FC = () => {
     const description = String(fd.get('description') ?? '').trim();
     const foodType = String(fd.get('foodType') ?? 'SURPLUS') as FoodType;
     const mealCategory = String(fd.get('mealCategory') ?? 'LUNCH') as MealCategory;
-    const estimatedServings = Number(fd.get('estimatedServings'));
     const preparationDatetime = String(fd.get('preparationDatetime') ?? '').trim();
     const lastConsumptionDatetime = String(fd.get('lastConsumptionDatetime') ?? '').trim();
     const availabilityDate = String(fd.get('availabilityDate') ?? '').trim();
@@ -595,8 +610,13 @@ export const ProviderAddFoodPage: React.FC = () => {
       setError('Please select how the food will be served to beneficiaries.');
       return;
     }
-    if (!Number.isFinite(estimatedServings) || estimatedServings < 1) {
-      setError('Please enter at least 1 serving / meal portion.');
+    if (
+      typeof estimatedServings !== 'number' ||
+      !Number.isFinite(estimatedServings) ||
+      estimatedServings < 1 ||
+      estimatedServings > 100000
+    ) {
+      setError('Please enter servings / meal portions between 1 and 100,000.');
       return;
     }
     if (servingArrangement === 'OTHER' && !servingArrangementOther.trim()) {
@@ -756,8 +776,14 @@ export const ProviderAddFoodPage: React.FC = () => {
                 name="estimatedServings"
                 type="number"
                 min={1}
+                max={100000}
                 required
-                defaultValue={50}
+                placeholder="1–100000"
+                value={estimatedServings}
+                onKeyDown={blockInvalidIntegerKeys}
+                onChange={(e) =>
+                  setEstimatedServings(parseNumericInput(e.target.value, { max: 100000 }))
+                }
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
@@ -936,19 +962,22 @@ export const ProviderAddFoodPage: React.FC = () => {
                     min={1}
                     max={1000}
                     required
-                    placeholder="e.g. 50"
+                    placeholder="1–1000"
                     value={maxTransportDistanceKm}
-                    onChange={(e) => setMaxTransportDistanceKm(parseNumericInput(e.target.value))}
+                    onKeyDown={blockInvalidIntegerKeys}
+                    onChange={(e) =>
+                      setMaxTransportDistanceKm(parseNumericInput(e.target.value, { max: 1000 }))
+                    }
                     className="w-36 rounded-lg border border-[#D8DFDA] px-3 py-1.5 text-sm font-semibold text-[#182329]"
                   />
                   <span className="text-[11px] text-[#64716D]">
-                    km (NGOs outside {currentOrganisation.city} will see this food in Available Food{' '}
+                    km · Max <strong>1,000 km</strong> (NGOs outside {currentOrganisation.city} will see this food in Available Food{' '}
                     {typeof maxTransportDistanceKm === 'number' && maxTransportDistanceKm > 0 ? (
                       <>
                         only if within <strong>{maxTransportDistanceKm} km</strong>
                       </>
                     ) : (
-                      'once you enter a valid distance between 1 and 1000 km'
+                      'once you enter a distance between 1 and 1,000 km'
                     )}
                     )
                   </span>

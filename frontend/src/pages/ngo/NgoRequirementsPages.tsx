@@ -9,6 +9,7 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodUnit, GoodsCategory, GoodsUnit, MealCategory } from '../../types';
 import {
+  blockInvalidIntegerKeys,
   FOOD_UNITS,
   formatDate,
   GOODS_CATEGORIES,
@@ -104,7 +105,12 @@ export const NgoFoodRequirementsPage: React.FC = () => {
           canDonate ? (
             <button
               type="button"
-              onClick={() => setOpenCreate(true)}
+              onClick={() => {
+                setReqFormError('');
+                setRequiredQuantity(50);
+                setEstimatedPeople(50);
+                setOpenCreate(true);
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               <Plus className="h-4 w-4" /> Publish Food Requirement
@@ -274,9 +280,14 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               <input
                 type="number"
                 min={1}
+                max={100000}
                 required
+                placeholder="1–100000"
                 value={requiredQuantity}
-                onChange={(e) => setRequiredQuantity(parseNumericInput(e.target.value))}
+                onKeyDown={blockInvalidIntegerKeys}
+                onChange={(e) =>
+                  setRequiredQuantity(parseNumericInput(e.target.value, { max: 100000 }))
+                }
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
@@ -299,9 +310,14 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               <input
                 type="number"
                 min={1}
+                max={100000}
                 required
+                placeholder="1–100000"
                 value={estimatedPeople}
-                onChange={(e) => setEstimatedPeople(parseNumericInput(e.target.value))}
+                onKeyDown={blockInvalidIntegerKeys}
+                onChange={(e) =>
+                  setEstimatedPeople(parseNumericInput(e.target.value, { max: 100000 }))
+                }
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
@@ -404,7 +420,10 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
           canDonate ? (
             <button
               type="button"
-              onClick={() => setOpenCreate(true)}
+              onClick={() => {
+                setRequiredQuantity(50);
+                setOpenCreate(true);
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               <Plus className="h-4 w-4" /> Publish Goods Requirement
@@ -508,9 +527,14 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               <input
                 type="number"
                 min={1}
+                max={100000}
                 required
+                placeholder="1–100000"
                 value={requiredQuantity}
-                onChange={(e) => setRequiredQuantity(parseNumericInput(e.target.value))}
+                onKeyDown={blockInvalidIntegerKeys}
+                onChange={(e) =>
+                  setRequiredQuantity(parseNumericInput(e.target.value, { max: 100000 }))
+                }
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>

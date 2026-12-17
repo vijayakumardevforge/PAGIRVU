@@ -8,6 +8,7 @@ import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
+  blockInvalidIntegerKeys,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
@@ -329,7 +330,10 @@ export const ProviderRequestsPage: React.FC = () => {
               max={revTarget?.max ?? 1}
               required
               value={revisedQty}
-              onChange={(e) => setRevisedQty(parseNumericInput(e.target.value))}
+              onKeyDown={blockInvalidIntegerKeys}
+              onChange={(e) =>
+                setRevisedQty(parseNumericInput(e.target.value, { max: revTarget?.max ?? 100000 }))
+              }
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>

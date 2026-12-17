@@ -13,6 +13,7 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodDonation, GoodsDonation } from '../../types';
 import {
+  blockInvalidIntegerKeys,
   formatDateTime,
   formatServingArrangement,
   getEffectiveFoodStatus,
@@ -438,7 +439,14 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 max={getFoodRemainingQuantity(requestOffer, state.foodDonationRequests)}
                 required
                 value={reqQty}
-                onChange={(e) => setReqQty(parseNumericInput(e.target.value))}
+                onKeyDown={blockInvalidIntegerKeys}
+                onChange={(e) =>
+                  setReqQty(
+                    parseNumericInput(e.target.value, {
+                      max: getFoodRemainingQuantity(requestOffer, state.foodDonationRequests),
+                    }),
+                  )
+                }
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
@@ -681,7 +689,14 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                 max={getGoodsRemainingQuantity(requestOffer, state.goodsDonationRequests)}
                 required
                 value={reqQty}
-                onChange={(e) => setReqQty(parseNumericInput(e.target.value))}
+                onKeyDown={blockInvalidIntegerKeys}
+                onChange={(e) =>
+                  setReqQty(
+                    parseNumericInput(e.target.value, {
+                      max: getGoodsRemainingQuantity(requestOffer, state.goodsDonationRequests),
+                    }),
+                  )
+                }
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>

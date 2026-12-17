@@ -284,12 +284,36 @@ export function formatServingArrangement(
 
 export type NumericInputValue = number | '';
 
+export interface NumericInputOptions {
+  max?: number;
+  allowZero?: boolean;
+  integerOnly?: boolean;
+}
+
 /**
- * Preserves an empty string when a controlled `<input type="number">` is cleared,
- * preventing `Number('') === 0` from trapping users with a lingering `0`.
+ * Parses a controlled `<input type="number">` value:
+ * - Preserves `''` when cleared so users are never trapped at `0`.
+ * - For positive (`min >= 1`) fields (`allowZero = false`), clears standalone `0`
+ *   so deleting leading digits of `50` does not strand `0`.
+ * - Clamps to `max` while typing so values cannot overflow past field limits.
  */
-export function parseNumericInput(rawValue: string): NumericInputValue {
-  if (rawValue.trim() === '') return '';
-  const parsed = Number(rawValue);
-  return Number.isFinite(parsed) ? parsed : '';
+export function parseNumericInput(
+  rawValue: string,
+  options: NumericInputOptions = {},
+): NumericInputValue {
+  const { allowZero = false, max, integerOnly = true } = options;
+  const trimmed = rawValue.trim();
+  if (trimmed === '') return '';
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0) return '';
+  const normalized = integerOnly ? Math.floor(parsed) : parsed;
+  if (normalized === 0 && !allowZero) return '';
+  if (max !== undefined && normalized > max) return max;
+  return normalized;
+}
+
+export function blockInvalidIntegerKeys(e: { key: string; preventDefault: () => void }): void {
+  if (e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '-' || e.key === '.') {
+    e.preventDefault();
+  }
 }

@@ -8,6 +8,7 @@ import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
+  blockInvalidIntegerKeys,
   formatCurrency,
   formatDate,
   formatDateTime,
@@ -284,7 +285,14 @@ export const ProviderHandoverPage: React.FC = () => {
               max={batchModal?.remainingToSend ?? 1}
               required
               value={quantitySent}
-              onChange={(e) => setQuantitySent(parseNumericInput(e.target.value))}
+              onKeyDown={blockInvalidIntegerKeys}
+              onChange={(e) =>
+                setQuantitySent(
+                  parseNumericInput(e.target.value, {
+                    max: batchModal?.remainingToSend ?? 100000,
+                  }),
+                )
+              }
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
@@ -431,9 +439,17 @@ export const ProviderMoneyPage: React.FC = () => {
                   <input
                     type="number"
                     min={1}
+                    max={100000000}
                     required
                     value={reportedAmount}
-                    onChange={(e) => setReportedAmount(parseNumericInput(e.target.value))}
+                    onChange={(e) =>
+                      setReportedAmount(
+                        parseNumericInput(e.target.value, {
+                          max: 100000000,
+                          integerOnly: false,
+                        }),
+                      )
+                    }
                     className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   />
                 </div>

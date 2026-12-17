@@ -9,6 +9,7 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { MoneyDonationRecord } from '../../types';
 import {
+  blockInvalidIntegerKeys,
   formatCurrency,
   formatDate,
   formatDateTime,
@@ -200,9 +201,17 @@ export const NgoMoneyContributionsPage: React.FC = () => {
                 <input
                   type="number"
                   min={1}
+                  max={100000000}
                   required
                   value={confirmedAmt}
-                  onChange={(e) => setConfirmedAmt(parseNumericInput(e.target.value))}
+                  onChange={(e) =>
+                    setConfirmedAmt(
+                      parseNumericInput(e.target.value, {
+                        max: 100000000,
+                        integerOnly: false,
+                      }),
+                    )
+                  }
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 />
               </div>
@@ -473,7 +482,14 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                   max={modalTarget.remainingDistributable}
                   required
                   value={distQty}
-                  onChange={(e) => setDistQty(parseNumericInput(e.target.value))}
+                  onKeyDown={blockInvalidIntegerKeys}
+                  onChange={(e) =>
+                    setDistQty(
+                      parseNumericInput(e.target.value, {
+                        max: modalTarget.remainingDistributable,
+                      }),
+                    )
+                  }
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 />
               </div>

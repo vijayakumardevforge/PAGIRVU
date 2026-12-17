@@ -9,6 +9,7 @@ import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
+  blockInvalidIntegerKeys,
   formatDateTime,
   getEffectiveFoodStatus,
   getFoodSentForRequest,
@@ -505,7 +506,15 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                 max={confirmTarget.quantitySent}
                 required
                 value={qtyReceived}
-                onChange={(e) => setQtyReceived(parseNumericInput(e.target.value))}
+                onKeyDown={blockInvalidIntegerKeys}
+                onChange={(e) =>
+                  setQtyReceived(
+                    parseNumericInput(e.target.value, {
+                      allowZero: true,
+                      max: confirmTarget.quantitySent,
+                    }),
+                  )
+                }
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
               {typeof qtyReceived === 'number' && qtyReceived < confirmTarget.quantitySent && (

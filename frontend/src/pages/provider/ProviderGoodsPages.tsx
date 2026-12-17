@@ -11,6 +11,7 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { GoodsCategory, GoodsCondition, GoodsDonation, GoodsUnit } from '../../types';
 import {
+  blockInvalidIntegerKeys,
   GOODS_CATEGORIES,
   GOODS_UNITS,
   getGoodsAllocatedQuantity,
@@ -222,9 +223,12 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
                   ? Math.max(1, getGoodsAllocatedQuantity(editItem.id, state.goodsDonationRequests))
                   : 1
               }
+              max={100000}
               required
+              placeholder="1–100000"
               value={editQty}
-              onChange={(e) => setEditQty(parseNumericInput(e.target.value))}
+              onKeyDown={blockInvalidIntegerKeys}
+              onChange={(e) => setEditQty(parseNumericInput(e.target.value, { max: 100000 }))}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
@@ -390,9 +394,12 @@ export const ProviderAddGoodsPage: React.FC = () => {
               <input
                 type="number"
                 min={1}
+                max={100000}
                 required
+                placeholder="1–100000"
                 value={totalQuantity}
-                onChange={(e) => setTotalQuantity(parseNumericInput(e.target.value))}
+                onKeyDown={blockInvalidIntegerKeys}
+                onChange={(e) => setTotalQuantity(parseNumericInput(e.target.value, { max: 100000 }))}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>

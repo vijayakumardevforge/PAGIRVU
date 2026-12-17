@@ -12,6 +12,7 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodRequirement, GoodsRequirement } from '../../types';
 import {
+  blockInvalidIntegerKeys,
   formatDate,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
@@ -339,9 +340,13 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 <input
                   type="number"
                   min={1}
+                  max={100000}
                   required
                   value={proposedQty}
-                  onChange={(e) => setProposedQty(parseNumericInput(e.target.value))}
+                  onKeyDown={blockInvalidIntegerKeys}
+                  onChange={(e) =>
+                    setProposedQty(parseNumericInput(e.target.value, { max: 100000 }))
+                  }
                   className="pg-input mt-1"
                 />
               </div>
@@ -416,9 +421,13 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 <input
                   type="number"
                   min={1}
+                  max={100000}
                   required
                   value={proposedQty}
-                  onChange={(e) => setProposedQty(parseNumericInput(e.target.value))}
+                  onKeyDown={blockInvalidIntegerKeys}
+                  onChange={(e) =>
+                    setProposedQty(parseNumericInput(e.target.value, { max: 100000 }))
+                  }
                   className="pg-input mt-1"
                 />
               </div>
