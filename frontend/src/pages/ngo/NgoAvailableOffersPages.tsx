@@ -5,6 +5,7 @@ import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
+import { DirectContactInfoBox } from '../../components/common/DirectContactInfoBox';
 import { VerificationLockedCard } from '../../components/common/VerificationLockedCard';
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
@@ -169,6 +170,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
         {visibleOffers.map((offer) => {
           const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
           const effectiveStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
+          const donorOrg = getProviderOrg(offer.providerOrganisationId);
           return (
             <div
               key={offer.id}
@@ -223,14 +225,19 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 <FoodDistanceInfoCard
                   compact
                   providerName={getProviderName(offer.providerOrganisationId)}
-                  providerDistrict={
-                    offer.district ?? getProviderOrg(offer.providerOrganisationId)?.city
-                  }
+                  providerDistrict={offer.district ?? donorOrg?.city}
                   providerLocation={offer.location}
                   ngoName={currentOrganisation.name}
                   ngoDistrict={currentOrganisation.city}
                   allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
                   maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
+                />
+                <DirectContactInfoBox
+                  roleLabel="Donor Contact Details"
+                  contactPerson={donorOrg?.contactPerson}
+                  contactPhone={donorOrg?.contactPhone}
+                  contactEmail={donorOrg?.contactEmail}
+                  callPrompt="If you want, you can call the donor number directly to collect more details before requesting."
                 />
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
@@ -383,6 +390,13 @@ export const NgoAvailableFoodPage: React.FC = () => {
               allowCrossDistrict={Boolean(detailOffer.allowCrossDistrict)}
               maxTransportDistanceKm={detailOffer.maxTransportDistanceKm ?? null}
             />
+            <DirectContactInfoBox
+              roleLabel="Donor Contact Details"
+              contactPerson={getProviderOrg(detailOffer.providerOrganisationId)?.contactPerson}
+              contactPhone={getProviderOrg(detailOffer.providerOrganisationId)?.contactPhone}
+              contactEmail={getProviderOrg(detailOffer.providerOrganisationId)?.contactEmail}
+              callPrompt="If you want, you can call the donor number directly to collect more details before requesting."
+            />
           </div>
         )}
       </Modal>
@@ -495,8 +509,8 @@ export const NgoAvailableGoodsPage: React.FC = () => {
     currentOrganisation.verificationStatus === 'APPROVED' &&
     currentOrganisation.organisationStatus === 'ACTIVE';
 
-  const getProviderName = (id: string) =>
-    state.organisations.find((o) => o.id === id)?.name ?? id;
+  const getProviderOrg = (id: string) => state.organisations.find((o) => o.id === id);
+  const getProviderName = (id: string) => getProviderOrg(id)?.name ?? id;
 
   const visibleGoods = state.goodsDonations.filter((g) => {
     const provider = state.organisations.find((o) => o.id === g.providerOrganisationId);
@@ -581,6 +595,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {visibleGoods.map((offer) => {
           const remaining = getGoodsRemainingQuantity(offer, state.goodsDonationRequests);
+          const donorOrg = getProviderOrg(offer.providerOrganisationId);
           return (
             <div
               key={offer.id}
@@ -613,6 +628,13 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                   </p>
                   <p className="text-[#64716D]">{offer.location}</p>
                 </div>
+                <DirectContactInfoBox
+                  roleLabel="Donor Contact Details"
+                  contactPerson={donorOrg?.contactPerson}
+                  contactPhone={donorOrg?.contactPhone}
+                  contactEmail={donorOrg?.contactEmail}
+                  callPrompt="If you want, you can call the donor number directly to collect more details before requesting."
+                />
                 {canDonate && (
                   <button
                     type="button"

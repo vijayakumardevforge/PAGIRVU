@@ -4,6 +4,7 @@ import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
+import { DirectContactInfoBox } from '../../components/common/DirectContactInfoBox';
 import { VerificationLockedCard } from '../../components/common/VerificationLockedCard';
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
@@ -165,7 +166,9 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
               }
               return (distA.distanceKm ?? 9999) - (distB.distanceKm ?? 9999);
             })
-            .map((req) => (
+            .map((req) => {
+              const ngoOrg = getNgoOrg(req.ngoOrganisationId);
+              return (
               <div
                 key={req.id}
                 className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3"
@@ -195,7 +198,14 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   providerName={currentOrganisation.name}
                   providerDistrict={currentOrganisation.city}
                   ngoName={getNgoName(req.ngoOrganisationId)}
-                  ngoDistrict={getNgoOrg(req.ngoOrganisationId)?.city ?? req.location}
+                  ngoDistrict={ngoOrg?.city ?? req.location}
+                />
+                <DirectContactInfoBox
+                  roleLabel="Trust / NGO Contact Details"
+                  contactPerson={ngoOrg?.contactPerson}
+                  contactPhone={ngoOrg?.contactPhone}
+                  contactEmail={ngoOrg?.contactEmail}
+                  callPrompt="If you want, you can call the trust number directly to collect more details before responding."
                 />
                 {canDonate && currentOrganisation.offersFood && req.status !== 'CLOSED' && req.status !== 'FULFILLED' && (
                   <button
@@ -211,7 +221,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   </button>
                 )}
               </div>
-            ))}
+              );
+            })}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -221,7 +232,9 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 !locationFilter.trim() ||
                 r.location.toLowerCase().includes(locationFilter.trim().toLowerCase()),
             )
-            .map((req) => (
+            .map((req) => {
+              const ngoOrg = getNgoOrg(req.ngoOrganisationId);
+              return (
               <div
                 key={req.id}
                 className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3"
@@ -246,6 +259,13 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                     <MapPin className="h-3.5 w-3.5" /> {req.location}
                   </span>
                 </div>
+                <DirectContactInfoBox
+                  roleLabel="Trust / NGO Contact Details"
+                  contactPerson={ngoOrg?.contactPerson}
+                  contactPhone={ngoOrg?.contactPhone}
+                  contactEmail={ngoOrg?.contactEmail}
+                  callPrompt="If you want, you can call the trust number directly to collect more details before responding."
+                />
                 {canDonate && currentOrganisation.offersGoods && req.status !== 'CLOSED' && req.status !== 'FULFILLED' && (
                   <button
                     type="button"
@@ -260,7 +280,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   </button>
                 )}
               </div>
-            ))}
+              );
+            })}
         </div>
       )}
         </>
