@@ -3,7 +3,6 @@ import { Eye, FileUp, Lock, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { TamilNaduDistrictSelect } from '../../components/common/TamilNaduDistrictSelect';
 import {
   TrustPaymentFieldsSection,
   TrustPaymentFormValues,
@@ -386,13 +385,20 @@ export const OrganisationProfilePage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#182329]">
-                  Tamil Nadu District *
+                  Tamil Nadu District
                 </label>
-                <TamilNaduDistrictSelect
-                  value={city}
-                  onChange={setCity}
-                  className="mt-1"
-                />
+                <div className="relative mt-1">
+                  <input
+                    type="text"
+                    readOnly
+                    value={city}
+                    className="pg-input cursor-not-allowed bg-[#F7F8F6] pr-8 text-[#64716D]"
+                  />
+                  <Lock className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-[#7E8985]" />
+                </div>
+                <p className="mt-1 text-[11px] text-[#64716D]">
+                  Locked to your registered district.
+                </p>
               </div>
             </div>
 

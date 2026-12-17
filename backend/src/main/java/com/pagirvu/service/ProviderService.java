@@ -90,7 +90,10 @@ public class ProviderService {
             profile.setContactPhone(StringUtils.hasText(request.contactPhone()) ? request.contactPhone().trim() : null);
         }
         if (request.districtId() != null || StringUtils.hasText(request.districtName())) {
-            profile.setDistrict(districtService.resolveDistrict(request.districtId(), request.districtName()));
+            District requestedDistrict = districtService.resolveDistrict(request.districtId(), request.districtName());
+            if (profile.getDistrict() != null && !requestedDistrict.getId().equals(profile.getDistrict().getId())) {
+                throw new BadRequestException("Registered Tamil Nadu District cannot be changed after registration.");
+            }
         }
         if (request.address() != null) {
             profile.setAddress(request.address().trim());

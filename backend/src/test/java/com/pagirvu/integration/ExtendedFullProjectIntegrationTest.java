@@ -206,7 +206,22 @@ class ExtendedFullProjectIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.contactMessages").isArray())
                 .andExpect(jsonPath("$.auditLogs").isArray());
 
-        // NGO can also turn off direct money donations later in its Trust Profile
+        // NGO cannot switch registered district after onboarding
+        mockMvc.perform(put("/api/v1/ngos/me")
+                        .header("Authorization", "Bearer " + ngoToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "trustName", "Full Workflow Trust",
+                                "contactPerson", "Selvamani D",
+                                "contactEmail", ngoEmail,
+                                "contactPhone", "+919840866778",
+                                "districtId", districtId("Coimbatore"),
+                                "address", "Main Road, Chennai",
+                                "registrationDetails", "TN-TRUST-2026-001",
+                                "acceptsMoneyDonations", false))))
+                .andExpect(status().isBadRequest());
+
+        // NGO can also turn off direct money donations later in its Trust Profile while keeping its district
         mockMvc.perform(put("/api/v1/ngos/me")
                         .header("Authorization", "Bearer " + ngoToken)
                         .contentType(MediaType.APPLICATION_JSON)

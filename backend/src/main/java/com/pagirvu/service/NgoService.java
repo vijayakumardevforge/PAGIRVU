@@ -70,13 +70,17 @@ public class NgoService {
     @Transactional
     public NgoProfileResponse updateMyProfile(UUID currentUserId, NgoProfileUpdateRequest request) {
         NgoProfile ngo = getNgoEntityByUserId(currentUserId);
-        District district = districtService.resolveDistrict(request.districtId(), request.districtName());
+        if (request.districtId() != null || StringUtils.hasText(request.districtName())) {
+            District requestedDistrict = districtService.resolveDistrict(request.districtId(), request.districtName());
+            if (ngo.getDistrict() != null && !requestedDistrict.getId().equals(ngo.getDistrict().getId())) {
+                throw new BadRequestException("Registered Tamil Nadu District cannot be changed after registration.");
+            }
+        }
 
         ngo.setTrustName(request.trustName().trim());
         ngo.setContactPerson(request.contactPerson().trim());
         ngo.setContactEmail(request.contactEmail().trim().toLowerCase());
         ngo.setContactPhone(request.contactPhone().trim());
-        ngo.setDistrict(district);
         ngo.setAddress(request.address().trim());
         ngo.setLatitude(request.latitude());
         ngo.setLongitude(request.longitude());
