@@ -6,10 +6,12 @@ import com.pagirvu.enums.DonationType;
 import com.pagirvu.enums.MoneyConfirmationStatus;
 import com.pagirvu.security.SecurityUtils;
 import com.pagirvu.service.ExtendedWorkflowService;
+import com.pagirvu.service.VisitorIpLogService;
 import com.pagirvu.service.WorkspaceSyncService;
 import com.pagirvu.util.IstClock;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,13 +28,16 @@ public class WorkspaceAndExtendedController {
 
     private final ExtendedWorkflowService extendedService;
     private final WorkspaceSyncService workspaceSyncService;
+    private final VisitorIpLogService visitorIpLogService;
 
     public WorkspaceAndExtendedController(
             ExtendedWorkflowService extendedService,
-            WorkspaceSyncService workspaceSyncService
+            WorkspaceSyncService workspaceSyncService,
+            VisitorIpLogService visitorIpLogService
     ) {
         this.extendedService = extendedService;
         this.workspaceSyncService = workspaceSyncService;
+        this.visitorIpLogService = visitorIpLogService;
     }
 
     @GetMapping("/public/summary")
@@ -58,6 +63,16 @@ public class WorkspaceAndExtendedController {
     @Operation(summary = "Submit a public contact/support message persisted to PostgreSQL")
     public ResponseEntity<ContactMessageResponse> submitContact(@Valid @RequestBody CreateContactMessageRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(extendedService.submitContactMessage(request));
+    }
+
+    @PostMapping("/public/visit")
+    @Operation(summary = "Silently record unique visitor IP and device entry in database only")
+    public ResponseEntity<Void> recordWebsiteVisit(
+            HttpServletRequest httpRequest,
+            @Valid @RequestBody(required = false) RecordVisitorEntryRequest request
+    ) {
+        visitorIpLogService.recordVisit(httpRequest, request);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/workspace/sync")

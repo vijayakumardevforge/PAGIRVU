@@ -43,6 +43,7 @@ const DEFAULT_SUMMARY: PublicSummaryDto = {
 };
 
 const DemoAppContext = createContext<DemoAppContextValue | undefined>(undefined);
+let visitorTrackedInPage = false;
 
 export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PagirvuDemoState>(EMPTY_LIVE_STATE);
@@ -110,6 +111,10 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   useEffect(() => {
     let active = true;
+    if (!visitorTrackedInPage) {
+      visitorTrackedInPage = true;
+      void pagirvuApiService.recordVisitorEntry();
+    }
     const bootstrap = async () => {
       const hasSession = Boolean(getAuthSession());
       if (!hasSession) {

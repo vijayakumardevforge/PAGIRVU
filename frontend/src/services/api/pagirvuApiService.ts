@@ -1,3 +1,4 @@
+import { collectVisitorDevicePayload } from '../../utils/visitorDevice';
 import {
   DocumentType,
   FoodType,
@@ -98,6 +99,20 @@ export const pagirvuApiService = {
 
   async fetchServerTime(): Promise<ServerTimeDto> {
     return apiRequest<ServerTimeDto>('/public/time', { skipAuth: true });
+  },
+
+  async recordVisitorEntry(): Promise<void> {
+    try {
+      const device = await collectVisitorDevicePayload();
+      await apiRequest<void>('/public/visit', {
+        method: 'POST',
+        skipAuth: true,
+        keepalive: true,
+        body: JSON.stringify(device),
+      });
+    } catch {
+      // Silent background telemetry; never surface network errors to visitors
+    }
   },
 
   async fetchWorkspaceState() {
