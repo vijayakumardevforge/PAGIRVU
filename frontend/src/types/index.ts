@@ -179,6 +179,7 @@ export interface FoodDonation {
   availabilityDate: string;
   location: string;
   district?: string;
+  targetNgoId?: string | null;
   allowCrossDistrict?: boolean;
   maxTransportDistanceKm?: number | null;
   deliveryTime: string;
@@ -254,6 +255,8 @@ export interface GoodsDonation {
   quantityUnit: GoodsUnit;
   availabilityDate: string;
   location: string;
+  district?: string;
+  targetNgoId?: string | null;
   imageUrl?: string;
   status: OfferStatus;
   createdAt: string;

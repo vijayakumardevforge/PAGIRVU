@@ -508,6 +508,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
         availabilityDate: f.preparationDatetime.slice(0, 10),
         location: d.pickupAddress,
         district: d.district.districtName,
+        targetNgoId: d.targetNgoId ?? null,
         allowCrossDistrict: Boolean(f.allowCrossDistrict),
         maxTransportDistanceKm: f.maxTransportDistanceKm ?? null,
         deliveryTime: d.availableUntil ?? f.bestBeforeDatetime,
@@ -537,6 +538,8 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
         quantityUnit: g.quantityUnit,
         availabilityDate: g.availabilityDate,
         location: d.pickupAddress,
+        district: d.district?.districtName,
+        targetNgoId: d.targetNgoId ?? null,
         status,
         createdAt: d.createdAt,
       };

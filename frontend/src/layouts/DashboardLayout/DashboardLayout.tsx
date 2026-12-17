@@ -34,6 +34,10 @@ import { BrandLogo } from '../../components/common/BrandLogo';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { UserRole } from '../../types';
 import { isFoodExpired, ROLE_LABELS } from '../../utils/format';
+import {
+  BellNotificationItem,
+  buildDonationBellNotifications,
+} from '../../utils/donationNotifications';
 
 interface NavItem {
   label: string;
@@ -56,13 +60,14 @@ interface SearchHit {
   to: string;
 }
 
-interface AlertItem {
-  id: string;
-  title: string;
-  detail: string;
-  to: string;
-  tone: 'amber' | 'rose' | 'forest' | 'sky';
-}
+type AlertItem = BellNotificationItem;
+
+const TONE_DOT: Record<AlertItem['tone'], string> = {
+  amber: 'bg-[#D97706]',
+  sky: 'bg-[#0284C7]',
+  forest: 'bg-[#126B43]',
+  rose: 'bg-[#B83D35]',
+};
 
 function getInitials(name?: string): string {
   if (!name) return 'PG';
@@ -83,11 +88,17 @@ export const DashboardLayout: React.FC = () => {
   const [searchFocused, setSearchFocused] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -562,6 +573,14 @@ export const DashboardLayout: React.FC = () => {
           tone: 'sky',
         });
       }
+      items.push(
+        ...buildDonationBellNotifications({
+          role,
+          state,
+          currentOrgId: orgId,
+          nowMs,
+        }),
+      );
     } else {
       const ngoOrgId = currentUser?.organisationId;
       const incomingCount =
@@ -622,9 +641,17 @@ export const DashboardLayout: React.FC = () => {
           tone: 'forest',
         });
       }
+      items.push(
+        ...buildDonationBellNotifications({
+          role,
+          state,
+          currentOrgId: ngoOrgId,
+          nowMs,
+        }),
+      );
     }
     return items;
-  }, [role, state, currentUser]);
+  }, [role, state, currentUser, nowMs]);
 
   const handleLogout = async () => {
     await logoutSession();
@@ -985,10 +1012,16 @@ export const DashboardLayout: React.FC = () => {
                               setNotificationsOpen(false);
                               navigate(n.to);
                             }}
-                            className="block w-full rounded-md px-2.5 py-2.5 text-left hover:bg-[#F7F8F6]"
+                            className="flex w-full items-start gap-2.5 rounded-md px-2.5 py-2.5 text-left hover:bg-[#F7F8F6]"
                           >
-                            <div className="text-[13px] font-semibold text-[#182329]">{n.title}</div>
-                            <div className="mt-0.5 text-[12px] text-[#64716D]">{n.detail}</div>
+                            <span
+                              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE_DOT[n.tone]}`}
+                              aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-semibold text-[#182329]">{n.title}</div>
+                              <div className="mt-0.5 text-[12px] text-[#64716D]">{n.detail}</div>
+                            </div>
                           </button>
                         ))}
                       </div>
