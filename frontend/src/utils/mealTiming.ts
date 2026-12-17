@@ -29,8 +29,8 @@ export const MEAL_WINDOWS: MealWindowSpec[] = [
     value: 'SNACKS',
     label: 'Snacks',
     shortLabel: 'Snacks',
-    windowLabel: '3:30 PM – 7:30 PM',
-    cutoffMinutes: 19 * 60 + 30,
+    windowLabel: 'Anytime (No time limit)',
+    cutoffMinutes: null,
   },
   {
     value: 'DINNER',
@@ -83,6 +83,10 @@ export function getDefaultAvailableMealForDate(
   targetDateStr?: string | null,
   now: Date = getServerNow(),
 ): MealCategory {
+  const firstOpenTimedMeal = MEAL_WINDOWS.find(
+    (m) => m.cutoffMinutes !== null && !isMealSlotPassedForDate(m.value, targetDateStr, now),
+  );
+  if (firstOpenTimedMeal) return firstOpenTimedMeal.value;
   const firstOpen = MEAL_WINDOWS.find(
     (m) => !isMealSlotPassedForDate(m.value, targetDateStr, now),
   );
