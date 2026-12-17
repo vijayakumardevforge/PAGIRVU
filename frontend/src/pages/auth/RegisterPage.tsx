@@ -937,6 +937,7 @@ export const RegisterPage: React.FC = () => {
                     <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
                       <FileUp className="h-4 w-4 text-forest-800" />
                       Supporting Verification Document (PDF / JPG / PNG, max 2 MB)
+                      {submitImmediately ? ' *' : ''}
                     </div>
                   </div>
                   <p className="text-xs text-[#64716D]">
@@ -947,7 +948,9 @@ export const RegisterPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-medium text-[#46524E]">Document Type</label>
+                      <label className="block text-xs font-medium text-[#46524E]">
+                        Document Type{submitImmediately ? ' *' : ''}
+                      </label>
                       <select
                         value={docType}
                         onChange={(e) => setDocType(e.target.value as DocumentType)}
@@ -961,7 +964,9 @@ export const RegisterPage: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#46524E]">Choose File</label>
+                      <label className="block text-xs font-medium text-[#46524E]">
+                        Choose File{submitImmediately ? ' *' : ''}
+                      </label>
                       <input
                         type="file"
                         accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
@@ -974,7 +979,7 @@ export const RegisterPage: React.FC = () => {
                   {docType === 'OTHER' && (
                     <div>
                       <label className="block text-xs font-medium text-[#46524E]">
-                        Custom Document Description
+                        Custom Document Description{submitImmediately ? ' *' : ''}
                       </label>
                       <input
                         type="text"
