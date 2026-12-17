@@ -91,7 +91,7 @@ const LiveDigitalClock: React.FC = () => {
   }, []);
 
   const timeLabel = formatIstTimeLabel(now);
-  const dateTooltip = `${formatIstDateLabel(now)} • Backend IST (UTC+05:30)`;
+  const dateTooltip = `${formatIstDateLabel(now)} • Indian Standard Time (UTC+05:30)`;
 
   return (
     <div

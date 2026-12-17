@@ -70,7 +70,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         const message =
           err instanceof Error && err.message
             ? err.message
-            : 'Could not retrieve file from backend storage.';
+            : 'Could not retrieve file from storage.';
         setResolvedUrl(null);
         setLoadError(message);
         setLoading(false);
@@ -133,8 +133,8 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                 <div className="space-y-1">
                   <p className="font-semibold">File could not be retrieved from storage</p>
                   <p className="text-amber-900">
-                    {loadError} If this document was uploaded before persistent database file
-                    storage was enabled, please ask the organisation to re-upload it from their{' '}
+                    {loadError} If this document was uploaded before persistent file storage
+                    was enabled, please ask the organisation to re-upload it from their{' '}
                     <strong>Org Profile</strong> page.
                   </p>
                 </div>
@@ -199,7 +199,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                   addToast({
                     type: 'error',
                     title: 'Download unavailable',
-                    description: loadError || 'Could not retrieve file from backend storage.',
+                    description: loadError || 'Could not retrieve file from storage.',
                   });
                   return;
                 }

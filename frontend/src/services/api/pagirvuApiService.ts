@@ -143,7 +143,7 @@ export const pagirvuApiService = {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword }),
     });
-    return 'Account password updated in database.';
+    return 'Account password updated successfully.';
   },
 
   async submitContactForm(payload: {
@@ -158,7 +158,7 @@ export const pagirvuApiService = {
       skipAuth: true,
       body: JSON.stringify(payload),
     });
-    return 'Message submitted and saved to Pagirvu database.';
+    return 'Message submitted successfully.';
   },
 
   async registerOrganisation(payload: RegisterOrganisationPayload): Promise<{
@@ -286,7 +286,7 @@ export const pagirvuApiService = {
       auth,
       message:
         auth.registrationNotice ||
-        'Registration saved to PostgreSQL and submitted with Pending verification status.',
+        'Registration submitted with Pending verification status.',
     };
   },
 
@@ -373,7 +373,7 @@ export const pagirvuApiService = {
         await Promise.all(followUps);
       }
     }
-    return 'Profile details saved to PostgreSQL database.';
+    return 'Profile details updated successfully.';
   },
 
   async uploadDocument(
@@ -390,7 +390,7 @@ export const pagirvuApiService = {
     fd.append('file', file);
     const endpoint = orgType === 'NGO' ? '/ngos/me/documents' : '/providers/me/documents';
     await apiRequest(endpoint, { method: 'POST', body: fd });
-    return 'Verification document uploaded securely to backend storage (status remains Pending).';
+    return 'Verification document uploaded securely (status remains Pending).';
   },
 
   async adminVerifyDecision(
@@ -409,7 +409,7 @@ export const pagirvuApiService = {
           method: 'POST',
           body: JSON.stringify({ reason: reason || 'Documents verified by Admin' }),
         });
-        return 'Provider verification approved and persisted.';
+        return 'Provider verification approved successfully.';
       }
       await apiRequest(`/admin/verifications/${orgId}/reject`, {
         method: 'POST',
@@ -455,7 +455,7 @@ export const pagirvuApiService = {
         password: data.password,
       }),
     });
-    return 'Admin account created and saved to PostgreSQL.';
+    return 'Admin account created successfully.';
   },
 
   async managerUpdateAdmin(
@@ -469,7 +469,7 @@ export const pagirvuApiService = {
         phoneNumber: data.phoneNumber.trim(),
       }),
     });
-    return 'Admin account updated in PostgreSQL.';
+    return 'Admin account updated successfully.';
   },
 
   async managerUpdateAdminStatus(
@@ -525,7 +525,7 @@ export const pagirvuApiService = {
           : undefined,
       }),
     });
-    return 'Food donation saved to PostgreSQL.';
+    return 'Food donation published successfully.';
   },
 
   async updateFoodOffer(
@@ -546,7 +546,7 @@ export const pagirvuApiService = {
   ): Promise<string> {
     if (updates.status === 'CLOSED') {
       await apiRequest(`/donations/${donationId}/close`, { method: 'POST' });
-      return 'Food donation listing closed in database.';
+      return 'Food donation listing closed.';
     }
     await apiRequest(`/donations/food/${donationId}`, {
       method: 'PUT',
@@ -574,7 +574,7 @@ export const pagirvuApiService = {
           : undefined,
       }),
     });
-    return 'Food donation updated in PostgreSQL.';
+    return 'Food donation updated successfully.';
   },
 
   async createGoodsOffer(data: {
@@ -602,7 +602,7 @@ export const pagirvuApiService = {
         pickupAddress: data.location.trim(),
       }),
     });
-    return 'Goods donation saved to PostgreSQL.';
+    return 'Goods donation published successfully.';
   },
 
   async updateGoodsOffer(
@@ -618,7 +618,7 @@ export const pagirvuApiService = {
   ): Promise<string> {
     if (updates.status === 'CLOSED') {
       await apiRequest(`/donations/${donationId}/close`, { method: 'POST' });
-      return 'Goods donation listing closed in database.';
+      return 'Goods donation listing closed.';
     }
     await apiRequest(`/donations/goods/${donationId}`, {
       method: 'PUT',
@@ -630,7 +630,7 @@ export const pagirvuApiService = {
         pickupAddress: updates.location,
       }),
     });
-    return 'Goods donation updated in PostgreSQL.';
+    return 'Goods donation updated successfully.';
   },
 
   async createFoodOrGoodsRequirement(data: {
@@ -649,7 +649,7 @@ export const pagirvuApiService = {
       method: 'POST',
       body: JSON.stringify(data),
     });
-    return 'NGO requirement published to PostgreSQL.';
+    return 'NGO requirement published successfully.';
   },
 
   async closeRequirement(reqId: string): Promise<string> {
@@ -671,7 +671,7 @@ export const pagirvuApiService = {
         requirementId: data.requirementId || undefined,
       }),
     });
-    return 'Donation request submitted to PostgreSQL.';
+    return 'Donation request submitted successfully.';
   },
 
   async respondToRequirement(
@@ -682,7 +682,7 @@ export const pagirvuApiService = {
       method: 'POST',
       body: JSON.stringify(data),
     });
-    return 'Offer response sent to NGO and saved in PostgreSQL.';
+    return 'Offer response sent to NGO successfully.';
   },
 
   async decideRequest(
@@ -746,7 +746,7 @@ export const pagirvuApiService = {
       method: 'POST',
       body: JSON.stringify(data),
     });
-    return 'Handover batch recorded and dispatched in PostgreSQL.';
+    return 'Handover batch recorded and dispatched successfully.';
   },
 
   async confirmHandoverReceipt(
@@ -762,7 +762,7 @@ export const pagirvuApiService = {
       method: 'POST',
       body: JSON.stringify(data),
     });
-    return 'Receipt confirmation saved to PostgreSQL.';
+    return 'Receipt confirmation saved successfully.';
   },
 
   async createDistributionRecord(data: {
@@ -776,7 +776,7 @@ export const pagirvuApiService = {
       method: 'POST',
       body: JSON.stringify(data),
     });
-    return 'Beneficiary distribution logged in PostgreSQL.';
+    return 'Beneficiary distribution logged successfully.';
   },
 
   async recordMoneyDonation(data: {
@@ -790,7 +790,7 @@ export const pagirvuApiService = {
       method: 'POST',
       body: JSON.stringify({ ...data, currency: 'INR' }),
     });
-    return 'External financial transfer record logged in PostgreSQL.';
+    return 'External financial transfer record saved successfully.';
   },
 
   async decideMoneyDonation(

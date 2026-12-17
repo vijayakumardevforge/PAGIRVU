@@ -149,7 +149,7 @@ public class GlobalExceptionHandler {
     ) {
         return build(
                 HttpStatus.CONFLICT,
-                "Database constraint violation or duplicate record.",
+                "A duplicate or conflicting record already exists.",
                 request.getRequestURI(),
                 null
         );

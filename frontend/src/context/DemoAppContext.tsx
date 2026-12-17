@@ -184,8 +184,8 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (_fn: (s: PagirvuDemoState) => ServiceResult): boolean => {
       addToast({
         type: 'warning',
-        title: 'Live backend mode active',
-        description: 'This action requires backend endpoint integration.',
+        title: 'Action unavailable',
+        description: 'This action is not supported here.',
       });
       return false;
     },
