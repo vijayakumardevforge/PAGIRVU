@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   GeocodeSearchHit,
+  ReverseGeocodeResult,
   reverseGeocodeCoordinates,
   searchTamilNaduPlaces,
 } from '../../utils/geocoding';
@@ -118,7 +119,24 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   districtRef.current = district;
   const districtLockedRef = useRef(districtLocked);
   districtLockedRef.current = districtLocked;
+  const latitudeRef = useRef<number | null | undefined>(latitude);
+  latitudeRef.current = latitude;
+  const longitudeRef = useRef<number | null | undefined>(longitude);
+  longitudeRef.current = longitude;
   const lastAutoAddressRef = useRef<string>('');
+  const watchIdRef = useRef<number | null>(null);
+  const watchTimerRef = useRef<number | null>(null);
+
+  const stopGeoWatch = () => {
+    if (watchTimerRef.current !== null) {
+      window.clearTimeout(watchTimerRef.current);
+      watchTimerRef.current = null;
+    }
+    if (watchIdRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+  };
 
   const [locating, setLocating] = useState(false);
   const [resolvingAddress, setResolvingAddress] = useState(false);
@@ -148,10 +166,33 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     lat: number,
     lon: number,
     forceFill: boolean,
-  ) => {
-    setResolvingAddress(true);
-    const result = await reverseGeocodeCoordinates(lat, lon);
-    setResolvingAddress(false);
+    rollbackCoords?: { lat: number; lon: number } | null,
+    preloadedResult?: ReverseGeocodeResult | null,
+    fallbackSuccessMessage?: string,
+  ): Promise<boolean> => {
+    let result = preloadedResult ?? null;
+    if (!result) {
+      setResolvingAddress(true);
+      result = await reverseGeocodeCoordinates(lat, lon);
+      setResolvingAddress(false);
+    }
+
+    if (result?.isOutsideTamilNadu) {
+      setAccuracyMeters(null);
+      if (rollbackCoords) {
+        onChangeRef.current(rollbackCoords.lat, rollbackCoords.lon);
+        markerRef.current?.setLatLng([rollbackCoords.lat, rollbackCoords.lon]);
+      } else {
+        onChangeRef.current(null, null);
+        const center = getTamilNaduDistrictCenter(districtRef.current);
+        mapRef.current?.setView([center[0], center[1]], districtRef.current ? 12 : 7, { animate: true });
+      }
+      setGeoMessage({
+        tone: 'error',
+        text: `Selected location fell in ${result.stateName || 'a neighbouring state'} outside Tamil Nadu. Pagirvu operates only within Tamil Nadu — please search a Tamil Nadu place or click inside the Tamil Nadu map.`,
+      });
+      return false;
+    }
 
     const detectedDist =
       result?.detectedDistrict ?? findNearestTamilNaduDistrict(lat, lon);
@@ -182,13 +223,35 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         tone: 'info',
         text: 'Coordinates saved. Reverse lookup could not read street name here — please check and type your exact address in the text box above.',
       });
+    } else if (fallbackSuccessMessage) {
+      setGeoMessage({
+        tone: 'success',
+        text: fallbackSuccessMessage,
+      });
     } else if (detectedDist && !districtLockedRef.current) {
       setGeoMessage({
         tone: 'info',
         text: `Tamil Nadu District set to ${detectedDist}. Please make sure the address text box above is accurate (or click "Fill Address from Pin").`,
       });
     }
+    return true;
   };
+
+  const handleManualPinMove = (nextLat: number, nextLon: number) => {
+    const prevLat = latitudeRef.current;
+    const prevLon = longitudeRef.current;
+    const rollbackCoords =
+      hasValidCoords(prevLat, prevLon) && typeof prevLon === 'number'
+        ? { lat: prevLat, lon: prevLon }
+        : null;
+    setAccuracyMeters(null);
+    setGeoMessage(null);
+    onChangeRef.current(nextLat, nextLon);
+    void applyReverseAddress(nextLat, nextLon, false, rollbackCoords);
+  };
+
+  const handleManualPinMoveRef = useRef(handleManualPinMove);
+  handleManualPinMoveRef.current = handleManualPinMove;
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -214,10 +277,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     map.on('click', (e: L.LeafletMouseEvent) => {
       const nextLat = Number(e.latlng.lat.toFixed(6));
       const nextLon = Number(e.latlng.lng.toFixed(6));
-      setAccuracyMeters(null);
-      setGeoMessage(null);
-      onChangeRef.current(nextLat, nextLon);
-      void applyReverseAddress(nextLat, nextLon, false);
+      handleManualPinMoveRef.current(nextLat, nextLon);
     });
 
     mapRef.current = map;
@@ -235,6 +295,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     const timerId = window.setTimeout(() => map.invalidateSize({ animate: false }), 120);
 
     return () => {
+      stopGeoWatch();
       window.clearTimeout(timerId);
       resizeObserver?.disconnect();
       map.remove();
@@ -281,10 +342,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         const pos = marker.getLatLng();
         const nextLat = Number(pos.lat.toFixed(6));
         const nextLon = Number(pos.lng.toFixed(6));
-        setAccuracyMeters(null);
-        setGeoMessage(null);
-        onChangeRef.current(nextLat, nextLon);
-        void applyReverseAddress(nextLat, nextLon, false);
+        handleManualPinMoveRef.current(nextLat, nextLon);
       });
       markerRef.current = marker;
     } else {
@@ -322,30 +380,108 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       return;
     }
 
+    stopGeoWatch();
+    setSearchResults([]);
     setLocating(true);
     setGeoMessage({
       tone: 'info',
-      text: 'Waiting for Chrome location permission… click Allow on the browser prompt.',
+      text: 'Requesting accurate location from Chrome… click Allow if prompted (refining GPS/Wi-Fi signal).',
     });
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    let bestPosition: GeolocationPosition | null = null;
+    let finished = false;
+
+    const finalizeBestPosition = async () => {
+      if (finished) return;
+      finished = true;
+      stopGeoWatch();
+
+      if (!bestPosition) {
         setLocating(false);
-        const nextLat = Number(position.coords.latitude.toFixed(6));
-        const nextLon = Number(position.coords.longitude.toFixed(6));
-        const acc = Math.round(position.coords.accuracy || 0);
-        setAccuracyMeters(acc > 10 && acc <= 5000 ? acc : null);
-        onChange(nextLat, nextLon);
         setGeoMessage({
-          tone: 'success',
-          text:
-            acc > 150
-              ? `Current location detected (±${acc} m desktop Wi-Fi estimate). Drag the green pin if needed to refine your building.`
-              : `Current GPS location pinned (±${acc || 20} m accuracy).`,
+          tone: 'error',
+          text: 'Could not read current location. Click directly on the map or search your venue.',
         });
-        void applyReverseAddress(nextLat, nextLon, false);
+        return;
+      }
+
+      const nextLat = Number(bestPosition.coords.latitude.toFixed(6));
+      const nextLon = Number(bestPosition.coords.longitude.toFixed(6));
+      const acc = Math.round(bestPosition.coords.accuracy || 0);
+
+      setResolvingAddress(true);
+      const result = await reverseGeocodeCoordinates(nextLat, nextLon);
+      setResolvingAddress(false);
+      setLocating(false);
+
+      if (result?.isOutsideTamilNadu) {
+        setAccuracyMeters(null);
+        if (!hasValidCoords(latitudeRef.current, longitudeRef.current)) {
+          const center = getTamilNaduDistrictCenter(districtRef.current);
+          mapRef.current?.setView([center[0], center[1]], districtRef.current ? 12 : 7, { animate: true });
+        }
+        const accLabel = acc > 0 ? ` (±${acc >= 1000 ? `${(acc / 1000).toFixed(1)} km` : `${acc} m`})` : '';
+        setGeoMessage({
+          tone: 'error',
+          text: `Chrome returned an approximate ISP network location${accLabel} in ${result.stateName || 'a neighbouring state'} outside Tamil Nadu. Your map stays in ${districtRef.current || 'Tamil Nadu'} — please search your street below or click your exact spot on the map.`,
+        });
+        return;
+      }
+
+      if (acc > 15000) {
+        setGeoMessage({
+          tone: 'error',
+          text: `Chrome only returned a coarse ISP network estimate (±${(acc / 1000).toFixed(1)} km), which is too imprecise to pin your exact street. Please search your locality below or click directly on the map.`,
+        });
+        return;
+      }
+
+      setAccuracyMeters(acc > 10 && acc <= 5000 ? acc : null);
+      onChangeRef.current(nextLat, nextLon);
+
+      const fallbackMsg =
+        acc > 150
+          ? `Current location pinned (±${acc} m desktop Wi-Fi estimate). Drag the green pin if needed and make sure your address box above is correct.`
+          : `Current GPS location pinned (±${acc || 20} m accuracy). Please verify your address text box above is exact.`;
+
+      await applyReverseAddress(nextLat, nextLon, false, null, result, fallbackMsg);
+    };
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (position) => {
+        if (finished) return;
+        const incomingAcc =
+          position.coords.accuracy && position.coords.accuracy > 0
+            ? position.coords.accuracy
+            : Number.MAX_SAFE_INTEGER;
+        const bestAcc =
+          bestPosition?.coords.accuracy && bestPosition.coords.accuracy > 0
+            ? bestPosition.coords.accuracy
+            : Number.MAX_SAFE_INTEGER;
+
+        if (!bestPosition || incomingAcc < bestAcc) {
+          bestPosition = position;
+        }
+
+        if (incomingAcc <= 120) {
+          void finalizeBestPosition();
+          return;
+        }
+
+        if (watchTimerRef.current === null) {
+          watchTimerRef.current = window.setTimeout(() => {
+            void finalizeBestPosition();
+          }, 2800);
+        }
       },
       (err) => {
+        if (finished) return;
+        if (bestPosition) {
+          void finalizeBestPosition();
+          return;
+        }
+        finished = true;
+        stopGeoWatch();
         setLocating(false);
         let msg = 'Could not read current location. Click directly on the map or search your venue.';
         if (err.code === err.PERMISSION_DENIED) {
@@ -358,8 +494,8 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       },
       {
         enableHighAccuracy: true,
-        timeout: 12000,
-        maximumAge: 60000,
+        timeout: 14000,
+        maximumAge: 0,
       },
     );
   };
@@ -386,6 +522,14 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   };
 
   const selectSearchHit = (hit: GeocodeSearchHit) => {
+    if (hit.isOutsideTamilNadu) {
+      setSearchResults([]);
+      setGeoMessage({
+        tone: 'error',
+        text: `Search result falls in ${hit.stateName || 'another state'} outside Tamil Nadu. Please choose a location within Tamil Nadu.`,
+      });
+      return;
+    }
     setAccuracyMeters(null);
     onChange(hit.latitude, hit.longitude);
     setSearchResults([]);
