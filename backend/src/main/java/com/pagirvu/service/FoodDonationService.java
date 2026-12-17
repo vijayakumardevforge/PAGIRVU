@@ -15,12 +15,12 @@ import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
 import com.pagirvu.repository.DonationRepository;
 import com.pagirvu.repository.NgoProfileRepository;
+import com.pagirvu.util.IstClock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Set;
 import java.util.UUID;
 
@@ -253,7 +253,7 @@ public class FoodDonationService {
     }
 
     private void validateFoodDates(OffsetDateTime preparationDatetime, OffsetDateTime bestBeforeDatetime, OffsetDateTime availableUntil) {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
         if (!bestBeforeDatetime.isAfter(now)) {
             throw new BadRequestException("Expired food cannot be donated: best-before date and time must be in the future.");
         }

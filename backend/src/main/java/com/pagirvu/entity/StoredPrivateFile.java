@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 
 @Entity
 @Table(name = "stored_private_files")
@@ -31,7 +31,7 @@ public class StoredPrivateFile {
     @PrePersist
     protected void onCreate() {
         if (this.createdAt == null) {
-            this.createdAt = OffsetDateTime.now(ZoneOffset.UTC);
+            this.createdAt = IstClock.now();
         }
     }
 

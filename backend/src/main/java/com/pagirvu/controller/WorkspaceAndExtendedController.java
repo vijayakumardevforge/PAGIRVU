@@ -7,6 +7,7 @@ import com.pagirvu.enums.MoneyConfirmationStatus;
 import com.pagirvu.security.SecurityUtils;
 import com.pagirvu.service.ExtendedWorkflowService;
 import com.pagirvu.service.WorkspaceSyncService;
+import com.pagirvu.util.IstClock;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -38,6 +39,19 @@ public class WorkspaceAndExtendedController {
     @Operation(summary = "Aggregate non-sensitive platform summary counts for the landing page")
     public ResponseEntity<PublicSummaryResponse> getPublicSummary() {
         return ResponseEntity.ok(extendedService.getPublicSummary());
+    }
+
+    @GetMapping("/public/time")
+    @Operation(summary = "Current backend server timestamp in Indian Standard Time (IST / Asia/Kolkata)")
+    public ResponseEntity<ServerTimeResponse> getServerTimeIst() {
+        var nowIst = IstClock.now();
+        return ResponseEntity.ok(new ServerTimeResponse(
+                nowIst.toInstant().toEpochMilli(),
+                nowIst.toString(),
+                nowIst.toLocalDate().toString(),
+                IstClock.IST_ZONE_ID,
+                "IST (UTC+05:30)"
+        ));
     }
 
     @PostMapping("/public/contact")

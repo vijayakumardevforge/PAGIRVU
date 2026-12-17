@@ -10,14 +10,12 @@ import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
 import com.pagirvu.repository.*;
 import com.pagirvu.security.AuthenticatedUser;
+import com.pagirvu.util.IstClock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -118,7 +116,7 @@ public class ExtendedWorkflowService {
         if (req.donationType() == DonationType.FOOD) {
             FoodDonationService.validateFoodUnitNotKgOrLiters(req.quantityUnit());
         }
-        if (req.requiredDate().isBefore(LocalDate.now())) {
+        if (req.requiredDate().isBefore(IstClock.today())) {
             throw new BadRequestException("Required date cannot be in the past.");
         }
 
@@ -335,7 +333,7 @@ public class ExtendedWorkflowService {
         m.setConfirmationStatus(decision);
         m.setConfirmedAmount(decision == MoneyConfirmationStatus.CONFIRMED ? dto.confirmedAmount() : BigDecimal.ZERO);
         m.setNgoNote(StringUtils.hasText(dto.ngoNote()) ? dto.ngoNote().trim() : null);
-        m.setConfirmedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        m.setConfirmedAt(IstClock.now());
 
         MoneyDonation saved = moneyRepository.save(m);
         auditLogService.logAction(ngo.getUser(), "MONEY_CONTRIBUTION_" + decision.name(), "MONEY_DONATION",

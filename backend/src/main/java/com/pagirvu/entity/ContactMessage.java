@@ -2,8 +2,8 @@ package com.pagirvu.entity;
 
 import jakarta.persistence.*;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -37,7 +37,7 @@ public class ContactMessage {
         if (this.id == null) {
             this.id = UUID.randomUUID();
         }
-        this.submittedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.submittedAt = IstClock.now();
     }
 
     public UUID getId() { return id; }

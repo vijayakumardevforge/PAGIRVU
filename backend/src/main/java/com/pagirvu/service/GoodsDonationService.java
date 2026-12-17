@@ -14,11 +14,11 @@ import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
 import com.pagirvu.repository.DonationRepository;
 import com.pagirvu.repository.NgoProfileRepository;
+import com.pagirvu.util.IstClock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
@@ -55,7 +55,7 @@ public class GoodsDonationService {
             throw new ForbiddenActionException(
                     "Your Provider / Donor account must be verified by an Admin and active before publishing goods donations.");
         }
-        if (request.availabilityDate().isBefore(LocalDate.now())) {
+        if (request.availabilityDate().isBefore(IstClock.today())) {
             throw new BadRequestException("Goods availability date cannot be in the past.");
         }
 

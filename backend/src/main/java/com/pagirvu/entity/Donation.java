@@ -4,8 +4,8 @@ import com.pagirvu.enums.DonationStatus;
 import com.pagirvu.enums.DonationType;
 import jakarta.persistence.*;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -68,7 +68,7 @@ public class Donation {
 
     @PrePersist
     protected void onCreate() {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
         if (this.id == null) {
             this.id = UUID.randomUUID();
         }
@@ -78,7 +78,7 @@ public class Donation {
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.updatedAt = IstClock.now();
     }
 
     public UUID getId() { return id; }

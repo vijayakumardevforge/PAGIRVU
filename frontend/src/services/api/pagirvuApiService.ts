@@ -31,6 +31,14 @@ export interface PublicSummaryDto {
   confirmedMoneyTotal: number;
 }
 
+export interface ServerTimeDto {
+  epochMs: number;
+  isoIst: string;
+  istDate: string;
+  timeZone: string;
+  offsetLabel: string;
+}
+
 export interface LoginResponseDto {
   accessToken: string;
   refreshToken: string;
@@ -86,6 +94,10 @@ export interface RegisterOrganisationPayload {
 export const pagirvuApiService = {
   async fetchPublicSummary(): Promise<PublicSummaryDto> {
     return apiRequest<PublicSummaryDto>('/public/summary', { skipAuth: true });
+  },
+
+  async fetchServerTime(): Promise<ServerTimeDto> {
+    return apiRequest<ServerTimeDto>('/public/time', { skipAuth: true });
   },
 
   async fetchWorkspaceState() {

@@ -2,8 +2,8 @@ package com.pagirvu.entity;
 
 import jakarta.persistence.*;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -35,7 +35,7 @@ public class RefreshToken {
         if (this.id == null) {
             this.id = UUID.randomUUID();
         }
-        this.createdAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.createdAt = IstClock.now();
     }
 
     public UUID getId() { return id; }

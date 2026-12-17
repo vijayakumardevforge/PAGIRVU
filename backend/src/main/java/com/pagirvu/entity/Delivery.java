@@ -3,8 +3,8 @@ package com.pagirvu.entity;
 import com.pagirvu.enums.DeliveryStatus;
 import jakarta.persistence.*;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -64,12 +64,12 @@ public class Delivery {
         if (this.id == null) {
             this.id = UUID.randomUUID();
         }
-        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.updatedAt = IstClock.now();
     }
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.updatedAt = IstClock.now();
     }
 
     public UUID getId() { return id; }

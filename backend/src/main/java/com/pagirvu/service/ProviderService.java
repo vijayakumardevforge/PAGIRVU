@@ -15,14 +15,13 @@ import com.pagirvu.mapper.ProfileMapper;
 import com.pagirvu.repository.*;
 import com.pagirvu.security.AuthenticatedUser;
 import com.pagirvu.storage.PrivateFileStorageService;
+import com.pagirvu.util.IstClock;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -166,7 +165,7 @@ public class ProviderService {
         if (provider.getVerificationStatus() == VerificationStatus.REJECTED
                 || provider.getVerificationStatus() == VerificationStatus.PENDING) {
             provider.setVerificationStatus(VerificationStatus.PENDING);
-            provider.setSubmittedForReviewAt(OffsetDateTime.now(ZoneOffset.UTC));
+            provider.setSubmittedForReviewAt(IstClock.now());
             providerProfileRepository.save(provider);
         }
 

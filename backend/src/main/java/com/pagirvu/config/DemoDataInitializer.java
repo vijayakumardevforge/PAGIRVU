@@ -7,6 +7,7 @@ import com.pagirvu.service.AuditLogService;
 import com.pagirvu.service.DistrictService;
 import com.pagirvu.storage.PrivateFileStorageService;
 import com.pagirvu.util.AesEncryptionUtil;
+import com.pagirvu.util.IstClock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -20,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Base64;
 
 @Component
@@ -106,8 +106,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         District madurai = districtService.resolveDistrict(null, "Madurai");
         District tirunelveli = districtService.resolveDistrict(null, "Tirunelveli");
 
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
+        LocalDate today = IstClock.today();
         String encodedDemoPass = passwordEncoder.encode("Demo@2026");
 
         // 1. Seed Providers (Donors)
@@ -486,7 +486,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         doc.setFileSizeBytes(stored.fileSizeBytes());
         doc.setVerificationStatus(status);
         doc.setReviewedBy(reviewer);
-        doc.setReviewedAt(status == VerificationStatus.VERIFIED ? OffsetDateTime.now(ZoneOffset.UTC) : null);
+        doc.setReviewedAt(status == VerificationStatus.VERIFIED ? IstClock.now() : null);
         documentRepository.save(doc);
     }
 

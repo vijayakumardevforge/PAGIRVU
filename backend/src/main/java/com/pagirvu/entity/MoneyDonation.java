@@ -5,8 +5,8 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -61,7 +61,7 @@ public class MoneyDonation {
         if (this.id == null) {
             this.id = UUID.randomUUID();
         }
-        this.createdAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.createdAt = IstClock.now();
     }
 
     public UUID getId() { return id; }

@@ -4,8 +4,8 @@ import com.pagirvu.enums.DocumentType;
 import com.pagirvu.enums.VerificationStatus;
 import jakarta.persistence.*;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -65,7 +65,7 @@ public class VerificationDocument {
         if (this.id == null) {
             this.id = UUID.randomUUID();
         }
-        this.uploadedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.uploadedAt = IstClock.now();
     }
 
     public UUID getId() { return id; }

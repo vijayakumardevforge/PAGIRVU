@@ -12,6 +12,7 @@ import com.pagirvu.mapper.DonationMapper;
 import com.pagirvu.mapper.ProfileMapper;
 import com.pagirvu.mapper.UserMapper;
 import com.pagirvu.repository.*;
+import com.pagirvu.util.IstClock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -133,7 +133,7 @@ public class AdminService {
 
         provider.setVerificationStatus(VerificationStatus.UNDER_REVIEW);
         provider.setReviewedBy(admin);
-        provider.setReviewedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        provider.setReviewedAt(IstClock.now());
         ProviderProfile saved = providerRepository.save(provider);
 
         List<VerificationDocument> docs = documentRepository.findByProviderIdOrderByUploadedAtDesc(saved.getId());
@@ -161,7 +161,7 @@ public class AdminService {
         ProviderProfile provider = providerRepository.findById(providerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Provider profile not found: " + providerId));
 
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
         provider.setVerificationStatus(VerificationStatus.VERIFIED);
         provider.setRejectionReason(null);
         provider.setReviewedBy(admin);
@@ -201,7 +201,7 @@ public class AdminService {
                 .orElseThrow(() -> new ResourceNotFoundException("Provider profile not found: " + providerId));
 
         String reason = req.reason().trim();
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
         provider.setVerificationStatus(VerificationStatus.REJECTED);
         provider.setRejectionReason(reason);
         provider.setReviewedBy(admin);
@@ -243,7 +243,7 @@ public class AdminService {
                 ? req.rejectionReason().trim() : null);
         NgoProfile saved = ngoRepository.save(ngo);
 
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
         List<VerificationDocument> ngoDocs = documentRepository.findByNgoIdOrderByUploadedAtDesc(saved.getId());
         for (VerificationDocument doc : ngoDocs) {
             if (doc.getVerificationStatus() == VerificationStatus.PENDING

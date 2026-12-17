@@ -14,6 +14,7 @@ import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
 import com.pagirvu.repository.*;
 import com.pagirvu.security.AuthenticatedUser;
+import com.pagirvu.util.IstClock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,8 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -111,7 +110,7 @@ public class DonationRequestService {
             FoodDonationService.validateFoodUnitNotKgOrLiters(dto.quantityUnit());
             FoodDonationDetails foodDetails = foodDetailsRepository.findByDonationIdForUpdate(donationId)
                     .orElseThrow(() -> new ResourceNotFoundException("Food details not found for donation."));
-            if (!foodDetails.getBestBeforeDatetime().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
+            if (!foodDetails.getBestBeforeDatetime().isAfter(IstClock.now())) {
                 throw new BadRequestException("Cannot request expired food: best-before deadline has passed.");
             }
             if (dto.requestedQuantity() > foodDetails.getRemainingServings()) {
@@ -170,7 +169,7 @@ public class DonationRequestService {
         if (donation.getDonationType() == DonationType.FOOD) {
             FoodDonationDetails food = foodDetailsRepository.findByDonationIdForUpdate(donation.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Food details not found."));
-            if (!food.getBestBeforeDatetime().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
+            if (!food.getBestBeforeDatetime().isAfter(IstClock.now())) {
                 throw new BadRequestException("Cannot accept request: food donation has passed its best-before deadline.");
             }
             if (req.getRequestedQuantity() > food.getRemainingServings()) {
@@ -195,7 +194,7 @@ public class DonationRequestService {
         }
 
         req.setRequestStatus(RequestStatus.ACCEPTED);
-        req.setRespondedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        req.setRespondedAt(IstClock.now());
         if (dto != null && StringUtils.hasText(dto.responseMessage())) {
             req.setResponseMessage(dto.responseMessage().trim());
         }
@@ -236,7 +235,7 @@ public class DonationRequestService {
         }
 
         req.setRequestStatus(RequestStatus.REJECTED);
-        req.setRespondedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        req.setRespondedAt(IstClock.now());
         req.setResponseMessage(dto != null && StringUtils.hasText(dto.responseMessage())
                 ? dto.responseMessage().trim() : "Request declined by provider.");
         DonationRequest saved = requestRepository.save(req);
@@ -269,7 +268,7 @@ public class DonationRequestService {
         }
         req.setRevisedQuantity(dto.revisedQuantity());
         req.setRequestStatus(RequestStatus.REVISION_PROPOSED);
-        req.setRespondedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        req.setRespondedAt(IstClock.now());
         if (StringUtils.hasText(dto.responseMessage())) {
             req.setResponseMessage(dto.responseMessage().trim());
         }
@@ -297,7 +296,7 @@ public class DonationRequestService {
         allocateQuantityOnAccept(donation, finalQty);
 
         req.setRequestStatus(RequestStatus.ACCEPTED);
-        req.setRespondedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        req.setRespondedAt(IstClock.now());
         if (dto != null && StringUtils.hasText(dto.responseMessage())) {
             req.setResponseMessage(dto.responseMessage().trim());
         }
@@ -331,7 +330,7 @@ public class DonationRequestService {
             throw new BadRequestException("Request is not awaiting NGO decision.");
         }
         req.setRequestStatus(RequestStatus.REJECTED);
-        req.setRespondedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        req.setRespondedAt(IstClock.now());
         req.setResponseMessage(dto != null && StringUtils.hasText(dto.responseMessage())
                 ? dto.responseMessage().trim() : "Proposal declined by NGO.");
         DonationRequest saved = requestRepository.save(req);
@@ -345,7 +344,7 @@ public class DonationRequestService {
         if (donation.getDonationType() == DonationType.FOOD) {
             FoodDonationDetails food = foodDetailsRepository.findByDonationIdForUpdate(donation.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Food details not found."));
-            if (!food.getBestBeforeDatetime().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
+            if (!food.getBestBeforeDatetime().isAfter(IstClock.now())) {
                 throw new BadRequestException("Cannot accept request: food donation has passed its best-before deadline.");
             }
             if (qty > food.getRemainingServings()) {
@@ -414,7 +413,7 @@ public class DonationRequestService {
         }
 
         req.setRequestStatus(RequestStatus.CANCELLED);
-        req.setRespondedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        req.setRespondedAt(IstClock.now());
         DonationRequest saved = requestRepository.save(req);
 
         restoreAvailableIfNoActiveRequests(donation);

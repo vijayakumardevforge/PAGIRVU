@@ -17,6 +17,7 @@ import com.pagirvu.repository.*;
 import com.pagirvu.security.JwtTokenProvider;
 import com.pagirvu.util.AesEncryptionUtil;
 import com.pagirvu.util.HashUtil;
+import com.pagirvu.util.IstClock;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,8 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Service
@@ -262,7 +261,7 @@ public class AuthService {
         RefreshToken stored = refreshTokenRepository.findByTokenHash(hash)
                 .orElseThrow(() -> new UnauthorizedException("Refresh token was not found or has been invalidated."));
 
-        if (stored.isRevoked() || stored.getExpiresAt().isBefore(OffsetDateTime.now(ZoneOffset.UTC))) {
+        if (stored.isRevoked() || stored.getExpiresAt().isBefore(IstClock.now())) {
             throw new UnauthorizedException("Refresh token has been revoked or expired.");
         }
 
@@ -325,7 +324,7 @@ public class AuthService {
         RefreshToken tokenEntity = new RefreshToken();
         tokenEntity.setUser(user);
         tokenEntity.setTokenHash(HashUtil.sha256Hex(refreshTokenValue));
-        tokenEntity.setExpiresAt(OffsetDateTime.now(ZoneOffset.UTC)
+        tokenEntity.setExpiresAt(IstClock.now()
                 .plusNanos(jwtTokenProvider.getRefreshExpirationMs() * 1_000_000L));
         tokenEntity.setRevoked(false);
         refreshTokenRepository.save(tokenEntity);

@@ -1,12 +1,12 @@
 import { MealCategory } from '../types';
-import { toDateInputValue } from './format';
+import { getIstClockParts, getIstDateStr, getServerNow } from './serverTime';
 
 export interface MealWindowSpec {
   value: MealCategory;
   label: string;
   shortLabel: string;
   windowLabel: string;
-  /** Minute of day (0..1439) after which today's meal window has already passed. */
+  /** Minute of day (0..1439) in IST after which today's meal window has already passed. */
   cutoffMinutes: number | null;
 }
 
@@ -52,38 +52,36 @@ export function getMealWindowSpec(category: MealCategory): MealWindowSpec {
   return MEAL_WINDOWS.find((m) => m.value === category) ?? MEAL_WINDOWS[1];
 }
 
-export function isSameLocalDate(dateStr?: string | null, now: Date = new Date()): boolean {
+export function isSameLocalDate(dateStr?: string | null, now: Date = getServerNow()): boolean {
   if (!dateStr) return false;
-  return dateStr.trim().slice(0, 10) === toDateInputValue(now);
+  return dateStr.trim().slice(0, 10) === getIstDateStr(now);
 }
 
 /**
  * Returns true if the requested or donated meal window for the given date
- * has already passed relative to the current time (only applies to today or past dates;
- * tomorrow or future dates always return false).
+ * has already passed relative to backend-synced Indian Standard Time (IST / Asia/Kolkata).
  */
 export function isMealSlotPassedForDate(
   category: MealCategory,
   targetDateStr?: string | null,
-  now: Date = new Date(),
+  now: Date = getServerNow(),
 ): boolean {
   if (!targetDateStr) return false;
   const datePart = targetDateStr.trim().slice(0, 10);
-  const todayPart = toDateInputValue(now);
+  const ist = getIstClockParts(now);
 
-  if (datePart > todayPart) return false;
-  if (datePart < todayPart) return true;
+  if (datePart > ist.dateStr) return false;
+  if (datePart < ist.dateStr) return true;
 
   const spec = getMealWindowSpec(category);
   if (spec.cutoffMinutes === null) return false;
 
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return nowMinutes >= spec.cutoffMinutes;
+  return ist.totalMinutes >= spec.cutoffMinutes;
 }
 
 export function getDefaultAvailableMealForDate(
   targetDateStr?: string | null,
-  now: Date = new Date(),
+  now: Date = getServerNow(),
 ): MealCategory {
   const firstOpen = MEAL_WINDOWS.find(
     (m) => !isMealSlotPassedForDate(m.value, targetDateStr, now),

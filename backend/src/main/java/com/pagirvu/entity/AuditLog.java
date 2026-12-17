@@ -2,8 +2,8 @@ package com.pagirvu.entity;
 
 import jakarta.persistence.*;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -39,7 +39,7 @@ public class AuditLog {
             this.id = UUID.randomUUID();
         }
         if (this.createdAt == null) {
-            this.createdAt = OffsetDateTime.now(ZoneOffset.UTC);
+            this.createdAt = IstClock.now();
         }
     }
 

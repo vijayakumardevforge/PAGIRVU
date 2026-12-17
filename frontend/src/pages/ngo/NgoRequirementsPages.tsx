@@ -21,6 +21,7 @@ import {
   isSameLocalDate,
   MEAL_WINDOWS,
 } from '../../utils/mealTiming';
+import { getIstDateStr, getServerNow } from '../../utils/serverTime';
 
 export const NgoFoodRequirementsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
@@ -28,7 +29,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
 
   const [title, setTitle] = useState('');
   const [requiredDate, setRequiredDate] = useState(() =>
-    toDateInputValue(new Date(Date.now() + 3 * 86400000)),
+    getIstDateStr(new Date(getServerNow().getTime() + 3 * 86400000)),
   );
   const [mealCategory, setMealCategory] = useState<MealCategory>('LUNCH');
   const [showSameDayTimings, setShowSameDayTimings] = useState(true);
@@ -45,7 +46,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
     currentOrganisation.verificationStatus === 'APPROVED' &&
     currentOrganisation.organisationStatus === 'ACTIVE';
 
-  const todayDateStr = toDateInputValue(new Date());
+  const todayDateStr = getIstDateStr();
   const requestingForToday = isSameLocalDate(requiredDate);
 
   const handleRequiredDateChange = (nextDate: string) => {

@@ -16,8 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import com.pagirvu.util.IstClock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -177,7 +176,7 @@ public class GlobalExceptionHandler {
             Map<String, String> fieldErrors
     ) {
         ApiErrorResponse body = new ApiErrorResponse(
-                OffsetDateTime.now(ZoneOffset.UTC),
+                IstClock.now(),
                 status.value(),
                 status.getReasonPhrase(),
                 message,

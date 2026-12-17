@@ -31,6 +31,16 @@ class AuthAndDistrictIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void returnsServerTimeInIndianStandardTime() throws Exception {
+        mockMvc.perform(get("/api/v1/public/time"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.timeZone").value("Asia/Kolkata"))
+                .andExpect(jsonPath("$.offsetLabel").value("IST (UTC+05:30)"))
+                .andExpect(jsonPath("$.isoIst").exists())
+                .andExpect(jsonPath("$.epochMs").isNumber());
+    }
+
+    @Test
     void generatesOpenApiV3SpecificationPublicly() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

@@ -4,8 +4,8 @@ import com.pagirvu.enums.AccountStatus;
 import com.pagirvu.enums.UserRole;
 import jakarta.persistence.*;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -44,7 +44,7 @@ public class User {
 
     @PrePersist
     protected void onCreate() {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
         if (this.id == null) {
             this.id = UUID.randomUUID();
         }
@@ -54,7 +54,7 @@ public class User {
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.updatedAt = IstClock.now();
     }
 
     public UUID getId() { return id; }

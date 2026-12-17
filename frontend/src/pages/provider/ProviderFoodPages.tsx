@@ -40,6 +40,7 @@ import {
   getMealWindowSpec,
   isMealSlotPassedForDate,
 } from '../../utils/mealTiming';
+import { getIstDateStr, getServerNow } from '../../utils/serverTime';
 
 interface ServingArrangementSelectorProps {
   value: ServingArrangement | '';
@@ -525,14 +526,14 @@ export const ProviderAddFoodPage: React.FC = () => {
   const navigate = useNavigate();
 
   const initialDates = useMemo(() => {
-    const now = new Date();
+    const now = getServerNow();
     const delivery = new Date(now.getTime() + 2 * 60 * 60 * 1000);
     const consumeBy = new Date(now.getTime() + 6 * 60 * 60 * 1000);
     return {
       preparationDatetime: toDateTimeInputValue(now),
       lastConsumptionDatetime: toDateTimeInputValue(consumeBy),
       deliveryTime: toDateTimeInputValue(delivery),
-      availabilityDate: toDateInputValue(now),
+      availabilityDate: getIstDateStr(now),
     };
   }, []);
 

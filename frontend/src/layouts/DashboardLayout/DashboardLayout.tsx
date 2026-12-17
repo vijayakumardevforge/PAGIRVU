@@ -39,6 +39,11 @@ import {
   BellNotificationItem,
   buildDonationBellNotifications,
 } from '../../utils/donationNotifications';
+import {
+  formatIstDateLabel,
+  formatIstTimeLabel,
+  getServerNow,
+} from '../../utils/serverTime';
 
 interface NavItem {
   label: string;
@@ -78,32 +83,26 @@ function getInitials(name?: string): string {
 }
 
 const LiveDigitalClock: React.FC = () => {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState(() => getServerNow());
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
+    const id = window.setInterval(() => setNow(getServerNow()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  const timeLabel = now.toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  });
+  const timeLabel = formatIstTimeLabel(now);
+  const dateTooltip = `${formatIstDateLabel(now)} • Backend IST (UTC+05:30)`;
 
   return (
     <div
-      title={now.toLocaleDateString('en-IN', {
-        weekday: 'short',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      })}
+      title={dateTooltip}
       className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-2.5 text-[12px] font-semibold tabular-nums text-[#182329]"
     >
       <Clock className="h-3.5 w-3.5 text-[#126B43]" aria-hidden="true" />
       <span>{timeLabel}</span>
+      <span className="rounded bg-[#E5EFE8] px-1 py-0.5 text-[10px] font-bold text-[#126B43]">
+        IST
+      </span>
     </div>
   );
 };
@@ -120,7 +119,7 @@ export const DashboardLayout: React.FC = () => {
   const [searchFocused, setSearchFocused] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(() => getServerNow().getTime());
   const [seenNotifKeys, setSeenNotifKeys] = useState<string[]>([]);
 
   const searchRef = useRef<HTMLDivElement>(null);
@@ -129,7 +128,7 @@ export const DashboardLayout: React.FC = () => {
   const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    const id = window.setInterval(() => setNowMs(getServerNow().getTime()), 30_000);
     return () => window.clearInterval(id);
   }, []);
 

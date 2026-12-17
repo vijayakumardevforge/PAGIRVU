@@ -17,6 +17,7 @@ import com.pagirvu.repository.DonationRepository;
 import com.pagirvu.repository.DonationRequestRepository;
 import com.pagirvu.repository.UserRepository;
 import com.pagirvu.security.AuthenticatedUser;
+import com.pagirvu.util.IstClock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -76,7 +76,7 @@ public class DeliveryService {
         delivery.setDonationRequest(req);
         delivery.setPickupContact(dto.pickupContact().trim());
         delivery.setPickupScheduledAt(dto.pickupScheduledAt() != null
-                ? dto.pickupScheduledAt() : OffsetDateTime.now(ZoneOffset.UTC));
+                ? dto.pickupScheduledAt() : IstClock.now());
         delivery.setDeliveryStatus(DeliveryStatus.SCHEDULED);
         delivery.setDeliveryNotes(StringUtils.hasText(dto.deliveryNotes()) ? dto.deliveryNotes().trim() : null);
 
@@ -109,7 +109,7 @@ public class DeliveryService {
         DeliveryStatus next = dto.deliveryStatus();
         validateTransition(current, next);
 
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
         delivery.setDeliveryStatus(next);
 
         if (StringUtils.hasText(dto.pickupContact())) {
@@ -211,7 +211,7 @@ public class DeliveryService {
                 : "Batch " + (existingBatches.stream().filter(d -> d.getQuantitySent() != null).count() + 1));
         delivery.setQuantitySent(dto.quantitySent());
         delivery.setPickupContact(dto.pickupContact().trim());
-        delivery.setActualPickupAt(OffsetDateTime.now(ZoneOffset.UTC));
+        delivery.setActualPickupAt(IstClock.now());
         delivery.setDeliveryStatus(DeliveryStatus.PICKED_UP);
         delivery.setConditionNote(StringUtils.hasText(dto.conditionNote()) ? dto.conditionNote().trim() : null);
 
@@ -251,7 +251,7 @@ public class DeliveryService {
                 delivery.setDiscrepancyFlagged(false);
             }
         }
-        delivery.setDeliveryCompletedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        delivery.setDeliveryCompletedAt(IstClock.now());
         delivery.setDeliveryStatus(DeliveryStatus.DELIVERED);
 
         Delivery saved = deliveryRepository.save(delivery);

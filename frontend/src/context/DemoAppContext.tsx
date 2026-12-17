@@ -10,6 +10,7 @@ import {
   PublicSummaryDto,
 } from '../services/api/pagirvuApiService';
 import { Organisation, PagirvuDemoState, User } from '../types';
+import { syncServerTime } from '../utils/serverTime';
 import { useToast } from './ToastContext';
 
 export interface ServiceResult {
@@ -53,8 +54,14 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const refreshPublicSummary = useCallback(async () => {
     try {
-      const summary = await pagirvuApiService.fetchPublicSummary();
+      const [summary, serverTime] = await Promise.all([
+        pagirvuApiService.fetchPublicSummary(),
+        pagirvuApiService.fetchServerTime().catch(() => null),
+      ]);
       setPublicSummary(summary);
+      if (serverTime) {
+        syncServerTime(serverTime.epochMs);
+      }
     } catch {
       // Keep default zeros if backend is starting up
     }

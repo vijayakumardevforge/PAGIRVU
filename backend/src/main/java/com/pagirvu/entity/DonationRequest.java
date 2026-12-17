@@ -3,8 +3,8 @@ package com.pagirvu.entity;
 import com.pagirvu.enums.RequestStatus;
 import jakarta.persistence.*;
 
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -58,7 +58,7 @@ public class DonationRequest {
             this.id = UUID.randomUUID();
         }
         if (this.requestedAt == null) {
-            this.requestedAt = OffsetDateTime.now(ZoneOffset.UTC);
+            this.requestedAt = IstClock.now();
         }
     }
 

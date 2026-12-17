@@ -7,8 +7,8 @@ import com.pagirvu.enums.RequirementStatus;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -68,7 +68,7 @@ public class ResourceRequirement {
 
     @PrePersist
     protected void onCreate() {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = IstClock.now();
         if (this.id == null) {
             this.id = UUID.randomUUID();
         }
@@ -78,7 +78,7 @@ public class ResourceRequirement {
 
     @PreUpdate
     protected void onUpdate() {
-        this.updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        this.updatedAt = IstClock.now();
     }
 
     public UUID getId() { return id; }
