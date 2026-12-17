@@ -89,6 +89,7 @@ export const DashboardLayout: React.FC = () => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [seenNotifKeys, setSeenNotifKeys] = useState<string[]>([]);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -653,6 +654,56 @@ export const DashboardLayout: React.FC = () => {
     return items;
   }, [role, state, currentUser, nowMs]);
 
+  const notifStorageKey = currentUser?.id ? `pagirvu_seen_notifs_${currentUser.id}` : null;
+  const getNotifKey = (n: AlertItem) => `${n.id}::${n.title}`;
+
+  useEffect(() => {
+    if (!notifStorageKey) {
+      setSeenNotifKeys([]);
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(notifStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setSeenNotifKeys(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
+    } catch {
+      setSeenNotifKeys([]);
+    }
+  }, [notifStorageKey]);
+
+  // Remove stale seen keys once workspace sync settles so future brand-new alerts re-trigger the badge
+  useEffect(() => {
+    if (!notifStorageKey || isSyncing || state.currentUserId !== currentUser?.id) return;
+    const activeKeys = new Set(notifications.map(getNotifKey));
+    setSeenNotifKeys((prev) => {
+      const filtered = prev.filter((k) => activeKeys.has(k));
+      if (filtered.length === prev.length) return prev;
+      try {
+        window.localStorage.setItem(notifStorageKey, JSON.stringify(filtered));
+      } catch {
+        // ignore storage quota errors
+      }
+      return filtered;
+    });
+  }, [notifStorageKey, isSyncing, state.currentUserId, currentUser?.id, notifications]);
+
+  const seenSet = useMemo(() => new Set(seenNotifKeys), [seenNotifKeys]);
+  const unreadNotifCount = useMemo(
+    () => notifications.filter((n) => !seenSet.has(getNotifKey(n))).length,
+    [notifications, seenSet],
+  );
+
+  const markAllNotificationsSeen = () => {
+    if (!notifStorageKey || notifications.length === 0) return;
+    const next = Array.from(new Set([...seenNotifKeys, ...notifications.map(getNotifKey)]));
+    setSeenNotifKeys(next);
+    try {
+      window.localStorage.setItem(notifStorageKey, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
   const handleLogout = async () => {
     await logoutSession();
     navigate('/login');
@@ -974,16 +1025,20 @@ export const DashboardLayout: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    setNotificationsOpen((o) => !o);
+                    const willOpen = !notificationsOpen;
+                    setNotificationsOpen(willOpen);
                     setAccountMenuOpen(false);
+                    if (willOpen) {
+                      markAllNotificationsSeen();
+                    }
                   }}
                   aria-label="Workspace notifications"
                   className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E9E6] bg-white text-[#182329] hover:bg-[#F7F8F6] transition-colors"
                 >
                   <Bell className="h-[18px] w-[18px]" />
-                  {notifications.length > 0 && (
+                  {unreadNotifCount > 0 && (
                     <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#B83D35] px-1 text-[10px] font-bold text-white">
-                      {notifications.length}
+                      {unreadNotifCount}
                     </span>
                   )}
                 </button>
