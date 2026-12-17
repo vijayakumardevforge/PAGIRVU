@@ -99,11 +99,6 @@ export const NgoAvailableFoodPage: React.FC = () => {
       return (distA.distanceKm ?? 9999) - (distB.distanceKm ?? 9999);
     });
 
-  const expiredOffers = matchingOffers.filter((f) => {
-    const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
-    return effectiveStatus === 'EXPIRED';
-  });
-
   const compatibleMyReqs = requestOffer
     ? state.foodRequirements.filter(
         (r) =>
@@ -273,63 +268,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
 
       {visibleOffers.length === 0 && (
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 text-center text-sm text-[#64716D]">
-          No active non-expired food listings are currently available matching your filter.
-        </div>
-      )}
-
-      {expiredOffers.length > 0 && (
-        <div className="space-y-3 pt-2">
-          <div>
-            <h2 className="text-base font-semibold text-navy-900">
-              Expired Food Listings (Unavailable for Requests)
-            </h2>
-            <p className="text-xs text-[#64716D]">
-              Food offers whose consume-by deadline has passed are automatically marked EXPIRED and cannot be requested.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            {expiredOffers.map((offer) => {
-              const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
-              return (
-                <div
-                  key={offer.id}
-                  className="overflow-hidden rounded-xl border border-rose-200 bg-[#F7F8F6]/80 shadow-[0_1px_2px_rgba(24,35,41,0.04)] opacity-90"
-                >
-                  <div className="p-5 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#64716D]">
-                        {getProviderName(offer.providerOrganisationId)}
-                      </span>
-                      <div className="flex gap-1.5">
-                        <StatusBadge status={offer.foodType} />
-                        <StatusBadge status="EXPIRED" />
-                      </div>
-                    </div>
-                    <h3 className="text-base font-bold text-navy-900">{offer.foodName}</h3>
-                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                      Expired — Consume-by deadline ({formatDateTime(offer.lastConsumptionDatetime)}) has passed. Remaining {remaining} {offer.quantityUnit} cannot be requested.
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDetailOffer(offer)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
-                      >
-                        <Eye className="h-3.5 w-3.5" /> Details
-                      </button>
-                      <button
-                        type="button"
-                        disabled
-                        className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg bg-[#E5E9E6] px-3.5 py-1.5 text-xs font-semibold text-[#64716D]"
-                      >
-                        <Send className="h-3.5 w-3.5" /> Request Food (Expired)
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          No active food listings are currently available matching your filter.
         </div>
       )}
         </>
