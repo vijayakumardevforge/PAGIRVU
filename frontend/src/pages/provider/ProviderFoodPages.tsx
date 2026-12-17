@@ -32,6 +32,8 @@ import {
   getFoodAllocatedQuantity,
   getFoodRemainingQuantity,
   MEAL_CATEGORIES,
+  NumericInputValue,
+  parseNumericInput,
   SERVING_ARRANGEMENT_OPTIONS,
   toDateInputValue,
   toDateTimeInputValue,
@@ -121,7 +123,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
   const [editServingArrangement, setEditServingArrangement] = useState<ServingArrangement>('READY_TO_SERVE');
   const [editServingArrangementOther, setEditServingArrangementOther] = useState('');
   const [editAllowCrossDistrict, setEditAllowCrossDistrict] = useState(false);
-  const [editMaxKm, setEditMaxKm] = useState<number>(50);
+  const [editMaxKm, setEditMaxKm] = useState<NumericInputValue>(50);
 
   if (!currentOrganisation || !currentUser) return null;
 
@@ -172,7 +174,10 @@ export const ProviderFoodDonationsPage: React.FC = () => {
       setEditError('Please describe the serving arrangement when Other is selected.');
       return;
     }
-    if (editAllowCrossDistrict && (!Number.isFinite(editMaxKm) || editMaxKm < 1 || editMaxKm > 1000)) {
+    if (
+      editAllowCrossDistrict &&
+      (typeof editMaxKm !== 'number' || !Number.isFinite(editMaxKm) || editMaxKm < 1 || editMaxKm > 1000)
+    ) {
       setEditError('Please enter a valid transport distance between 1 and 1000 km.');
       return;
     }
@@ -206,7 +211,8 @@ export const ProviderFoodDonationsPage: React.FC = () => {
         servingArrangementOther:
           editServingArrangement === 'OTHER' ? editServingArrangementOther.trim() : undefined,
         allowCrossDistrict: editAllowCrossDistrict,
-        maxTransportDistanceKm: editAllowCrossDistrict ? editMaxKm : null,
+        maxTransportDistanceKm:
+          editAllowCrossDistrict && typeof editMaxKm === 'number' ? editMaxKm : null,
       }),
     );
     if (ok) setEditItem(null);
@@ -476,8 +482,9 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                     min={1}
                     max={1000}
                     required
+                    placeholder="e.g. 50"
                     value={editMaxKm}
-                    onChange={(e) => setEditMaxKm(Number(e.target.value))}
+                    onChange={(e) => setEditMaxKm(parseNumericInput(e.target.value))}
                     className="mt-1 w-40 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-sm"
                   />
                 </div>
@@ -544,7 +551,7 @@ export const ProviderAddFoodPage: React.FC = () => {
   const [servingArrangement, setServingArrangement] = useState<ServingArrangement | ''>('');
   const [servingArrangementOther, setServingArrangementOther] = useState('');
   const [allowCrossDistrict, setAllowCrossDistrict] = useState(false);
-  const [maxTransportDistanceKm, setMaxTransportDistanceKm] = useState(50);
+  const [maxTransportDistanceKm, setMaxTransportDistanceKm] = useState<NumericInputValue>(50);
   const [error, setError] = useState('');
 
   if (!currentUser || !currentOrganisation) return null;
@@ -618,7 +625,8 @@ export const ProviderAddFoodPage: React.FC = () => {
     }
     if (
       allowCrossDistrict &&
-      (!Number.isFinite(maxTransportDistanceKm) ||
+      (typeof maxTransportDistanceKm !== 'number' ||
+        !Number.isFinite(maxTransportDistanceKm) ||
         maxTransportDistanceKm < 1 ||
         maxTransportDistanceKm > 1000)
     ) {
@@ -640,7 +648,10 @@ export const ProviderAddFoodPage: React.FC = () => {
         location,
         district: currentOrganisation.city,
         allowCrossDistrict,
-        maxTransportDistanceKm: allowCrossDistrict ? maxTransportDistanceKm : null,
+        maxTransportDistanceKm:
+          allowCrossDistrict && typeof maxTransportDistanceKm === 'number'
+            ? maxTransportDistanceKm
+            : null,
         deliveryTime,
         safetyDeclarationAccepted: safetyAccepted,
       }),
@@ -925,13 +936,21 @@ export const ProviderAddFoodPage: React.FC = () => {
                     min={1}
                     max={1000}
                     required
+                    placeholder="e.g. 50"
                     value={maxTransportDistanceKm}
-                    onChange={(e) => setMaxTransportDistanceKm(Number(e.target.value))}
+                    onChange={(e) => setMaxTransportDistanceKm(parseNumericInput(e.target.value))}
                     className="w-36 rounded-lg border border-[#D8DFDA] px-3 py-1.5 text-sm font-semibold text-[#182329]"
                   />
                   <span className="text-[11px] text-[#64716D]">
-                    km (NGOs outside {currentOrganisation.city} will see this food in Available Food
-                    only if within <strong>{maxTransportDistanceKm || 0} km</strong>)
+                    km (NGOs outside {currentOrganisation.city} will see this food in Available Food{' '}
+                    {typeof maxTransportDistanceKm === 'number' && maxTransportDistanceKm > 0 ? (
+                      <>
+                        only if within <strong>{maxTransportDistanceKm} km</strong>
+                      </>
+                    ) : (
+                      'once you enter a valid distance between 1 and 1000 km'
+                    )}
+                    )
                   </span>
                 </div>
               </div>
@@ -943,7 +962,11 @@ export const ProviderAddFoodPage: React.FC = () => {
             providerDistrict={currentOrganisation.city}
             pickupLocation={currentOrganisation.address}
             allowCrossDistrict={allowCrossDistrict}
-            maxTransportDistanceKm={allowCrossDistrict ? maxTransportDistanceKm : null}
+            maxTransportDistanceKm={
+              allowCrossDistrict && typeof maxTransportDistanceKm === 'number'
+                ? maxTransportDistanceKm
+                : null
+            }
             ngos={state.organisations.filter(
               (o) =>
                 o.organisationType === 'NGO' &&

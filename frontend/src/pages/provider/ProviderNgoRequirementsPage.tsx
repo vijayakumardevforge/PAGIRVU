@@ -16,6 +16,8 @@ import {
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
   isFoodExpired,
+  NumericInputValue,
+  parseNumericInput,
 } from '../../utils/format';
 
 export const ProviderNgoRequirementsPage: React.FC = () => {
@@ -26,7 +28,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
   const [respondFoodReq, setRespondFoodReq] = useState<FoodRequirement | null>(null);
   const [respondGoodsReq, setRespondGoodsReq] = useState<GoodsRequirement | null>(null);
   const [selectedOfferId, setSelectedOfferId] = useState('');
-  const [proposedQty, setProposedQty] = useState(1);
+  const [proposedQty, setProposedQty] = useState<NumericInputValue>(1);
   const [note, setNote] = useState('');
 
   if (!currentUser || !currentOrganisation) return null;
@@ -61,7 +63,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
 
   const handleFoodRespond = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!respondFoodReq || !selectedOfferId) return;
+    if (!respondFoodReq || !selectedOfferId || typeof proposedQty !== 'number' || proposedQty < 1) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.respondToRequirement(respondFoodReq.id, {
         donationId: selectedOfferId,
@@ -78,7 +80,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
 
   const handleGoodsRespond = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!respondGoodsReq || !selectedOfferId) return;
+    if (!respondGoodsReq || !selectedOfferId || typeof proposedQty !== 'number' || proposedQty < 1) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.respondToRequirement(respondGoodsReq.id, {
         donationId: selectedOfferId,
@@ -339,7 +341,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   min={1}
                   required
                   value={proposedQty}
-                  onChange={(e) => setProposedQty(Number(e.target.value))}
+                  onChange={(e) => setProposedQty(parseNumericInput(e.target.value))}
                   className="pg-input mt-1"
                 />
               </div>
@@ -416,7 +418,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   min={1}
                   required
                   value={proposedQty}
-                  onChange={(e) => setProposedQty(Number(e.target.value))}
+                  onChange={(e) => setProposedQty(parseNumericInput(e.target.value))}
                   className="pg-input mt-1"
                 />
               </div>

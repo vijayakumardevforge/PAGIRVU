@@ -11,6 +11,8 @@ import {
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
+  NumericInputValue,
+  parseNumericInput,
 } from '../../utils/format';
 
 export const ProviderRequestsPage: React.FC = () => {
@@ -25,7 +27,7 @@ export const ProviderRequestsPage: React.FC = () => {
     max: number;
     currentProposed: number;
   } | null>(null);
-  const [revisedQty, setRevisedQty] = useState(1);
+  const [revisedQty, setRevisedQty] = useState<NumericInputValue>(1);
   const [revNote, setRevNote] = useState('');
 
   if (!currentUser || !currentOrganisation) return null;
@@ -56,7 +58,7 @@ export const ProviderRequestsPage: React.FC = () => {
 
   const handleRevisionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!revTarget) return;
+    if (!revTarget || typeof revisedQty !== 'number' || revisedQty < 1) return;
     setProcessingReqId(revTarget.id);
     try {
       const ok = await runAsyncAction(() =>
@@ -327,7 +329,7 @@ export const ProviderRequestsPage: React.FC = () => {
               max={revTarget?.max ?? 1}
               required
               value={revisedQty}
-              onChange={(e) => setRevisedQty(Number(e.target.value))}
+              onChange={(e) => setRevisedQty(parseNumericInput(e.target.value))}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>

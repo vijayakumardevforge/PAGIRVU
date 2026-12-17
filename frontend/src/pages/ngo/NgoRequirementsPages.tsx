@@ -13,6 +13,8 @@ import {
   formatDate,
   GOODS_CATEGORIES,
   GOODS_UNITS,
+  NumericInputValue,
+  parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
 import {
@@ -34,9 +36,9 @@ export const NgoFoodRequirementsPage: React.FC = () => {
   const [mealCategory, setMealCategory] = useState<MealCategory>('LUNCH');
   const [showSameDayTimings, setShowSameDayTimings] = useState(true);
   const [reqFormError, setReqFormError] = useState('');
-  const [requiredQuantity, setRequiredQuantity] = useState(50);
+  const [requiredQuantity, setRequiredQuantity] = useState<NumericInputValue>(50);
   const [quantityUnit, setQuantityUnit] = useState<FoodUnit>('SERVINGS');
-  const [estimatedPeople, setEstimatedPeople] = useState(50);
+  const [estimatedPeople, setEstimatedPeople] = useState<NumericInputValue>(50);
   const [location, setLocation] = useState(currentOrganisation?.address ?? '');
   const [notes, setNotes] = useState('');
 
@@ -64,6 +66,10 @@ export const NgoFoodRequirementsPage: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setReqFormError('');
+    if (typeof requiredQuantity !== 'number' || requiredQuantity < 1) {
+      setReqFormError('Please enter a valid required quantity (at least 1).');
+      return;
+    }
     if (isMealSlotPassedForDate(mealCategory, requiredDate)) {
       setReqFormError(
         'That meal window has already passed for today. Please select an upcoming meal or pick tomorrow.',
@@ -270,7 +276,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                 min={1}
                 required
                 value={requiredQuantity}
-                onChange={(e) => setRequiredQuantity(Number(e.target.value))}
+                onChange={(e) => setRequiredQuantity(parseNumericInput(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
@@ -295,7 +301,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                 min={1}
                 required
                 value={estimatedPeople}
-                onChange={(e) => setEstimatedPeople(Number(e.target.value))}
+                onChange={(e) => setEstimatedPeople(parseNumericInput(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
@@ -349,7 +355,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
 
   const [itemName, setItemName] = useState('');
   const [category, setCategory] = useState<GoodsCategory>('BLANKETS');
-  const [requiredQuantity, setRequiredQuantity] = useState(50);
+  const [requiredQuantity, setRequiredQuantity] = useState<NumericInputValue>(50);
   const [quantityUnit, setQuantityUnit] = useState<GoodsUnit>('PIECES');
   const [requiredByDate, setRequiredByDate] = useState(() =>
     toDateInputValue(new Date(Date.now() + 7 * 86400000)),
@@ -369,6 +375,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (typeof requiredQuantity !== 'number' || requiredQuantity < 1) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.createFoodOrGoodsRequirement({
         donationType: 'GOODS',
@@ -503,7 +510,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
                 min={1}
                 required
                 value={requiredQuantity}
-                onChange={(e) => setRequiredQuantity(Number(e.target.value))}
+                onChange={(e) => setRequiredQuantity(parseNumericInput(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>

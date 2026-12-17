@@ -20,6 +20,8 @@ import {
   getGoodsRemainingQuantity,
   GOODS_CATEGORIES,
   isFoodExpired,
+  NumericInputValue,
+  parseNumericInput,
 } from '../../utils/format';
 
 export const NgoAvailableFoodPage: React.FC = () => {
@@ -28,7 +30,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SURPLUS' | 'PLANNED'>('ALL');
   const [detailOffer, setDetailOffer] = useState<FoodDonation | null>(null);
   const [requestOffer, setRequestOffer] = useState<FoodDonation | null>(null);
-  const [reqQty, setReqQty] = useState(1);
+  const [reqQty, setReqQty] = useState<NumericInputValue>(1);
   const [linkedReqId, setLinkedReqId] = useState('');
   const [note, setNote] = useState('');
 
@@ -112,7 +114,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
 
   const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!requestOffer) return;
+    if (!requestOffer || typeof reqQty !== 'number' || reqQty < 1) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.createDonationRequest({
         donationId: requestOffer.id,
@@ -436,7 +438,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 max={getFoodRemainingQuantity(requestOffer, state.foodDonationRequests)}
                 required
                 value={reqQty}
-                onChange={(e) => setReqQty(Number(e.target.value))}
+                onChange={(e) => setReqQty(parseNumericInput(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
@@ -499,7 +501,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [catFilter, setCatFilter] = useState('ALL');
   const [requestOffer, setRequestOffer] = useState<GoodsDonation | null>(null);
-  const [reqQty, setReqQty] = useState(1);
+  const [reqQty, setReqQty] = useState<NumericInputValue>(1);
   const [linkedReqId, setLinkedReqId] = useState('');
   const [note, setNote] = useState('');
 
@@ -534,7 +536,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
 
   const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!requestOffer) return;
+    if (!requestOffer || typeof reqQty !== 'number' || reqQty < 1) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.createDonationRequest({
         donationId: requestOffer.id,
@@ -679,7 +681,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                 max={getGoodsRemainingQuantity(requestOffer, state.goodsDonationRequests)}
                 required
                 value={reqQty}
-                onChange={(e) => setReqQty(Number(e.target.value))}
+                onChange={(e) => setReqQty(parseNumericInput(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>

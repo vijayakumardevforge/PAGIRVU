@@ -281,3 +281,15 @@ export function formatServingArrangement(
   }
   return match ? match.label : formatEnumLabel(arrangement);
 }
+
+export type NumericInputValue = number | '';
+
+/**
+ * Preserves an empty string when a controlled `<input type="number">` is cleared,
+ * preventing `Number('') === 0` from trapping users with a lingering `0`.
+ */
+export function parseNumericInput(rawValue: string): NumericInputValue {
+  if (rawValue.trim() === '') return '';
+  const parsed = Number(rawValue);
+  return Number.isFinite(parsed) ? parsed : '';
+}

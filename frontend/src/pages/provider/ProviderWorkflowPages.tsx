@@ -14,6 +14,8 @@ import {
   getEffectiveFoodStatus,
   getFoodSentForRequest,
   getGoodsSentForRequest,
+  NumericInputValue,
+  parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
 
@@ -27,7 +29,7 @@ export const ProviderHandoverPage: React.FC = () => {
     unit: string;
   } | null>(null);
   const [batchLabel, setBatchLabel] = useState('');
-  const [quantitySent, setQuantitySent] = useState(1);
+  const [quantitySent, setQuantitySent] = useState<NumericInputValue>(1);
 
   if (!currentUser || !currentOrganisation) return null;
 
@@ -54,7 +56,7 @@ export const ProviderHandoverPage: React.FC = () => {
 
   const handleBatchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!batchModal) return;
+    if (!batchModal || typeof quantitySent !== 'number' || quantitySent < 1) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.createHandoverBatch({
         donationRequestId: batchModal.requestId,
@@ -282,7 +284,7 @@ export const ProviderHandoverPage: React.FC = () => {
               max={batchModal?.remainingToSend ?? 1}
               required
               value={quantitySent}
-              onChange={(e) => setQuantitySent(Number(e.target.value))}
+              onChange={(e) => setQuantitySent(parseNumericInput(e.target.value))}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
@@ -317,7 +319,7 @@ export const ProviderMoneyPage: React.FC = () => {
   );
 
   const [selectedNgoId, setSelectedNgoId] = useState(approvedNgos[0]?.id ?? '');
-  const [reportedAmount, setReportedAmount] = useState(25000);
+  const [reportedAmount, setReportedAmount] = useState<NumericInputValue>(25000);
   const [contributionDate, setContributionDate] = useState(() => toDateInputValue(new Date()));
   const [referenceNote, setReferenceNote] = useState('');
   const [donorNote, setDonorNote] = useState('');
@@ -342,6 +344,7 @@ export const ProviderMoneyPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (typeof reportedAmount !== 'number' || reportedAmount < 1) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.recordMoneyDonation({
         ngoId: effectiveSelectedNgoId,
@@ -430,7 +433,7 @@ export const ProviderMoneyPage: React.FC = () => {
                     min={1}
                     required
                     value={reportedAmount}
-                    onChange={(e) => setReportedAmount(Number(e.target.value))}
+                    onChange={(e) => setReportedAmount(parseNumericInput(e.target.value))}
                     className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                   />
                 </div>

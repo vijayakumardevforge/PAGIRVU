@@ -13,6 +13,8 @@ import {
   getEffectiveFoodStatus,
   getFoodSentForRequest,
   getGoodsSentForRequest,
+  NumericInputValue,
+  parseNumericInput,
 } from '../../utils/format';
 
 export const NgoIncomingDonationsPage: React.FC = () => {
@@ -310,7 +312,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
     quantitySent: number;
     unit: string;
   } | null>(null);
-  const [qtyReceived, setQtyReceived] = useState(0);
+  const [qtyReceived, setQtyReceived] = useState<NumericInputValue>(0);
   const [conditionNote, setConditionNote] = useState('');
   const [resolutionNote, setResolutionNote] = useState('');
 
@@ -336,7 +338,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirmTarget) return;
+    if (!confirmTarget || typeof qtyReceived !== 'number' || qtyReceived < 0) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.confirmHandoverReceipt(confirmTarget.id, {
         quantityReceived: qtyReceived,
@@ -503,10 +505,10 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                 max={confirmTarget.quantitySent}
                 required
                 value={qtyReceived}
-                onChange={(e) => setQtyReceived(Number(e.target.value))}
+                onChange={(e) => setQtyReceived(parseNumericInput(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
-              {qtyReceived < confirmTarget.quantitySent && (
+              {typeof qtyReceived === 'number' && qtyReceived < confirmTarget.quantitySent && (
                 <p className="mt-1 text-xs font-medium text-amber-800">
                   Partial receipt detected ({qtyReceived}/{confirmTarget.quantitySent}). Discrepancy
                   will be flagged automatically.
@@ -525,7 +527,7 @@ export const NgoHandoverConfirmationPage: React.FC = () => {
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
-            {qtyReceived < confirmTarget.quantitySent && (
+            {typeof qtyReceived === 'number' && qtyReceived < confirmTarget.quantitySent && (
               <div>
                 <label className="block text-xs font-medium text-[#46524E]">
                   Discrepancy Explanation / Resolution Note

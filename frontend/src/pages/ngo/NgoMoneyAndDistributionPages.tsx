@@ -8,7 +8,14 @@ import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { MoneyDonationRecord } from '../../types';
-import { formatCurrency, formatDate, formatDateTime, toDateInputValue } from '../../utils/format';
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  NumericInputValue,
+  parseNumericInput,
+  toDateInputValue,
+} from '../../utils/format';
 
 export const NgoMoneyContributionsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
@@ -16,7 +23,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
     record: MoneyDonationRecord;
     mode: 'CONFIRM' | 'DISPUTE';
   } | null>(null);
-  const [confirmedAmt, setConfirmedAmt] = useState(0);
+  const [confirmedAmt, setConfirmedAmt] = useState<NumericInputValue>(0);
   const [ngoNote, setNgoNote] = useState('');
 
   if (!currentUser || !currentOrganisation) return null;
@@ -32,11 +39,20 @@ export const NgoMoneyContributionsPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!actionTarget) return;
+    if (actionTarget.mode === 'CONFIRM' && (typeof confirmedAmt !== 'number' || confirmedAmt < 1)) {
+      return;
+    }
+    const finalConfirmedAmt =
+      actionTarget.mode === 'DISPUTE'
+        ? 0
+        : typeof confirmedAmt === 'number'
+          ? confirmedAmt
+          : 0;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.decideMoneyDonation(
         actionTarget.record.id,
         actionTarget.mode === 'CONFIRM' ? 'CONFIRMED' : 'DISPUTED',
-        confirmedAmt,
+        finalConfirmedAmt,
         ngoNote,
       ),
     );
@@ -186,7 +202,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
                   min={1}
                   required
                   value={confirmedAmt}
-                  onChange={(e) => setConfirmedAmt(Number(e.target.value))}
+                  onChange={(e) => setConfirmedAmt(parseNumericInput(e.target.value))}
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 />
               </div>
@@ -236,7 +252,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
     remainingDistributable: number;
     unit: string;
   } | null>(null);
-  const [distQty, setDistQty] = useState(1);
+  const [distQty, setDistQty] = useState<NumericInputValue>(1);
   const [distDate, setDistDate] = useState(() => toDateInputValue(new Date()));
   const [beneficiarySummary, setBeneficiarySummary] = useState('');
   const [notes, setNotes] = useState('');
@@ -263,7 +279,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!modalTarget) return;
+    if (!modalTarget || typeof distQty !== 'number' || distQty < 1) return;
     const ok = await runAsyncAction(() =>
       pagirvuApiService.createDistributionRecord({
         deliveryId: modalTarget.handoverId,
@@ -457,7 +473,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                   max={modalTarget.remainingDistributable}
                   required
                   value={distQty}
-                  onChange={(e) => setDistQty(Number(e.target.value))}
+                  onChange={(e) => setDistQty(parseNumericInput(e.target.value))}
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
                 />
               </div>

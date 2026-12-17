@@ -15,6 +15,8 @@ import {
   GOODS_UNITS,
   getGoodsAllocatedQuantity,
   getGoodsRemainingQuantity,
+  NumericInputValue,
+  parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
 
@@ -25,7 +27,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
   const [closeTarget, setCloseTarget] = useState<GoodsDonation | null>(null);
 
   const [editName, setEditName] = useState('');
-  const [editQty, setEditQty] = useState(1);
+  const [editQty, setEditQty] = useState<NumericInputValue>(1);
   const [editDesc, setEditDesc] = useState('');
   const [editError, setEditError] = useState('');
 
@@ -54,7 +56,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
     if (!editItem) return;
     setEditError('');
     const allocated = getGoodsAllocatedQuantity(editItem.id, state.goodsDonationRequests);
-    if (!Number.isFinite(editQty) || editQty < Math.max(1, allocated)) {
+    if (typeof editQty !== 'number' || !Number.isFinite(editQty) || editQty < Math.max(1, allocated)) {
       setEditError(
         `Total quantity must be at least ${Math.max(1, allocated)} ${editItem.quantityUnit}.`,
       );
@@ -222,7 +224,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
               }
               required
               value={editQty}
-              onChange={(e) => setEditQty(Number(e.target.value))}
+              onChange={(e) => setEditQty(parseNumericInput(e.target.value))}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
           </div>
@@ -281,7 +283,7 @@ export const ProviderAddGoodsPage: React.FC = () => {
   const [category, setCategory] = useState<GoodsCategory>('BLANKETS');
   const [condition, setCondition] = useState<GoodsCondition>('NEW');
   const [description, setDescription] = useState('');
-  const [totalQuantity, setTotalQuantity] = useState(40);
+  const [totalQuantity, setTotalQuantity] = useState<NumericInputValue>(40);
   const [quantityUnit, setQuantityUnit] = useState<GoodsUnit>('PIECES');
   const [availabilityDate, setAvailabilityDate] = useState(() => toDateInputValue(new Date()));
   const [location, setLocation] = useState(currentOrganisation?.address ?? '');
@@ -295,6 +297,9 @@ export const ProviderAddGoodsPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (typeof totalQuantity !== 'number' || !Number.isFinite(totalQuantity) || totalQuantity < 1) {
+      return;
+    }
     const ok = await runAsyncAction(() =>
       pagirvuApiService.createGoodsOffer({
         itemName: itemName.trim(),
@@ -387,7 +392,7 @@ export const ProviderAddGoodsPage: React.FC = () => {
                 min={1}
                 required
                 value={totalQuantity}
-                onChange={(e) => setTotalQuantity(Number(e.target.value))}
+                onChange={(e) => setTotalQuantity(parseNumericInput(e.target.value))}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
