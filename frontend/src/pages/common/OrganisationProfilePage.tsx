@@ -21,6 +21,15 @@ import {
   getVerificationStatusLabel,
 } from '../../utils/format';
 import { readVerificationFileAsDataUrl } from '../../utils/qrUpload';
+import {
+  validateAddressOrLocation,
+  validateEmailFormat,
+  validateOrganisationName,
+  validatePersonName,
+  validatePhoneFormat,
+  validateRegistrationNumber,
+  validateTrustPaymentDetails,
+} from '../../utils/validation';
 
 export const OrganisationProfilePage: React.FC = () => {
   const { currentUser, currentOrganisation, state, runAsyncAction, refreshWorkspace } = useDemoApp();
@@ -153,31 +162,33 @@ export const OrganisationProfilePage: React.FC = () => {
 
   const handleSaveSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (currentOrganisation.organisationType === 'NGO' && acceptsMoneyDonations) {
-      if (
-        !trustPayment.bankName.trim() ||
-        !trustPayment.branchName.trim() ||
-        !trustPayment.accountHolderName.trim() ||
-        !trustPayment.accountNumber.trim() ||
-        !trustPayment.ifscCode.trim() ||
-        !trustPayment.upiId.trim() ||
-        !trustPayment.officialDonationInstructions.trim()
-      ) {
-        addToast({
-          type: 'error',
-          title: 'Payment details required',
-          description: 'Please fill all bank & UPI fields, or turn off direct money donations.',
-        });
-        return;
-      }
-      if (!trustPayment.upiId.includes('@')) {
-        addToast({
-          type: 'error',
-          title: 'Invalid UPI ID',
-          description: 'Please enter a valid UPI ID (for example: trustname@bank).',
-        });
-        return;
-      }
+    const checks = [
+      validateOrganisationName(name, currentOrganisation.organisationType === 'NGO'),
+      !currentOrganisation.isIndividualOrganizer
+        ? validateRegistrationNumber(
+            registrationNumber,
+            currentOrganisation.organisationType === 'NGO',
+          )
+        : null,
+      validateAddressOrLocation(
+        address,
+        currentOrganisation.isIndividualOrganizer ? 'Event Location' : 'Address',
+      ),
+      validatePersonName(contactPerson, 'Contact Person'),
+      validateEmailFormat(contactEmail, 'Contact Email'),
+      validatePhoneFormat(contactPhone, 'Contact Phone'),
+      currentOrganisation.organisationType === 'NGO' && acceptsMoneyDonations
+        ? validateTrustPaymentDetails(trustPayment)
+        : null,
+    ];
+    const firstError = checks.find(Boolean);
+    if (firstError) {
+      addToast({
+        type: 'error',
+        title: 'Invalid format',
+        description: firstError,
+      });
+      return;
     }
     if (currentOrganisation.verificationStatus === 'APPROVED' && sensitiveChanged) {
       setConfirmSensitiveSave(true);

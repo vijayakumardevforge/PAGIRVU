@@ -22,6 +22,17 @@ import {
   TrustPaymentFieldsSection,
   TrustPaymentFormValues,
 } from '../../components/common/TrustPaymentFieldsSection';
+import {
+  REGEX_PATTERNS,
+  validateAddressOrLocation,
+  validateEmailFormat,
+  validateEventName,
+  validateOrganisationName,
+  validatePersonName,
+  validatePhoneFormat,
+  validateRegistrationNumber,
+  validateTrustPaymentDetails,
+} from '../../utils/validation';
 
 interface IdentityDocUploadSlotProps {
   label: string;
@@ -210,16 +221,18 @@ export const RegisterPage: React.FC = () => {
   const validateStep1 = () => {
     setError('');
     if (isEventIndividual) {
-      if (
-        !fullName.trim() ||
-        !loginEmail.trim() ||
-        !userPhone.trim() ||
-        !eventName.trim() ||
-        !eventDate.trim() ||
-        !eventLocation.trim() ||
-        !city.trim()
-      ) {
-        setError('Please complete all required Event Organiser Details including Tamil Nadu District.');
+      const checks = [
+        validatePersonName(fullName, 'Full Name'),
+        validateEmailFormat(loginEmail, 'Email Address'),
+        validatePhoneFormat(userPhone, 'Mobile Number'),
+        validateEventName(eventName),
+        !eventDate.trim() ? 'Event Date is required.' : null,
+        validateAddressOrLocation(eventLocation, 'Event Location'),
+        !city.trim() ? 'Please select a Tamil Nadu District.' : null,
+      ];
+      const firstErr = checks.find(Boolean);
+      if (firstErr) {
+        setError(firstErr);
         return false;
       }
       if (!offersFood && !offersGoods) {
@@ -228,8 +241,19 @@ export const RegisterPage: React.FC = () => {
       }
       return true;
     }
-    if (!orgName.trim() || !registrationNumber.trim() || !address.trim() || !city.trim()) {
-      setError('Please complete all required organisation fields.');
+
+    const checks = [
+      validateOrganisationName(orgName, organisationType === 'NGO'),
+      validateRegistrationNumber(registrationNumber, organisationType === 'NGO'),
+      validateAddressOrLocation(
+        address,
+        organisationType === 'NGO' ? 'Registered Trust / NGO Address' : 'Business / Kitchen Address',
+      ),
+      !city.trim() ? 'Please select a Tamil Nadu District.' : null,
+    ];
+    const firstErr = checks.find(Boolean);
+    if (firstErr) {
+      setError(firstErr);
       return false;
     }
     if (organisationType === 'PROVIDER' && !offersFood && !offersGoods) {
@@ -264,31 +288,30 @@ export const RegisterPage: React.FC = () => {
       }
       return true;
     }
-    if (
-      !fullName.trim() ||
-      !loginEmail.trim() ||
-      !userPhone.trim() ||
-      !contactEmail.trim() ||
-      !contactPhone.trim()
-    ) {
-      setError('Please complete all primary user and contact details.');
+
+    const contactChecks = [
+      validatePersonName(fullName, 'Primary User Name'),
+      validateEmailFormat(loginEmail, 'Login Email'),
+      validatePhoneFormat(userPhone, 'User Phone'),
+      validateEmailFormat(
+        contactEmail,
+        organisationType === 'NGO' ? 'Trust Official Email' : 'Business Contact Email',
+      ),
+      validatePhoneFormat(
+        contactPhone,
+        organisationType === 'NGO' ? 'Trust Official Phone' : 'Business Contact Phone',
+      ),
+    ];
+    const firstContactErr = contactChecks.find(Boolean);
+    if (firstContactErr) {
+      setError(firstContactErr);
       return false;
     }
+
     if (organisationType === 'NGO' && acceptsMoneyDonations) {
-      if (
-        !trustPayment.bankName.trim() ||
-        !trustPayment.branchName.trim() ||
-        !trustPayment.accountHolderName.trim() ||
-        !trustPayment.accountNumber.trim() ||
-        !trustPayment.ifscCode.trim() ||
-        !trustPayment.upiId.trim() ||
-        !trustPayment.officialDonationInstructions.trim()
-      ) {
-        setError('Please complete all required Donation & Payment Details fields, or uncheck direct money donations.');
-        return false;
-      }
-      if (!trustPayment.upiId.includes('@')) {
-        setError('Please enter a valid UPI ID (for example: trustname@bank).');
+      const paymentErr = validateTrustPaymentDetails(trustPayment);
+      if (paymentErr) {
+        setError(paymentErr);
         return false;
       }
     }
@@ -296,6 +319,14 @@ export const RegisterPage: React.FC = () => {
       setError(
         'At least one supporting verification document is required to submit for Admin review (or uncheck submit immediately to save as PENDING draft).',
       );
+      return false;
+    }
+    if (
+      submitImmediately &&
+      docType === 'OTHER' &&
+      !REGEX_PATTERNS.customDocLabel.test(customDocLabel.trim())
+    ) {
+      setError('Enter a valid Custom Document Description (at least 4 characters with letters).');
       return false;
     }
     return true;
@@ -667,13 +698,28 @@ export const RegisterPage: React.FC = () => {
                       autoComplete="off"
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                      className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-forest-700 focus:outline-none ${
+                        orgName.trim() && validateOrganisationName(orgName, organisationType === 'NGO')
+                          ? 'border-rose-400 bg-rose-50/40'
+                          : 'border-[#D8DFDA]'
+                      }`}
                       placeholder={
                         organisationType === 'NGO'
                           ? 'e.g., Annai Charitable Trust'
                           : 'e.g., Sri Annapoorna Caterers'
                       }
                     />
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        orgName.trim() && validateOrganisationName(orgName, organisationType === 'NGO')
+                          ? 'text-rose-700 font-medium'
+                          : 'text-[#64716D]'
+                      }`}
+                    >
+                      {orgName.trim() && validateOrganisationName(orgName, organisationType === 'NGO')
+                        ? validateOrganisationName(orgName, organisationType === 'NGO')
+                        : 'Minimum 5 characters (letters required).'}
+                    </p>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
@@ -688,13 +734,33 @@ export const RegisterPage: React.FC = () => {
                       autoComplete="off"
                       value={registrationNumber}
                       onChange={(e) => setRegistrationNumber(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
+                      className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-forest-700 focus:outline-none ${
+                        registrationNumber.trim() &&
+                        validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
+                          ? 'border-rose-400 bg-rose-50/40'
+                          : 'border-[#D8DFDA]'
+                      }`}
                       placeholder={
                         organisationType === 'NGO'
                           ? 'e.g., TN/2021/0045218'
                           : 'e.g., UDYAM-TN-02-001122'
                       }
                     />
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        registrationNumber.trim() &&
+                        validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
+                          ? 'text-rose-700 font-medium'
+                          : 'text-[#64716D]'
+                      }`}
+                    >
+                      {registrationNumber.trim() &&
+                      validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
+                        ? validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
+                        : organisationType === 'NGO'
+                          ? 'Format: 6–40 chars with at least 4 digits (e.g., TN/2021/0045218).'
+                          : 'Format: 6–40 chars with at least 4 digits (e.g., UDYAM-TN-02-001122).'}
+                    </p>
                   </div>
                 </div>
 
@@ -712,9 +778,24 @@ export const RegisterPage: React.FC = () => {
                       autoComplete="off"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm focus:border-forest-700 focus:outline-none"
-                      placeholder="Street, area, postal code"
+                      className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-forest-700 focus:outline-none ${
+                        address.trim() && validateAddressOrLocation(address, 'Address')
+                          ? 'border-rose-400 bg-rose-50/40'
+                          : 'border-[#D8DFDA]'
+                      }`}
+                      placeholder="No. 15, GST Road, Tambaram, Chennai 600045"
                     />
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        address.trim() && validateAddressOrLocation(address, 'Address')
+                          ? 'text-rose-700 font-medium'
+                          : 'text-[#64716D]'
+                      }`}
+                    >
+                      {address.trim() && validateAddressOrLocation(address, 'Address')
+                        ? validateAddressOrLocation(address, 'Address')
+                        : 'Enter complete street, area, and PIN code (min 10 characters).'}
+                    </p>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
