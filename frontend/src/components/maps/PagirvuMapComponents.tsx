@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
+  AlertCircle,
   CheckCircle2,
   Crosshair,
   Loader2,
@@ -14,7 +15,11 @@ import {
   reverseGeocodeCoordinates,
   searchTamilNaduPlaces,
 } from '../../utils/geocoding';
-import { getTamilNaduDistrictCenter } from '../../utils/tnDistricts';
+import {
+  findNearestTamilNaduDistrict,
+  getTamilNaduDistrictCenter,
+  TamilNaduDistrict,
+} from '../../utils/tnDistricts';
 
 function createPinIcon(colorHex: string, ringHex: string, label?: string): L.DivIcon {
   const safeLabel = label ? label.replace(/[<>&"]/g, '') : '';
@@ -47,11 +52,13 @@ function hasValidCoords(lat?: number | null, lon?: number | null): lat is number
 
 interface LocationPickerMapProps {
   district?: string | null;
+  districtLocked?: boolean;
   latitude: number | null;
   longitude: number | null;
   onChange: (lat: number | null, lon: number | null) => void;
   currentAddress?: string;
   onAddressDetected?: (addressText: string) => void;
+  onDistrictDetected?: (district: TamilNaduDistrict) => void;
   title?: string;
   subtitle?: string;
   pinLabel?: string;
@@ -60,13 +67,33 @@ interface LocationPickerMapProps {
   heightClass?: string;
 }
 
+export const AddressCheckBanner: React.FC<{
+  visible: boolean;
+  detectedDistrict?: string | null;
+}> = ({ visible, detectedDistrict }) => {
+  if (!visible) return null;
+  return (
+    <p className="mt-1.5 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-950">
+      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+      <span>
+        Location filled from map
+        {detectedDistrict ? ` (${detectedDistrict} District selected)` : ''} — please make sure
+        your address and district in the text box above are correct before continuing, or edit it
+        manually.
+      </span>
+    </p>
+  );
+};
+
 export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   district,
+  districtLocked = false,
   latitude,
   longitude,
   onChange,
   currentAddress,
   onAddressDetected,
+  onDistrictDetected,
   title = 'Pin Exact Location on Map (Optional)',
   subtitle = 'Click "Use Current Location", search a place, or click/drag the pin on the map for accurate distance matching.',
   pinLabel = 'Selected Location',
@@ -85,6 +112,13 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   currentAddressRef.current = currentAddress;
   const onAddressDetectedRef = useRef(onAddressDetected);
   onAddressDetectedRef.current = onAddressDetected;
+  const onDistrictDetectedRef = useRef(onDistrictDetected);
+  onDistrictDetectedRef.current = onDistrictDetected;
+  const districtRef = useRef(district);
+  districtRef.current = district;
+  const districtLockedRef = useRef(districtLocked);
+  districtLockedRef.current = districtLocked;
+  const lastAutoAddressRef = useRef<string>('');
 
   const [locating, setLocating] = useState(false);
   const [resolvingAddress, setResolvingAddress] = useState(false);
@@ -101,28 +135,57 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   const isPinned = hasValidCoords(latitude, longitude);
   const hasOrgSaved = hasValidCoords(orgSavedCoords?.latitude, orgSavedCoords?.longitude);
 
+  const applyDistrictFromMap = (detectedDistrict: TamilNaduDistrict | null | undefined) => {
+    if (!detectedDistrict) return null;
+    if (!districtLockedRef.current && onDistrictDetectedRef.current) {
+      onDistrictDetectedRef.current(detectedDistrict);
+      return detectedDistrict;
+    }
+    return detectedDistrict;
+  };
+
   const applyReverseAddress = async (
     lat: number,
     lon: number,
     forceFill: boolean,
   ) => {
-    if (!onAddressDetectedRef.current) return;
-    const addressIsBlank = !currentAddressRef.current || !currentAddressRef.current.trim();
-    if (!forceFill && !addressIsBlank) return;
-
     setResolvingAddress(true);
     const result = await reverseGeocodeCoordinates(lat, lon);
     setResolvingAddress(false);
-    if (result?.formattedAddress && onAddressDetectedRef.current) {
+
+    const detectedDist =
+      result?.detectedDistrict ?? findNearestTamilNaduDistrict(lat, lon);
+    applyDistrictFromMap(detectedDist);
+
+    const currentTrimmed = (currentAddressRef.current ?? '').trim();
+    const canReplaceAddress =
+      forceFill ||
+      currentTrimmed.length === 0 ||
+      (lastAutoAddressRef.current.length > 0 && currentTrimmed === lastAutoAddressRef.current);
+
+    if (result?.formattedAddress && onAddressDetectedRef.current && canReplaceAddress) {
+      lastAutoAddressRef.current = result.formattedAddress.trim();
       onAddressDetectedRef.current(result.formattedAddress);
+      const lockedMismatch =
+        districtLockedRef.current &&
+        detectedDist &&
+        districtRef.current &&
+        detectedDist.toLowerCase() !== districtRef.current.trim().toLowerCase();
       setGeoMessage({
-        tone: 'success',
-        text: 'Address updated from map pin. You can refine house/landmark details in the address box above.',
+        tone: lockedMismatch ? 'info' : 'success',
+        text: lockedMismatch
+          ? `Address updated in the text box above. Note: GPS detected ${detectedDist}, while your registered district remains locked to ${districtRef.current}. Make sure your location in the text box is correct.`
+          : `Address${detectedDist && !districtLockedRef.current ? ` & District (${detectedDist})` : ''} updated from map pin. Please make sure your location is correct in the address box above.`,
       });
     } else if (forceFill) {
       setGeoMessage({
         tone: 'info',
-        text: 'Coordinates saved. Reverse lookup could not read street name here — please verify the typed address above.',
+        text: 'Coordinates saved. Reverse lookup could not read street name here — please check and type your exact address in the text box above.',
+      });
+    } else if (detectedDist && !districtLockedRef.current) {
+      setGeoMessage({
+        tone: 'info',
+        text: `Tamil Nadu District set to ${detectedDist}. Please make sure the address text box above is accurate (or click "Fill Address from Pin").`,
       });
     }
   };
@@ -154,9 +217,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       setAccuracyMeters(null);
       setGeoMessage(null);
       onChangeRef.current(nextLat, nextLon);
-      if (!currentAddressRef.current?.trim()) {
-        void applyReverseAddress(nextLat, nextLon, false);
-      }
+      void applyReverseAddress(nextLat, nextLon, false);
     });
 
     mapRef.current = map;
@@ -223,9 +284,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         setAccuracyMeters(null);
         setGeoMessage(null);
         onChangeRef.current(nextLat, nextLon);
-        if (!currentAddressRef.current?.trim()) {
-          void applyReverseAddress(nextLat, nextLon, false);
-        }
+        void applyReverseAddress(nextLat, nextLon, false);
       });
       markerRef.current = marker;
     } else {
@@ -331,13 +390,21 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     onChange(hit.latitude, hit.longitude);
     setSearchResults([]);
     setSearchText(hit.shortAddress);
-    setGeoMessage({
-      tone: 'success',
-      text: 'Map moved to searched place. Drag the pin anytime to fine-tune.',
-    });
-    if (onAddressDetected && !currentAddress?.trim()) {
+    const detectedDist =
+      hit.detectedDistrict ?? findNearestTamilNaduDistrict(hit.latitude, hit.longitude);
+    applyDistrictFromMap(detectedDist);
+    const currentTrimmed = (currentAddress ?? '').trim();
+    const canReplace =
+      currentTrimmed.length === 0 ||
+      (lastAutoAddressRef.current.length > 0 && currentTrimmed === lastAutoAddressRef.current);
+    if (onAddressDetected && canReplace) {
+      lastAutoAddressRef.current = hit.shortAddress.trim();
       onAddressDetected(hit.shortAddress);
     }
+    setGeoMessage({
+      tone: 'success',
+      text: `Map moved to searched place${detectedDist && !districtLocked ? ` (${detectedDist} District)` : ''}. Please make sure the address text box above is correct.`,
+    });
   };
 
   return (

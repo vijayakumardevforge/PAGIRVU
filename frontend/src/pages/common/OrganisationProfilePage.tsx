@@ -9,7 +9,10 @@ import {
 } from '../../components/common/TrustPaymentFieldsSection';
 import { DocumentPreviewModal } from '../../components/dialogs/DocumentPreviewModal';
 import { ConfirmDialog } from '../../components/dialogs/Modal';
-import { LocationPickerMap } from '../../components/maps/PagirvuMapComponents';
+import {
+  AddressCheckBanner,
+  LocationPickerMap,
+} from '../../components/maps/PagirvuMapComponents';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { useToast } from '../../context/ToastContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
@@ -47,6 +50,7 @@ export const OrganisationProfilePage: React.FC = () => {
   const [city, setCity] = useState(currentOrganisation?.city ?? '');
   const [latitude, setLatitude] = useState<number | null>(currentOrganisation?.latitude ?? null);
   const [longitude, setLongitude] = useState<number | null>(currentOrganisation?.longitude ?? null);
+  const [addressAutoDetected, setAddressAutoDetected] = useState(false);
   const [offersFood, setOffersFood] = useState(currentOrganisation?.offersFood ?? false);
   const [offersGoods, setOffersGoods] = useState(currentOrganisation?.offersGoods ?? false);
   const [providerClassification, setProviderClassification] = useState<
@@ -436,6 +440,7 @@ export const OrganisationProfilePage: React.FC = () => {
                     {getFieldErr('address', address)}
                   </p>
                 )}
+                <AddressCheckBanner visible={addressAutoDetected} />
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#182329]">
@@ -458,14 +463,21 @@ export const OrganisationProfilePage: React.FC = () => {
 
             <LocationPickerMap
               district={city}
+              districtLocked
               latitude={latitude}
               longitude={longitude}
               onChange={(nextLat, nextLon) => {
                 setLatitude(nextLat);
                 setLongitude(nextLon);
+                if (nextLat == null || nextLon == null) {
+                  setAddressAutoDetected(false);
+                }
               }}
               currentAddress={address}
-              onAddressDetected={(addr) => setAddress(addr)}
+              onAddressDetected={(addr) => {
+                setAddress(addr);
+                setAddressAutoDetected(true);
+              }}
               title="Pinned Map Location (Optional)"
               subtitle="Update your exact GPS pin with 'Use Current Location' or drag the marker. Adjusting only the map pin keeps your verification status unchanged."
               pinLabel={currentOrganisation.name}

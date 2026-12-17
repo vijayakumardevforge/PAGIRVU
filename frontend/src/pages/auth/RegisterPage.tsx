@@ -3,7 +3,10 @@ import { Building2, CheckCircle2, FileText, FileUp, ShieldCheck, Trash2, Upload,
 import { useNavigate } from 'react-router-dom';
 import { TamilNaduDistrictSelect } from '../../components/common/TamilNaduDistrictSelect';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { LocationPickerMap } from '../../components/maps/PagirvuMapComponents';
+import {
+  AddressCheckBanner,
+  LocationPickerMap,
+} from '../../components/maps/PagirvuMapComponents';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
   DocumentType,
@@ -139,6 +142,7 @@ export const RegisterPage: React.FC = () => {
   const [city, setCity] = useState('Chennai');
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
+  const [addressAutoDetected, setAddressAutoDetected] = useState(false);
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
 
@@ -443,6 +447,7 @@ export const RegisterPage: React.FC = () => {
       setAddress('');
       setLatitude(null);
       setLongitude(null);
+      setAddressAutoDetected(false);
       navigate(organisationType === 'PROVIDER' ? '/provider' : '/ngo');
     }
   };
@@ -767,6 +772,7 @@ export const RegisterPage: React.FC = () => {
                         )}
                       </p>
                     )}
+                    <AddressCheckBanner visible={addressAutoDetected} detectedDistrict={city} />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
@@ -787,11 +793,18 @@ export const RegisterPage: React.FC = () => {
                   onChange={(nextLat, nextLon) => {
                     setLatitude(nextLat);
                     setLongitude(nextLon);
+                    if (nextLat == null || nextLon == null) {
+                      setAddressAutoDetected(false);
+                    }
                   }}
                   currentAddress={eventLocation}
-                  onAddressDetected={(addr) => setEventLocation(addr)}
+                  onAddressDetected={(addr) => {
+                    setEventLocation(addr);
+                    setAddressAutoDetected(true);
+                  }}
+                  onDistrictDetected={(detectedDist) => setCity(detectedDist)}
                   title="Pin Event Venue on Map (Optional)"
-                  subtitle='Click "Use Current Location" or drop a pin at the wedding hall / event venue for exact km matching.'
+                  subtitle='Click "Use Current Location" or drop a pin at the wedding hall / event venue to detect District & exact coordinates.'
                   pinLabel="Event Venue Pin"
                   heightClass="h-56"
                 />
@@ -931,6 +944,7 @@ export const RegisterPage: React.FC = () => {
                         ? validateAddressOrLocation(address, 'Address')
                         : 'Enter complete street, area, and PIN code (min 10 characters).'}
                     </p>
+                    <AddressCheckBanner visible={addressAutoDetected} detectedDistrict={city} />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
@@ -951,15 +965,22 @@ export const RegisterPage: React.FC = () => {
                   onChange={(nextLat, nextLon) => {
                     setLatitude(nextLat);
                     setLongitude(nextLon);
+                    if (nextLat == null || nextLon == null) {
+                      setAddressAutoDetected(false);
+                    }
                   }}
                   currentAddress={address}
-                  onAddressDetected={(addr) => setAddress(addr)}
+                  onAddressDetected={(addr) => {
+                    setAddress(addr);
+                    setAddressAutoDetected(true);
+                  }}
+                  onDistrictDetected={(detectedDist) => setCity(detectedDist)}
                   title={
                     organisationType === 'NGO'
                       ? 'Pin Trust / NGO Location on Map (Optional)'
                       : 'Pin Business / Kitchen Location on Map (Optional)'
                   }
-                  subtitle='Click "Use Current Location" or drop a pin for accurate food distance calculation. You can skip and rely on your District.'
+                  subtitle='Click "Use Current Location" or drop a pin to auto-select your Tamil Nadu District and get accurate food distance matching.'
                   pinLabel={organisationType === 'NGO' ? 'Trust / NGO Pin' : 'Provider Pin'}
                   heightClass="h-56"
                 />

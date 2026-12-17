@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Modal } from '../dialogs/Modal';
-import { LocationPickerMap } from './PagirvuMapComponents';
+import {
+  AddressCheckBanner,
+  LocationPickerMap,
+} from './PagirvuMapComponents';
 
 interface AddressMapHelperButtonProps {
   district?: string | null;
@@ -27,9 +30,13 @@ export const AddressMapHelperButton: React.FC<AddressMapHelperButtonProps> = ({
   const [lat, setLat] = useState<number | null>(defaultCoords?.latitude ?? null);
   const [lon, setLon] = useState<number | null>(defaultCoords?.longitude ?? null);
   const [draftAddress, setDraftAddress] = useState(currentAddress);
+  const [detectedDistrict, setDetectedDistrict] = useState<string | null>(null);
+  const [addressAutoDetected, setAddressAutoDetected] = useState(false);
 
   const handleOpen = () => {
     setDraftAddress(currentAddress);
+    setDetectedDistrict(null);
+    setAddressAutoDetected(false);
     setLat(defaultCoords?.latitude ?? null);
     setLon(defaultCoords?.longitude ?? null);
     setOpen(true);
@@ -62,7 +69,11 @@ export const AddressMapHelperButton: React.FC<AddressMapHelperButtonProps> = ({
               setLon(nextLon);
             }}
             currentAddress=""
-            onAddressDetected={(addr) => setDraftAddress(addr)}
+            onAddressDetected={(addr) => {
+              setDraftAddress(addr);
+              setAddressAutoDetected(true);
+            }}
+            onDistrictDetected={(d) => setDetectedDistrict(d)}
             textOnlyHelper
             title="Select Location on Map"
             subtitle="Click 'Use Current Location', search a landmark, or tap the map to detect the address."
@@ -80,6 +91,10 @@ export const AddressMapHelperButton: React.FC<AddressMapHelperButtonProps> = ({
               onChange={(e) => setDraftAddress(e.target.value)}
               placeholder="Click 'Use Current Location' or a spot on the map above..."
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm text-[#182329]"
+            />
+            <AddressCheckBanner
+              visible={addressAutoDetected}
+              detectedDistrict={detectedDistrict}
             />
           </div>
 

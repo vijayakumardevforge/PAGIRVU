@@ -151,6 +151,38 @@ export function getTamilNaduDistrictCenter(
   return DEFAULT_TAMIL_NADU_CENTER;
 }
 
+/**
+ * Estimates which of the 38 Tamil Nadu districts is nearest to a coordinate pair inside Tamil Nadu
+ * as an offline fallback when Nominatim omits state_district or is unreachable.
+ */
+export function findNearestTamilNaduDistrict(
+  latitude?: number | null,
+  longitude?: number | null,
+): TamilNaduDistrict | null {
+  if (
+    typeof latitude !== 'number' ||
+    typeof longitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return null;
+  }
+  // Stay within Tamil Nadu bounding envelope so coordinates outside TN are not forced into a TN district
+  if (latitude < 7.5 || latitude > 13.8 || longitude < 76.0 || longitude > 80.6) {
+    return null;
+  }
+  let bestDistrict: TamilNaduDistrict | null = null;
+  let bestKm = Infinity;
+  for (const district of TAMIL_NADU_DISTRICTS) {
+    const km = haversineKm([latitude, longitude], DISTRICT_COORDINATES[district]);
+    if (km < bestKm) {
+      bestKm = km;
+      bestDistrict = district;
+    }
+  }
+  return bestDistrict;
+}
+
 export function haversineDistanceKm(
   lat1?: number | null,
   lon1?: number | null,

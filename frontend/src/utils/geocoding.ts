@@ -1,4 +1,8 @@
-import { resolveTamilNaduDistrict, TamilNaduDistrict } from './tnDistricts';
+import {
+  findNearestTamilNaduDistrict,
+  resolveTamilNaduDistrict,
+  TamilNaduDistrict,
+} from './tnDistricts';
 
 export interface GeocodeSearchHit {
   displayName: string;
@@ -57,6 +61,7 @@ function buildCompactAddress(item: NominatimItem): {
     resolveTamilNaduDistrict(addr.state_district) ??
     resolveTamilNaduDistrict(addr.county) ??
     resolveTamilNaduDistrict(addr.city) ??
+    resolveTamilNaduDistrict(addr.town) ??
     resolveTamilNaduDistrict(item.display_name);
 
   return {
@@ -70,6 +75,7 @@ export async function reverseGeocodeCoordinates(
   longitude: number,
   signal?: AbortSignal,
 ): Promise<ReverseGeocodeResult | null> {
+  const nearestDistrict = findNearestTamilNaduDistrict(latitude, longitude);
   try {
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
       latitude,
@@ -78,16 +84,23 @@ export async function reverseGeocodeCoordinates(
       signal,
       headers: { Accept: 'application/json' },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return nearestDistrict
+        ? { formattedAddress: '', detectedDistrict: nearestDistrict }
+        : null;
+    }
     const data = (await res.json()) as NominatimItem;
     const compact = buildCompactAddress(data);
-    if (!compact.address) return null;
+    const resolvedDistrict = compact.detectedDistrict ?? nearestDistrict;
+    if (!compact.address && !resolvedDistrict) return null;
     return {
       formattedAddress: compact.address,
-      detectedDistrict: compact.detectedDistrict,
+      detectedDistrict: resolvedDistrict,
     };
   } catch {
-    return null;
+    return nearestDistrict
+      ? { formattedAddress: '', detectedDistrict: nearestDistrict }
+      : null;
   }
 }
 
@@ -124,7 +137,8 @@ export async function searchTamilNaduPlaces(
           shortAddress: compact.address || item.display_name || `${lat.toFixed(5)}, ${lon.toFixed(5)}`,
           latitude: Number(lat.toFixed(6)),
           longitude: Number(lon.toFixed(6)),
-          detectedDistrict: compact.detectedDistrict,
+          detectedDistrict:
+            compact.detectedDistrict ?? findNearestTamilNaduDistrict(lat, lon),
         } satisfies GeocodeSearchHit;
       })
       .filter((x): x is GeocodeSearchHit => x !== null);

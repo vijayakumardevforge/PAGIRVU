@@ -18,7 +18,10 @@ import {
   FoodDistanceInfoCard,
   ProviderDistrictProximityCard,
 } from '../../components/common/FoodDistanceInfoCard';
-import { LocationPickerMap } from '../../components/maps/PagirvuMapComponents';
+import {
+  AddressCheckBanner,
+  LocationPickerMap,
+} from '../../components/maps/PagirvuMapComponents';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -130,6 +133,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
   const [editLocation, setEditLocation] = useState('');
   const [editLatitude, setEditLatitude] = useState<number | null>(null);
   const [editLongitude, setEditLongitude] = useState<number | null>(null);
+  const [editAutoDetected, setEditAutoDetected] = useState(false);
 
   if (!currentOrganisation || !currentUser) return null;
 
@@ -154,6 +158,7 @@ export const ProviderFoodDonationsPage: React.FC = () => {
     setEditLocation(f.location ?? currentOrganisation.address ?? '');
     setEditLatitude(f.latitude ?? currentOrganisation.latitude ?? null);
     setEditLongitude(f.longitude ?? currentOrganisation.longitude ?? null);
+    setEditAutoDetected(false);
   };
 
   const handleEditSave = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -494,17 +499,25 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                 onChange={(e) => setEditLocation(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
+              <AddressCheckBanner visible={editAutoDetected} />
             </div>
             <LocationPickerMap
               district={editItem.district ?? currentOrganisation.city}
+              districtLocked
               latitude={editLatitude}
               longitude={editLongitude}
               onChange={(lat, lon) => {
                 setEditLatitude(lat);
                 setEditLongitude(lon);
+                if (lat == null || lon == null) {
+                  setEditAutoDetected(false);
+                }
               }}
               currentAddress={editLocation}
-              onAddressDetected={setEditLocation}
+              onAddressDetected={(addr) => {
+                setEditLocation(addr);
+                setEditAutoDetected(true);
+              }}
               orgSavedCoords={{
                 latitude: currentOrganisation.latitude,
                 longitude: currentOrganisation.longitude,
@@ -622,6 +635,7 @@ export const ProviderAddFoodPage: React.FC = () => {
   const [pickupLocation, setPickupLocation] = useState(currentOrganisation?.address ?? '');
   const [pickupLat, setPickupLat] = useState<number | null>(currentOrganisation?.latitude ?? null);
   const [pickupLon, setPickupLon] = useState<number | null>(currentOrganisation?.longitude ?? null);
+  const [pickupAutoDetected, setPickupAutoDetected] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -953,19 +967,27 @@ export const ProviderAddFoodPage: React.FC = () => {
                 placeholder="Hall, hotel, or street address for pickup"
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
+              <AddressCheckBanner visible={pickupAutoDetected} />
             </div>
           </div>
 
           <LocationPickerMap
             district={currentOrganisation.city}
+            districtLocked
             latitude={pickupLat}
             longitude={pickupLon}
             onChange={(nextLat, nextLon) => {
               setPickupLat(nextLat);
               setPickupLon(nextLon);
+              if (nextLat == null || nextLon == null) {
+                setPickupAutoDetected(false);
+              }
             }}
             currentAddress={pickupLocation}
-            onAddressDetected={setPickupLocation}
+            onAddressDetected={(addr) => {
+              setPickupLocation(addr);
+              setPickupAutoDetected(true);
+            }}
             orgSavedCoords={{
               latitude: currentOrganisation.latitude,
               longitude: currentOrganisation.longitude,
