@@ -74,20 +74,28 @@ export function buildDonationBellNotifications(params: {
 
   const items: BellNotificationItem[] = [];
 
+  const nowDate = new Date(nowMs);
+
   if (role === 'PROVIDER') {
-    // Notify Donor / Provider if an active donation remains unaccepted after 60 minutes
+    // Notify Donor / Provider if an active donation remains unaccepted after 60 minutes,
+    // or if a food listing expired before any trust accepted it
     state.foodDonations
       .filter((f) => f.providerOrganisationId === currentOrg.id)
       .forEach((f) => {
-        const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
+        const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests, nowDate);
         const remaining = getFoodRemainingQuantity(f, state.foodDonationRequests);
         const accepted = hasAnyAcceptedFood(f.id, f.status, state.foodDonationRequests);
-        if (
-          accepted ||
-          remaining <= 0 ||
-          effectiveStatus === 'EXPIRED' ||
-          effectiveStatus === 'CLOSED'
-        ) {
+        if (accepted || remaining <= 0 || f.status === 'CLOSED') {
+          return;
+        }
+        if (effectiveStatus === 'EXPIRED') {
+          items.push({
+            id: `notif-prv-exp-food-${f.id}`,
+            title: `Your food was expired: ${f.foodName}`,
+            detail: `No trust accepted this food before its best-before deadline (${remaining} ${f.quantityUnit} unaccepted).`,
+            to: `/provider/food-donations/${f.id}`,
+            tone: 'rose',
+          });
           return;
         }
         const elapsedMs = nowMs - new Date(f.createdAt).getTime();
@@ -154,7 +162,7 @@ export function buildDonationBellNotifications(params: {
 
   // 1. Food donations: Same-district trusts immediately; cross-district trusts within donor's km ONLY after 60 min if unaccepted
   state.foodDonations.forEach((f) => {
-    const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
+    const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests, nowDate);
     const remaining = getFoodRemainingQuantity(f, state.foodDonationRequests);
     const accepted = hasAnyAcceptedFood(f.id, f.status, state.foodDonationRequests);
     if (
