@@ -7,6 +7,7 @@ import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
+import { AddressMapHelperButton } from '../../components/maps/AddressMapHelperModal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { GoodsCategory, GoodsCondition, GoodsDonation, GoodsUnit } from '../../types';
@@ -430,7 +431,19 @@ export const ProviderAddGoodsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Dispatch Location *</label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-medium text-[#46524E]">Dispatch Location *</label>
+              <AddressMapHelperButton
+                district={currentOrganisation.city}
+                currentAddress={location}
+                onApplyAddress={setLocation}
+                defaultCoords={{
+                  latitude: currentOrganisation.latitude,
+                  longitude: currentOrganisation.longitude,
+                }}
+                modalTitle="Pick Dispatch Location on Map"
+              />
+            </div>
             <input
               type="text"
               required

@@ -14,6 +14,7 @@ import com.pagirvu.mapper.ProfileMapper;
 import com.pagirvu.repository.NgoProfileRepository;
 import com.pagirvu.repository.VerificationDocumentRepository;
 import com.pagirvu.storage.PrivateFileStorageService;
+import com.pagirvu.util.CoordinateUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -82,8 +83,15 @@ public class NgoService {
         ngo.setContactEmail(request.contactEmail().trim().toLowerCase());
         ngo.setContactPhone(request.contactPhone().trim());
         ngo.setAddress(request.address().trim());
-        ngo.setLatitude(request.latitude());
-        ngo.setLongitude(request.longitude());
+        Double[] resolvedCoords = CoordinateUtils.resolveUpdatedPair(
+                ngo.getLatitude(),
+                ngo.getLongitude(),
+                request.latitude(),
+                request.longitude(),
+                request.clearCoordinates()
+        );
+        ngo.setLatitude(resolvedCoords[0]);
+        ngo.setLongitude(resolvedCoords[1]);
         ngo.setRegistrationDetails(request.registrationDetails().trim());
         if (request.acceptsMoneyDonations() != null) {
             ngo.setAcceptsMoneyDonations(request.acceptsMoneyDonations());

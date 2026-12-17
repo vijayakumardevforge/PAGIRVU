@@ -42,6 +42,8 @@ public record NgoProfileUpdateRequest(
         @DecimalMax("180.0")
         Double longitude,
 
+        Boolean clearCoordinates,
+
         @NotBlank(message = "Registration details are required")
         @Size(max = 255)
         String registrationDetails,

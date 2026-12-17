@@ -219,10 +219,21 @@ export const NgoAvailableFoodPage: React.FC = () => {
   const getProviderOrg = (id: string) => state.organisations.find((o) => o.id === id);
   const getProviderName = (id: string) => getProviderOrg(id)?.name ?? id;
 
-  const isFoodWithinReach = (f: FoodDonation, providerCity?: string): boolean => {
+  const isFoodWithinReach = (
+    f: FoodDonation,
+    providerCity?: string,
+    providerLat?: number | null,
+    providerLon?: number | null,
+  ): boolean => {
     const estimate = estimateFoodDistanceBetweenDistricts(
       f.district ?? providerCity ?? f.location,
       currentOrganisation.city,
+      {
+        providerLat: f.latitude ?? providerLat ?? null,
+        providerLon: f.longitude ?? providerLon ?? null,
+        ngoLat: currentOrganisation.latitude ?? null,
+        ngoLon: currentOrganisation.longitude ?? null,
+      },
     );
     if (estimate.isSameDistrict) {
       return true;
@@ -238,7 +249,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
     if (!provider || provider.verificationStatus !== 'APPROVED' || provider.organisationStatus !== 'ACTIVE') {
       return false;
     }
-    if (!isFoodWithinReach(f, provider.city)) {
+    if (!isFoodWithinReach(f, provider.city, provider.latitude, provider.longitude)) {
       return false;
     }
     const matchType = typeFilter === 'ALL' || f.foodType === typeFilter;
@@ -259,13 +270,27 @@ export const NgoAvailableFoodPage: React.FC = () => {
       return effectiveStatus !== 'CLOSED' && effectiveStatus !== 'EXPIRED' && rem > 0;
     })
     .sort((a, b) => {
+      const provA = getProviderOrg(a.providerOrganisationId);
+      const provB = getProviderOrg(b.providerOrganisationId);
       const distA = estimateFoodDistanceBetweenDistricts(
-        a.district ?? getProviderOrg(a.providerOrganisationId)?.city ?? a.location,
+        a.district ?? provA?.city ?? a.location,
         currentOrganisation.city,
+        {
+          providerLat: a.latitude ?? provA?.latitude ?? null,
+          providerLon: a.longitude ?? provA?.longitude ?? null,
+          ngoLat: currentOrganisation.latitude ?? null,
+          ngoLon: currentOrganisation.longitude ?? null,
+        },
       );
       const distB = estimateFoodDistanceBetweenDistricts(
-        b.district ?? getProviderOrg(b.providerOrganisationId)?.city ?? b.location,
+        b.district ?? provB?.city ?? b.location,
         currentOrganisation.city,
+        {
+          providerLat: b.latitude ?? provB?.latitude ?? null,
+          providerLon: b.longitude ?? provB?.longitude ?? null,
+          ngoLat: currentOrganisation.latitude ?? null,
+          ngoLon: currentOrganisation.longitude ?? null,
+        },
       );
       if (distA.isSameDistrict !== distB.isSameDistrict) {
         return distA.isSameDistrict ? -1 : 1;
@@ -497,8 +522,12 @@ export const NgoAvailableFoodPage: React.FC = () => {
                   providerName={getProviderName(offer.providerOrganisationId)}
                   providerDistrict={offer.district ?? donorOrg?.city}
                   providerLocation={offer.location}
+                  providerLatitude={offer.latitude ?? donorOrg?.latitude ?? null}
+                  providerLongitude={offer.longitude ?? donorOrg?.longitude ?? null}
                   ngoName={currentOrganisation.name}
                   ngoDistrict={currentOrganisation.city}
+                  ngoLatitude={currentOrganisation.latitude ?? null}
+                  ngoLongitude={currentOrganisation.longitude ?? null}
                   allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
                   maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
                 />
@@ -599,8 +628,20 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 detailOffer.district ?? getProviderOrg(detailOffer.providerOrganisationId)?.city
               }
               providerLocation={detailOffer.location}
+              providerLatitude={
+                detailOffer.latitude ??
+                getProviderOrg(detailOffer.providerOrganisationId)?.latitude ??
+                null
+              }
+              providerLongitude={
+                detailOffer.longitude ??
+                getProviderOrg(detailOffer.providerOrganisationId)?.longitude ??
+                null
+              }
               ngoName={currentOrganisation.name}
               ngoDistrict={currentOrganisation.city}
+              ngoLatitude={currentOrganisation.latitude ?? null}
+              ngoLongitude={currentOrganisation.longitude ?? null}
               allowCrossDistrict={Boolean(detailOffer.allowCrossDistrict)}
               maxTransportDistanceKm={detailOffer.maxTransportDistanceKm ?? null}
             />
@@ -641,8 +682,20 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 requestOffer.district ?? getProviderOrg(requestOffer.providerOrganisationId)?.city
               }
               providerLocation={requestOffer.location}
+              providerLatitude={
+                requestOffer.latitude ??
+                getProviderOrg(requestOffer.providerOrganisationId)?.latitude ??
+                null
+              }
+              providerLongitude={
+                requestOffer.longitude ??
+                getProviderOrg(requestOffer.providerOrganisationId)?.longitude ??
+                null
+              }
               ngoName={currentOrganisation.name}
               ngoDistrict={currentOrganisation.city}
+              ngoLatitude={currentOrganisation.latitude ?? null}
+              ngoLongitude={currentOrganisation.longitude ?? null}
               allowCrossDistrict={Boolean(requestOffer.allowCrossDistrict)}
               maxTransportDistanceKm={requestOffer.maxTransportDistanceKm ?? null}
               title="Food Location & Distance Before Requesting"

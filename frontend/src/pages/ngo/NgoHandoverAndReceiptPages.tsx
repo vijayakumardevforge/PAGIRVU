@@ -57,6 +57,8 @@ export const NgoIncomingDonationsPage: React.FC = () => {
           foodMeta: {
             district: offer.district,
             location: offer.location,
+            latitude: offer.latitude ?? null,
+            longitude: offer.longitude ?? null,
             allowCrossDistrict: Boolean(offer.allowCrossDistrict),
             maxTransportDistanceKm: offer.maxTransportDistanceKm ?? null,
           },
@@ -180,8 +182,12 @@ export const NgoIncomingDonationsPage: React.FC = () => {
                         providerName={item.provider?.name ?? 'Verified Provider'}
                         providerDistrict={item.foodMeta.district ?? item.provider?.city}
                         providerLocation={item.foodMeta.location}
+                        providerLatitude={item.foodMeta.latitude ?? item.provider?.latitude ?? null}
+                        providerLongitude={item.foodMeta.longitude ?? item.provider?.longitude ?? null}
                         ngoName={currentOrganisation.name}
                         ngoDistrict={currentOrganisation.city}
+                        ngoLatitude={currentOrganisation.latitude ?? null}
+                        ngoLongitude={currentOrganisation.longitude ?? null}
                         allowCrossDistrict={item.foodMeta.allowCrossDistrict}
                         maxTransportDistanceKm={item.foodMeta.maxTransportDistanceKm}
                         title="Food Location & Distance Before Accepting"

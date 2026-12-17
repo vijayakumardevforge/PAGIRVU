@@ -156,13 +156,27 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 r.location.toLowerCase().includes(locationFilter.trim().toLowerCase()),
             )
             .sort((a, b) => {
+              const ngoOrgA = getNgoOrg(a.ngoOrganisationId);
+              const ngoOrgB = getNgoOrg(b.ngoOrganisationId);
               const distA = estimateFoodDistanceBetweenDistricts(
                 currentOrganisation.city,
-                getNgoOrg(a.ngoOrganisationId)?.city ?? a.location,
+                ngoOrgA?.city ?? a.location,
+                {
+                  providerLat: currentOrganisation.latitude ?? null,
+                  providerLon: currentOrganisation.longitude ?? null,
+                  ngoLat: ngoOrgA?.latitude ?? null,
+                  ngoLon: ngoOrgA?.longitude ?? null,
+                },
               );
               const distB = estimateFoodDistanceBetweenDistricts(
                 currentOrganisation.city,
-                getNgoOrg(b.ngoOrganisationId)?.city ?? b.location,
+                ngoOrgB?.city ?? b.location,
+                {
+                  providerLat: currentOrganisation.latitude ?? null,
+                  providerLon: currentOrganisation.longitude ?? null,
+                  ngoLat: ngoOrgB?.latitude ?? null,
+                  ngoLon: ngoOrgB?.longitude ?? null,
+                },
               );
               if (distA.isSameDistrict !== distB.isSameDistrict) {
                 return distA.isSameDistrict ? -1 : 1;
@@ -200,8 +214,12 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   compact
                   providerName={currentOrganisation.name}
                   providerDistrict={currentOrganisation.city}
+                  providerLatitude={currentOrganisation.latitude ?? null}
+                  providerLongitude={currentOrganisation.longitude ?? null}
                   ngoName={getNgoName(req.ngoOrganisationId)}
                   ngoDistrict={ngoOrg?.city ?? req.location}
+                  ngoLatitude={ngoOrg?.latitude ?? null}
+                  ngoLongitude={ngoOrg?.longitude ?? null}
                 />
                 <DirectContactInfoBox
                   roleLabel="Trust / NGO Contact Details"
@@ -303,8 +321,12 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
             <FoodDistanceInfoCard
               providerName={currentOrganisation.name}
               providerDistrict={currentOrganisation.city}
+              providerLatitude={currentOrganisation.latitude ?? null}
+              providerLongitude={currentOrganisation.longitude ?? null}
               ngoName={getNgoName(respondFoodReq.ngoOrganisationId)}
               ngoDistrict={getNgoOrg(respondFoodReq.ngoOrganisationId)?.city ?? respondFoodReq.location}
+              ngoLatitude={getNgoOrg(respondFoodReq.ngoOrganisationId)?.latitude ?? null}
+              ngoLongitude={getNgoOrg(respondFoodReq.ngoOrganisationId)?.longitude ?? null}
             />
           )}
           {myCompatibleFoodOffers.length === 0 ? (

@@ -15,6 +15,7 @@ import com.pagirvu.mapper.ProfileMapper;
 import com.pagirvu.repository.*;
 import com.pagirvu.security.AuthenticatedUser;
 import com.pagirvu.storage.PrivateFileStorageService;
+import com.pagirvu.util.CoordinateUtils;
 import com.pagirvu.util.IstClock;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -98,12 +99,15 @@ public class ProviderService {
         if (request.address() != null) {
             profile.setAddress(request.address().trim());
         }
-        if (request.latitude() != null) {
-            profile.setLatitude(request.latitude());
-        }
-        if (request.longitude() != null) {
-            profile.setLongitude(request.longitude());
-        }
+        Double[] resolvedCoords = CoordinateUtils.resolveUpdatedPair(
+                profile.getLatitude(),
+                profile.getLongitude(),
+                request.latitude(),
+                request.longitude(),
+                request.clearCoordinates()
+        );
+        profile.setLatitude(resolvedCoords[0]);
+        profile.setLongitude(resolvedCoords[1]);
         if (request.description() != null) {
             profile.setDescription(request.description());
         }

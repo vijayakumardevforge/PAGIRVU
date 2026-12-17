@@ -22,6 +22,7 @@ import {
   getVerificationStatusLabel,
 } from '../../utils/format';
 import { StatusBadge } from './StatusBadge';
+import { DualPinRouteMap } from '../maps/PagirvuMapComponents';
 import { TrustDonationDetailsCard } from './TrustDonationDetailsCard';
 
 interface OrganisationFullProfileSectionsProps {
@@ -321,6 +322,26 @@ export const OrganisationFullProfileSections: React.FC<
               {organisation.address || '—'}
             </p>
           </div>
+          {organisation.latitude != null && organisation.longitude != null && (
+            <div className="sm:col-span-2 lg:col-span-3 space-y-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-[#182329]">Pinned Map Coordinates</span>
+                <span className="font-mono text-[11px] text-[#176B3C]">
+                  {organisation.latitude.toFixed(5)}, {organisation.longitude.toFixed(5)}
+                </span>
+              </div>
+              <DualPinRouteMap
+                primaryPin={{
+                  latitude: organisation.latitude,
+                  longitude: organisation.longitude,
+                  label: organisation.name,
+                  color: organisation.organisationType === 'NGO' ? 'blue' : 'green',
+                }}
+                fallbackDistrict={organisation.city}
+                heightClass="h-48"
+              />
+            </div>
+          )}
         </div>
       </div>
 

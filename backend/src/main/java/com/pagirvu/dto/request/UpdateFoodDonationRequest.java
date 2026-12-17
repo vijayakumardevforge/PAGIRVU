@@ -58,6 +58,8 @@ public record UpdateFoodDonationRequest(
         @DecimalMin("-180.0")
         Double longitude,
 
+        Boolean clearCoordinates,
+
         Boolean allowCrossDistrict,
 
         @Min(value = 1, message = "Maximum transport distance must be at least 1 km")

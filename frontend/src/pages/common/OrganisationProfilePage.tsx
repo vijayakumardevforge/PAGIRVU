@@ -9,6 +9,7 @@ import {
 } from '../../components/common/TrustPaymentFieldsSection';
 import { DocumentPreviewModal } from '../../components/dialogs/DocumentPreviewModal';
 import { ConfirmDialog } from '../../components/dialogs/Modal';
+import { LocationPickerMap } from '../../components/maps/PagirvuMapComponents';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { useToast } from '../../context/ToastContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
@@ -44,6 +45,8 @@ export const OrganisationProfilePage: React.FC = () => {
   );
   const [address, setAddress] = useState(currentOrganisation?.address ?? '');
   const [city, setCity] = useState(currentOrganisation?.city ?? '');
+  const [latitude, setLatitude] = useState<number | null>(currentOrganisation?.latitude ?? null);
+  const [longitude, setLongitude] = useState<number | null>(currentOrganisation?.longitude ?? null);
   const [offersFood, setOffersFood] = useState(currentOrganisation?.offersFood ?? false);
   const [offersGoods, setOffersGoods] = useState(currentOrganisation?.offersGoods ?? false);
   const [providerClassification, setProviderClassification] = useState<
@@ -74,6 +77,8 @@ export const OrganisationProfilePage: React.FC = () => {
     setRegistrationNumber(currentOrganisation.registrationNumber);
     setAddress(currentOrganisation.address);
     setCity(currentOrganisation.city);
+    setLatitude(currentOrganisation.latitude ?? null);
+    setLongitude(currentOrganisation.longitude ?? null);
     setOffersFood(currentOrganisation.offersFood);
     setOffersGoods(currentOrganisation.offersGoods);
     setProviderClassification(currentOrganisation.providerClassification ?? '');
@@ -138,14 +143,21 @@ export const OrganisationProfilePage: React.FC = () => {
     currentOrganisation.offersGoods !== offersGoods ||
     (currentOrganisation.providerClassification ?? '') !== providerClassification;
 
+  const hadSavedCoords =
+    currentOrganisation.latitude != null && currentOrganisation.longitude != null;
+
   const performSave = () => {
     setSubmitAttempted(false);
+    const shouldClearCoords = hadSavedCoords && (latitude == null || longitude == null);
     void runAsyncAction(() =>
       pagirvuApiService.updateOrganisationProfile(currentOrganisation.organisationType, {
         name,
         registrationNumber,
         address,
         city,
+        latitude,
+        longitude,
+        clearCoordinates: shouldClearCoords,
         offersFood,
         offersGoods,
         providerClassification:
@@ -443,6 +455,22 @@ export const OrganisationProfilePage: React.FC = () => {
                 </p>
               </div>
             </div>
+
+            <LocationPickerMap
+              district={city}
+              latitude={latitude}
+              longitude={longitude}
+              onChange={(nextLat, nextLon) => {
+                setLatitude(nextLat);
+                setLongitude(nextLon);
+              }}
+              currentAddress={address}
+              onAddressDetected={(addr) => setAddress(addr)}
+              title="Pinned Map Location (Optional)"
+              subtitle="Update your exact GPS pin with 'Use Current Location' or drag the marker. Adjusting only the map pin keeps your verification status unchanged."
+              pinLabel={currentOrganisation.name}
+              heightClass="h-56"
+            />
 
             {/* Section 2: Contact Information */}
             <div className="border-t border-[#E5E9E6] pt-4 space-y-4">

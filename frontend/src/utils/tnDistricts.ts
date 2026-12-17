@@ -139,25 +139,94 @@ function haversineKm(a: readonly [number, number], b: readonly [number, number])
   return 2 * earthRadiusKm * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+export const DEFAULT_TAMIL_NADU_CENTER: readonly [number, number] = [11.1271, 78.6569];
+
+export function getTamilNaduDistrictCenter(
+  districtName?: string | null,
+): readonly [number, number] {
+  const resolved = resolveTamilNaduDistrict(districtName);
+  if (resolved) {
+    return DISTRICT_COORDINATES[resolved];
+  }
+  return DEFAULT_TAMIL_NADU_CENTER;
+}
+
+export function haversineDistanceKm(
+  lat1?: number | null,
+  lon1?: number | null,
+  lat2?: number | null,
+  lon2?: number | null,
+): number | null {
+  if (
+    typeof lat1 !== 'number' ||
+    typeof lon1 !== 'number' ||
+    typeof lat2 !== 'number' ||
+    typeof lon2 !== 'number' ||
+    !Number.isFinite(lat1) ||
+    !Number.isFinite(lon1) ||
+    !Number.isFinite(lat2) ||
+    !Number.isFinite(lon2)
+  ) {
+    return null;
+  }
+  if (Math.abs(lat1) > 90 || Math.abs(lat2) > 90 || Math.abs(lon1) > 180 || Math.abs(lon2) > 180) {
+    return null;
+  }
+  const km = haversineKm([lat1, lon1], [lat2, lon2]);
+  return Math.round(km * 10) / 10;
+}
+
 export interface FoodDistrictDistanceEstimate {
   providerDistrict: string;
   ngoDistrict: string;
   distanceKm: number | null;
   isSameDistrict: boolean;
+  distanceSource: 'EXACT_GPS' | 'DISTRICT_CENTER' | 'UNAVAILABLE';
+}
+
+export interface FoodExactCoordinatesInput {
+  providerLat?: number | null;
+  providerLon?: number | null;
+  ngoLat?: number | null;
+  ngoLon?: number | null;
 }
 
 /**
- * Estimates distance in kilometres between Provider and NGO Tamil Nadu districts for Food donations.
+ * Computes straight-line distance in km between Provider/Food location and Trust/NGO location.
+ * Prioritizes exact pinned GPS coordinates (even within the same district) and cleanly falls back
+ * to Tamil Nadu district headquarters coordinates whenever either pin is absent.
  */
 export function estimateFoodDistanceBetweenDistricts(
   providerCityOrLocation?: string | null,
   ngoCityOrLocation?: string | null,
+  exactCoords?: FoodExactCoordinatesInput,
 ): FoodDistrictDistanceEstimate {
   const pDistrict = resolveTamilNaduDistrict(providerCityOrLocation);
   const nDistrict = resolveTamilNaduDistrict(ngoCityOrLocation);
 
   const providerDistrict = pDistrict ?? (providerCityOrLocation?.trim() || 'Unspecified');
   const ngoDistrict = nDistrict ?? (ngoCityOrLocation?.trim() || 'Unspecified');
+  const normalizedSame =
+    pDistrict && nDistrict
+      ? pDistrict === nDistrict
+      : providerDistrict.toLowerCase() === ngoDistrict.toLowerCase() &&
+        providerDistrict !== 'Unspecified';
+
+  const exactKm = haversineDistanceKm(
+    exactCoords?.providerLat,
+    exactCoords?.providerLon,
+    exactCoords?.ngoLat,
+    exactCoords?.ngoLon,
+  );
+  if (exactKm !== null) {
+    return {
+      providerDistrict,
+      ngoDistrict,
+      distanceKm: exactKm,
+      isSameDistrict: normalizedSame,
+      distanceSource: 'EXACT_GPS',
+    };
+  }
 
   if (pDistrict && nDistrict) {
     if (pDistrict === nDistrict) {
@@ -166,6 +235,7 @@ export function estimateFoodDistanceBetweenDistricts(
         ngoDistrict: nDistrict,
         distanceKm: 0,
         isSameDistrict: true,
+        distanceSource: 'DISTRICT_CENTER',
       };
     }
     const km = Math.round(
@@ -176,16 +246,15 @@ export function estimateFoodDistanceBetweenDistricts(
       ngoDistrict: nDistrict,
       distanceKm: Math.max(1, km),
       isSameDistrict: false,
+      distanceSource: 'DISTRICT_CENTER',
     };
   }
 
-  const normalizedSame =
-    providerDistrict.toLowerCase() === ngoDistrict.toLowerCase() &&
-    providerDistrict !== 'Unspecified';
   return {
     providerDistrict,
     ngoDistrict,
     distanceKm: normalizedSame ? 0 : null,
     isSameDistrict: normalizedSame,
+    distanceSource: normalizedSame ? 'DISTRICT_CENTER' : 'UNAVAILABLE',
   };
 }

@@ -15,6 +15,7 @@ import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
 import com.pagirvu.repository.DonationRepository;
 import com.pagirvu.repository.NgoProfileRepository;
+import com.pagirvu.util.CoordinateUtils;
 import com.pagirvu.util.IstClock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,6 +69,7 @@ public class FoodDonationService {
         validateUnservedConfirmed(request.unservedHumanConsumableConfirmed());
         validateServingMethod(request.servingMethod(), request.otherServingDescription());
         validateFoodDates(request.preparationDatetime(), request.bestBeforeDatetime(), request.availableUntil());
+        CoordinateUtils.validatePair(request.latitude(), request.longitude());
         boolean allowCrossDistrict = Boolean.TRUE.equals(request.allowCrossDistrict());
         Integer maxTransportDistanceKm = allowCrossDistrict ? request.maxTransportDistanceKm() : null;
         validateTransportRadius(allowCrossDistrict, maxTransportDistanceKm);
@@ -159,12 +161,15 @@ public class FoodDonationService {
         if (StringUtils.hasText(request.pickupAddress())) {
             donation.setPickupAddress(request.pickupAddress().trim());
         }
-        if (request.latitude() != null) {
-            donation.setLatitude(request.latitude());
-        }
-        if (request.longitude() != null) {
-            donation.setLongitude(request.longitude());
-        }
+        Double[] resolvedCoords = CoordinateUtils.resolveUpdatedPair(
+                donation.getLatitude(),
+                donation.getLongitude(),
+                request.latitude(),
+                request.longitude(),
+                request.clearCoordinates()
+        );
+        donation.setLatitude(resolvedCoords[0]);
+        donation.setLongitude(resolvedCoords[1]);
 
         if (request.foodType() != null) {
             details.setFoodType(request.foodType());

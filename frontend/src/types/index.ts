@@ -93,6 +93,8 @@ export interface Organisation {
   registrationNumber: string;
   address: string;
   city: string;
+  latitude?: number | null;
+  longitude?: number | null;
   contactEmail: string;
   contactPhone: string;
   contactPerson: string;
@@ -179,6 +181,8 @@ export interface FoodDonation {
   availabilityDate: string;
   location: string;
   district?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   targetNgoId?: string | null;
   allowCrossDistrict?: boolean;
   maxTransportDistanceKm?: number | null;
@@ -257,6 +261,8 @@ export interface GoodsDonation {
   availabilityDate: string;
   location: string;
   district?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   targetNgoId?: string | null;
   imageUrl?: string;
   activeRequestCount?: number;

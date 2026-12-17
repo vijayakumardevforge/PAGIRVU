@@ -189,7 +189,12 @@ export function buildDonationBellNotifications(params: {
       return;
     }
 
-    const distInfo = estimateFoodDistanceBetweenDistricts(donationDistrict, ngoDistrict);
+    const distInfo = estimateFoodDistanceBetweenDistricts(donationDistrict, ngoDistrict, {
+      providerLat: f.latitude ?? providerOrg?.latitude ?? null,
+      providerLon: f.longitude ?? providerOrg?.longitude ?? null,
+      ngoLat: currentOrg.latitude ?? null,
+      ngoLon: currentOrg.longitude ?? null,
+    });
     const isSame = distInfo.isSameDistrict || sameDistrictName(donationDistrict, ngoDistrict);
 
     if (isSame) {

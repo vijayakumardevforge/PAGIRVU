@@ -139,6 +139,23 @@
     background-color: #dce7de;
     color: #073b35;
   }
+
+  .pg-leaflet-wrapper {
+    isolation: isolate;
+    position: relative;
+    z-index: 0;
+  }
+
+  .pg-leaflet-wrapper .leaflet-container img.leaflet-tile,
+  .pg-leaflet-wrapper .leaflet-container img {
+    max-width: none !important;
+    max-height: none !important;
+  }
+
+  .pg-leaflet-pin {
+    background: transparent;
+    border: none;
+  }
 }
 
 /* Subtle scrollbar */

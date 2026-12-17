@@ -39,6 +39,8 @@ public record ProviderProfileUpdateRequest(
         @DecimalMax("180.0")
         Double longitude,
 
+        Boolean clearCoordinates,
+
         @Size(max = 2000)
         String description,
 

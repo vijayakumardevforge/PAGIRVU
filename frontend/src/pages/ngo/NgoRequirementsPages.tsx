@@ -5,6 +5,7 @@ import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/dialogs/Modal';
+import { AddressMapHelperButton } from '../../components/maps/AddressMapHelperModal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodUnit, GoodsCategory, GoodsUnit, MealCategory } from '../../types';
@@ -324,7 +325,19 @@ export const NgoFoodRequirementsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Delivery Location *</label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-medium text-[#46524E]">Delivery Location *</label>
+              <AddressMapHelperButton
+                district={currentOrganisation.city}
+                currentAddress={location}
+                onApplyAddress={setLocation}
+                defaultCoords={{
+                  latitude: currentOrganisation.latitude,
+                  longitude: currentOrganisation.longitude,
+                }}
+                modalTitle="Pick Food Delivery Location on Map"
+              />
+            </div>
             <input
               type="text"
               required
@@ -565,7 +578,19 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Location *</label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-medium text-[#46524E]">Location *</label>
+              <AddressMapHelperButton
+                district={currentOrganisation.city}
+                currentAddress={location}
+                onApplyAddress={setLocation}
+                defaultCoords={{
+                  latitude: currentOrganisation.latitude,
+                  longitude: currentOrganisation.longitude,
+                }}
+                modalTitle="Pick Delivery Location on Map"
+              />
+            </div>
             <input
               type="text"
               required

@@ -1,0 +1,661 @@
+import React, { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import {
+  CheckCircle2,
+  Crosshair,
+  Loader2,
+  MapPin,
+  RotateCcw,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import {
+  GeocodeSearchHit,
+  reverseGeocodeCoordinates,
+  searchTamilNaduPlaces,
+} from '../../utils/geocoding';
+import { getTamilNaduDistrictCenter } from '../../utils/tnDistricts';
+
+function createPinIcon(colorHex: string, ringHex: string, label?: string): L.DivIcon {
+  const safeLabel = label ? label.replace(/[<>&"]/g, '') : '';
+  return L.divIcon({
+    className: 'pg-leaflet-pin',
+    iconSize: [30, 38],
+    iconAnchor: [15, 36],
+    popupAnchor: [0, -32],
+    html: `
+      <div style="display:flex;flex-direction:column;align-items:center;pointer-events:auto;" title="${safeLabel}">
+        <svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.28));">
+          <path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14C1.5 23.2 14 34.5 14 34.5C14 34.5 26.5 23.2 26.5 14C26.5 7.1 20.9 1.5 14 1.5Z" fill="${colorHex}" stroke="#FFFFFF" stroke-width="2.2"/>
+          <circle cx="14" cy="14" r="5.2" fill="${ringHex}"/>
+        </svg>
+      </div>
+    `,
+  });
+}
+
+function hasValidCoords(lat?: number | null, lon?: number | null): lat is number {
+  return (
+    typeof lat === 'number' &&
+    typeof lon === 'number' &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180
+  );
+}
+
+interface LocationPickerMapProps {
+  district?: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  onChange: (lat: number | null, lon: number | null) => void;
+  currentAddress?: string;
+  onAddressDetected?: (addressText: string) => void;
+  title?: string;
+  subtitle?: string;
+  pinLabel?: string;
+  orgSavedCoords?: { latitude?: number | null; longitude?: number | null } | null;
+  textOnlyHelper?: boolean;
+  heightClass?: string;
+}
+
+export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
+  district,
+  latitude,
+  longitude,
+  onChange,
+  currentAddress,
+  onAddressDetected,
+  title = 'Pin Exact Location on Map (Optional)',
+  subtitle = 'Click "Use Current Location", search a place, or click/drag the pin on the map for accurate distance matching.',
+  pinLabel = 'Selected Location',
+  orgSavedCoords,
+  textOnlyHelper = false,
+  heightClass = 'h-60',
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
+  const accuracyCircleRef = useRef<L.Circle | null>(null);
+
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const currentAddressRef = useRef(currentAddress);
+  currentAddressRef.current = currentAddress;
+  const onAddressDetectedRef = useRef(onAddressDetected);
+  onAddressDetectedRef.current = onAddressDetected;
+
+  const [locating, setLocating] = useState(false);
+  const [resolvingAddress, setResolvingAddress] = useState(false);
+  const [geoMessage, setGeoMessage] = useState<{
+    tone: 'info' | 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  const [searchText, setSearchText] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState<GeocodeSearchHit[]>([]);
+  const [accuracyMeters, setAccuracyMeters] = useState<number | null>(null);
+
+  const isPinned = hasValidCoords(latitude, longitude);
+  const hasOrgSaved = hasValidCoords(orgSavedCoords?.latitude, orgSavedCoords?.longitude);
+
+  const applyReverseAddress = async (
+    lat: number,
+    lon: number,
+    forceFill: boolean,
+  ) => {
+    if (!onAddressDetectedRef.current) return;
+    const addressIsBlank = !currentAddressRef.current || !currentAddressRef.current.trim();
+    if (!forceFill && !addressIsBlank) return;
+
+    setResolvingAddress(true);
+    const result = await reverseGeocodeCoordinates(lat, lon);
+    setResolvingAddress(false);
+    if (result?.formattedAddress && onAddressDetectedRef.current) {
+      onAddressDetectedRef.current(result.formattedAddress);
+      setGeoMessage({
+        tone: 'success',
+        text: 'Address updated from map pin. You can refine house/landmark details in the address box above.',
+      });
+    } else if (forceFill) {
+      setGeoMessage({
+        tone: 'info',
+        text: 'Coordinates saved. Reverse lookup could not read street name here — please verify the typed address above.',
+      });
+    }
+  };
+
+  // Initialize Leaflet map once
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    const initialCenter = isPinned
+      ? ([latitude, longitude] as [number, number])
+      : ([...getTamilNaduDistrictCenter(district)] as [number, number]);
+    const initialZoom = isPinned ? 15 : 12;
+
+    const map = L.map(containerRef.current, {
+      center: initialCenter,
+      zoom: initialZoom,
+      zoomControl: true,
+      scrollWheelZoom: false,
+    });
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+
+    map.on('click', (e: L.LeafletMouseEvent) => {
+      const nextLat = Number(e.latlng.lat.toFixed(6));
+      const nextLon = Number(e.latlng.lng.toFixed(6));
+      setAccuracyMeters(null);
+      setGeoMessage(null);
+      onChangeRef.current(nextLat, nextLon);
+      if (!currentAddressRef.current?.trim()) {
+        void applyReverseAddress(nextLat, nextLon, false);
+      }
+    });
+
+    mapRef.current = map;
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            map.invalidateSize({ animate: false });
+          })
+        : null;
+    if (resizeObserver && containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+
+    const timerId = window.setTimeout(() => map.invalidateSize({ animate: false }), 120);
+
+    return () => {
+      window.clearTimeout(timerId);
+      resizeObserver?.disconnect();
+      map.remove();
+      mapRef.current = null;
+      markerRef.current = null;
+      accuracyCircleRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Re-center on Tamil Nadu District change when user has NOT pinned coordinates yet
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || isPinned) return;
+    const center = getTamilNaduDistrictCenter(district);
+    map.setView([center[0], center[1]], district ? 12 : 7, { animate: true });
+  }, [district, isPinned]);
+
+  // Sync draggable pin & accuracy circle whenever coordinates change
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!isPinned || latitude == null || longitude == null) {
+      if (markerRef.current) {
+        markerRef.current.remove();
+        markerRef.current = null;
+      }
+      if (accuracyCircleRef.current) {
+        accuracyCircleRef.current.remove();
+        accuracyCircleRef.current = null;
+      }
+      return;
+    }
+
+    const latlng: [number, number] = [latitude, longitude];
+    if (!markerRef.current) {
+      const marker = L.marker(latlng, {
+        draggable: true,
+        icon: createPinIcon('#126B43', '#FFFFFF', pinLabel),
+      }).addTo(map);
+      marker.bindTooltip(`${pinLabel} (Drag to adjust)`, { direction: 'top', offset: [0, -28] });
+      marker.on('dragend', () => {
+        const pos = marker.getLatLng();
+        const nextLat = Number(pos.lat.toFixed(6));
+        const nextLon = Number(pos.lng.toFixed(6));
+        setAccuracyMeters(null);
+        setGeoMessage(null);
+        onChangeRef.current(nextLat, nextLon);
+        if (!currentAddressRef.current?.trim()) {
+          void applyReverseAddress(nextLat, nextLon, false);
+        }
+      });
+      markerRef.current = marker;
+    } else {
+      markerRef.current.setLatLng(latlng);
+    }
+
+    if (accuracyMeters && accuracyMeters > 0) {
+      if (!accuracyCircleRef.current) {
+        accuracyCircleRef.current = L.circle(latlng, {
+          radius: accuracyMeters,
+          color: '#126B43',
+          fillColor: '#126B43',
+          fillOpacity: 0.12,
+          weight: 1.5,
+        }).addTo(map);
+      } else {
+        accuracyCircleRef.current.setLatLng(latlng);
+        accuracyCircleRef.current.setRadius(accuracyMeters);
+      }
+    } else if (accuracyCircleRef.current) {
+      accuracyCircleRef.current.remove();
+      accuracyCircleRef.current = null;
+    }
+
+    map.setView(latlng, Math.max(map.getZoom(), 15), { animate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latitude, longitude, isPinned, accuracyMeters]);
+
+  const handleUseCurrentLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGeoMessage({
+        tone: 'error',
+        text: 'Your browser does not support GPS location access. Click or search on the map instead.',
+      });
+      return;
+    }
+
+    setLocating(true);
+    setGeoMessage({
+      tone: 'info',
+      text: 'Waiting for Chrome location permission… click Allow on the browser prompt.',
+    });
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false);
+        const nextLat = Number(position.coords.latitude.toFixed(6));
+        const nextLon = Number(position.coords.longitude.toFixed(6));
+        const acc = Math.round(position.coords.accuracy || 0);
+        setAccuracyMeters(acc > 10 && acc <= 5000 ? acc : null);
+        onChange(nextLat, nextLon);
+        setGeoMessage({
+          tone: 'success',
+          text:
+            acc > 150
+              ? `Current location detected (±${acc} m desktop Wi-Fi estimate). Drag the green pin if needed to refine your building.`
+              : `Current GPS location pinned (±${acc || 20} m accuracy).`,
+        });
+        void applyReverseAddress(nextLat, nextLon, false);
+      },
+      (err) => {
+        setLocating(false);
+        let msg = 'Could not read current location. Click directly on the map or search your venue.';
+        if (err.code === err.PERMISSION_DENIED) {
+          msg =
+            'Chrome location permission was blocked. Click the lock/location icon near the URL bar to Allow, or just click/search on the map below.';
+        } else if (err.code === err.TIMEOUT) {
+          msg = 'Location request timed out. Try again or pick your exact spot on the map below.';
+        }
+        setGeoMessage({ tone: 'error', text: msg });
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 12000,
+        maximumAge: 60000,
+      },
+    );
+  };
+
+  const handlePlaceSearch = async () => {
+    if (searchText.trim().length < 3) {
+      setGeoMessage({
+        tone: 'info',
+        text: 'Enter at least 3 characters (street, hall name, or area) to search.',
+      });
+      return;
+    }
+    setSearching(true);
+    setGeoMessage(null);
+    const hits = await searchTamilNaduPlaces(searchText, district);
+    setSearching(false);
+    setSearchResults(hits);
+    if (hits.length === 0) {
+      setGeoMessage({
+        tone: 'info',
+        text: 'No matching places found. Try a broader locality name or click directly on the map.',
+      });
+    }
+  };
+
+  const selectSearchHit = (hit: GeocodeSearchHit) => {
+    setAccuracyMeters(null);
+    onChange(hit.latitude, hit.longitude);
+    setSearchResults([]);
+    setSearchText(hit.shortAddress);
+    setGeoMessage({
+      tone: 'success',
+      text: 'Map moved to searched place. Drag the pin anytime to fine-tune.',
+    });
+    if (onAddressDetected && !currentAddress?.trim()) {
+      onAddressDetected(hit.shortAddress);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-[#DCE4DF] bg-[#F8FAF8] p-3.5 space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold text-[#182329] inline-flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 text-[#126B43]" />
+            <span>{title}</span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#64716D]">{subtitle}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleUseCurrentLocation}
+            disabled={locating}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#0E5837] disabled:opacity-60"
+          >
+            {locating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Crosshair className="h-3.5 w-3.5" />
+            )}
+            {locating ? 'Locating...' : 'Use Current Location'}
+          </button>
+
+          {hasOrgSaved && orgSavedCoords && (
+            <button
+              type="button"
+              onClick={() => {
+                setAccuracyMeters(null);
+                onChange(
+                  Number(orgSavedCoords.latitude!.toFixed(6)),
+                  Number(orgSavedCoords.longitude!.toFixed(6)),
+                );
+                setGeoMessage({
+                  tone: 'success',
+                  text: 'Reset pickup pin to your saved Organisation location.',
+                });
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#182329] hover:border-[#126B43]"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-[#126B43]" />
+              Use Org Pin
+            </button>
+          )}
+
+          {isPinned && !textOnlyHelper && (
+            <button
+              type="button"
+              onClick={() => {
+                setAccuracyMeters(null);
+                onChange(null, null);
+                setGeoMessage(null);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Clear Pin
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Place Search Row */}
+      <div className="relative">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#7E8985]" />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handlePlaceSearch();
+                }
+              }}
+              placeholder={`Search street, hall or landmark${district ? ` in ${district}` : ''}...`}
+              className="h-8 w-full rounded-lg border border-[#D8DFDA] bg-white pl-8 pr-3 text-xs text-[#182329] placeholder:text-[#8B9792] focus:border-[#126B43] focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => void handlePlaceSearch()}
+            disabled={searching}
+            className="h-8 rounded-lg border border-[#D8DFDA] bg-white px-3 text-xs font-medium text-[#182329] hover:border-[#126B43] hover:text-[#126B43] disabled:opacity-60"
+          >
+            {searching ? 'Searching...' : 'Find'}
+          </button>
+          {isPinned && latitude != null && longitude != null && onAddressDetected && (
+            <button
+              type="button"
+              disabled={resolvingAddress}
+              onClick={() => void applyReverseAddress(latitude, longitude, true)}
+              className="h-8 rounded-lg border border-[#C6E6CC] bg-[#DFF2E3] px-3 text-xs font-semibold text-[#176B3C] hover:bg-[#CCEAD3] disabled:opacity-60"
+            >
+              {resolvingAddress ? 'Reading...' : 'Fill Address from Pin'}
+            </button>
+          )}
+        </div>
+
+        {searchResults.length > 0 && (
+          <div className="mt-1.5 max-h-44 overflow-y-auto rounded-lg border border-[#D8DFDA] bg-white shadow-md divide-y divide-[#F1F5F3]">
+            {searchResults.map((hit, idx) => (
+              <button
+                key={`${hit.latitude}-${hit.longitude}-${idx}`}
+                type="button"
+                onClick={() => selectSearchHit(hit)}
+                className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-[#F2FAF5]"
+              >
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#126B43]" />
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#182329] truncate">{hit.shortAddress}</p>
+                  <p className="text-[11px] text-[#64716D] truncate">{hit.displayName}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Inline Feedback Banner */}
+      {geoMessage && (
+        <div
+          className={`rounded-lg border px-3 py-2 text-[11px] leading-snug ${
+            geoMessage.tone === 'error'
+              ? 'border-rose-200 bg-rose-50 text-rose-800'
+              : geoMessage.tone === 'success'
+                ? 'border-[#C6E6CC] bg-[#F2FAF5] text-[#176B3C]'
+                : 'border-[#DCE2DE] bg-white text-[#46524E]'
+          }`}
+        >
+          {geoMessage.text}
+        </div>
+      )}
+
+      {/* Leaflet Interactive Map Canvas */}
+      <div className="pg-leaflet-wrapper rounded-lg border border-[#D8DFDA] overflow-hidden bg-[#EEF3EF]">
+        <div ref={containerRef} className={`w-full ${heightClass}`} />
+      </div>
+
+      {/* Coordinate Status Footer */}
+      {!textOnlyHelper && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5B6763]">
+          {isPinned && latitude != null && longitude != null ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#176B3C]">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Exact GPS Pin Active:{' '}
+              <span className="font-mono font-semibold">
+                {latitude.toFixed(5)}, {longitude.toFixed(5)}
+              </span>
+            </span>
+          ) : (
+            <span>
+              No exact GPS pin set yet — distance calculation uses{' '}
+              <strong>{district || 'District'}</strong> fallback.
+            </span>
+          )}
+          <span className="text-[10.5px] text-[#7E8985]">
+            Click anywhere on map or drag marker to adjust
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface DualPinRouteMapProps {
+  primaryPin?: {
+    latitude?: number | null;
+    longitude?: number | null;
+    label: string;
+    color?: 'green' | 'blue';
+  } | null;
+  secondaryPin?: {
+    latitude?: number | null;
+    longitude?: number | null;
+    label: string;
+    color?: 'green' | 'blue';
+  } | null;
+  fallbackDistrict?: string | null;
+  heightClass?: string;
+}
+
+export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
+  primaryPin,
+  secondaryPin,
+  fallbackDistrict,
+  heightClass = 'h-56',
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const layerGroupRef = useRef<L.LayerGroup | null>(null);
+
+  const hasPrimary = hasValidCoords(primaryPin?.latitude, primaryPin?.longitude);
+  const hasSecondary = hasValidCoords(secondaryPin?.latitude, secondaryPin?.longitude);
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    const fallback = getTamilNaduDistrictCenter(fallbackDistrict);
+    const map = L.map(containerRef.current, {
+      center: [fallback[0], fallback[1]],
+      zoom: 12,
+      zoomControl: true,
+      scrollWheelZoom: false,
+    });
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+
+    const group = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    layerGroupRef.current = group;
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            map.invalidateSize({ animate: false });
+          })
+        : null;
+    if (resizeObserver && containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+    const timer = window.setTimeout(() => map.invalidateSize({ animate: false }), 120);
+
+    return () => {
+      window.clearTimeout(timer);
+      resizeObserver?.disconnect();
+      map.remove();
+      mapRef.current = null;
+      layerGroupRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const group = layerGroupRef.current;
+    if (!map || !group) return;
+
+    group.clearLayers();
+    const boundsPoints: L.LatLngExpression[] = [];
+
+    if (hasPrimary && primaryPin) {
+      const pos: [number, number] = [primaryPin.latitude!, primaryPin.longitude!];
+      boundsPoints.push(pos);
+      const isBlue = primaryPin.color === 'blue';
+      L.marker(pos, {
+        icon: createPinIcon(isBlue ? '#1D4ED8' : '#126B43', '#FFFFFF', primaryPin.label),
+      })
+        .bindTooltip(primaryPin.label, { permanent: true, direction: 'top', offset: [0, -30] })
+        .addTo(group);
+    }
+
+    if (hasSecondary && secondaryPin) {
+      const pos: [number, number] = [secondaryPin.latitude!, secondaryPin.longitude!];
+      boundsPoints.push(pos);
+      const isGreen = secondaryPin.color === 'green';
+      L.marker(pos, {
+        icon: createPinIcon(isGreen ? '#126B43' : '#1D4ED8', '#FFFFFF', secondaryPin.label),
+      })
+        .bindTooltip(secondaryPin.label, { permanent: true, direction: 'top', offset: [0, -30] })
+        .addTo(group);
+    }
+
+    if (hasPrimary && hasSecondary && primaryPin && secondaryPin) {
+      L.polyline(
+        [
+          [primaryPin.latitude!, primaryPin.longitude!],
+          [secondaryPin.latitude!, secondaryPin.longitude!],
+        ],
+        {
+          color: '#126B43',
+          weight: 2.5,
+          opacity: 0.75,
+          dashArray: '6, 8',
+        },
+      ).addTo(group);
+    }
+
+    if (boundsPoints.length >= 2) {
+      map.fitBounds(L.latLngBounds(boundsPoints), { padding: [46, 46], maxZoom: 15 });
+    } else if (boundsPoints.length === 1) {
+      map.setView(boundsPoints[0], 15);
+    } else {
+      const fallback = getTamilNaduDistrictCenter(fallbackDistrict);
+      map.setView([fallback[0], fallback[1]], 11);
+    }
+  }, [
+    hasPrimary,
+    hasSecondary,
+    primaryPin?.latitude,
+    primaryPin?.longitude,
+    primaryPin?.label,
+    primaryPin?.color,
+    secondaryPin?.latitude,
+    secondaryPin?.longitude,
+    secondaryPin?.label,
+    secondaryPin?.color,
+    fallbackDistrict,
+    primaryPin,
+    secondaryPin,
+  ]);
+
+  if (!hasPrimary && !hasSecondary) {
+    return null;
+  }
+
+  return (
+    <div className="pg-leaflet-wrapper rounded-xl border border-[#DCE4DF] overflow-hidden bg-[#EEF3EF]">
+      <div ref={containerRef} className={`w-full ${heightClass}`} />
+    </div>
+  );
+};

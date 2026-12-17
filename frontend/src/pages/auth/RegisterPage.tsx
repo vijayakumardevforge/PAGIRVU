@@ -3,6 +3,7 @@ import { Building2, CheckCircle2, FileText, FileUp, ShieldCheck, Trash2, Upload,
 import { useNavigate } from 'react-router-dom';
 import { TamilNaduDistrictSelect } from '../../components/common/TamilNaduDistrictSelect';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { LocationPickerMap } from '../../components/maps/PagirvuMapComponents';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
   DocumentType,
@@ -136,6 +137,8 @@ export const RegisterPage: React.FC = () => {
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('Chennai');
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
 
@@ -388,6 +391,8 @@ export const RegisterPage: React.FC = () => {
         registrationNumber: isEventIndividual ? 'INDIVIDUAL-EVENT' : registrationNumber,
         address: isEventIndividual ? eventLocation : address,
         city,
+        latitude,
+        longitude,
         contactEmail: isEventIndividual ? loginEmail : contactEmail,
         contactPhone: isEventIndividual ? userPhone : contactPhone,
         contactPerson: fullName,
@@ -436,6 +441,8 @@ export const RegisterPage: React.FC = () => {
       setOrgName('');
       setRegistrationNumber('');
       setAddress('');
+      setLatitude(null);
+      setLongitude(null);
       navigate(organisationType === 'PROVIDER' ? '/provider' : '/ngo');
     }
   };
@@ -772,6 +779,22 @@ export const RegisterPage: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                <LocationPickerMap
+                  district={city}
+                  latitude={latitude}
+                  longitude={longitude}
+                  onChange={(nextLat, nextLon) => {
+                    setLatitude(nextLat);
+                    setLongitude(nextLon);
+                  }}
+                  currentAddress={eventLocation}
+                  onAddressDetected={(addr) => setEventLocation(addr)}
+                  title="Pin Event Venue on Map (Optional)"
+                  subtitle='Click "Use Current Location" or drop a pin at the wedding hall / event venue for exact km matching.'
+                  pinLabel="Event Venue Pin"
+                  heightClass="h-56"
+                />
               </div>
             ) : (
               <>
@@ -920,6 +943,26 @@ export const RegisterPage: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                <LocationPickerMap
+                  district={city}
+                  latitude={latitude}
+                  longitude={longitude}
+                  onChange={(nextLat, nextLon) => {
+                    setLatitude(nextLat);
+                    setLongitude(nextLon);
+                  }}
+                  currentAddress={address}
+                  onAddressDetected={(addr) => setAddress(addr)}
+                  title={
+                    organisationType === 'NGO'
+                      ? 'Pin Trust / NGO Location on Map (Optional)'
+                      : 'Pin Business / Kitchen Location on Map (Optional)'
+                  }
+                  subtitle='Click "Use Current Location" or drop a pin for accurate food distance calculation. You can skip and rely on your District.'
+                  pinLabel={organisationType === 'NGO' ? 'Trust / NGO Pin' : 'Provider Pin'}
+                  heightClass="h-56"
+                />
               </>
             )}
 
@@ -1355,6 +1398,11 @@ export const RegisterPage: React.FC = () => {
                     <p className="font-medium text-navy-900">
                       {eventLocation} • {city}
                     </p>
+                    {latitude != null && longitude != null && (
+                      <p className="mt-0.5 text-[11px] font-mono text-[#176B3C]">
+                        GPS Pin: {latitude.toFixed(5)}, {longitude.toFixed(5)}
+                      </p>
+                    )}
                   </div>
                   <div className="sm:col-span-2">
                     <p className="text-xs text-[#64716D]">
@@ -1405,6 +1453,11 @@ export const RegisterPage: React.FC = () => {
                     <p className="font-medium text-navy-900">
                       {address}, {city}
                     </p>
+                    {latitude != null && longitude != null && (
+                      <p className="mt-0.5 text-[11px] font-mono text-[#176B3C]">
+                        GPS Pin: {latitude.toFixed(5)}, {longitude.toFixed(5)}
+                      </p>
+                    )}
                   </div>
                   {organisationType === 'NGO' && (
                     <div className="sm:col-span-2 rounded-lg border border-[#E5E9E6] bg-white p-3 text-xs space-y-1">

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -18,6 +18,7 @@ import {
   FoodDistanceInfoCard,
   ProviderDistrictProximityCard,
 } from '../../components/common/FoodDistanceInfoCard';
+import { LocationPickerMap } from '../../components/maps/PagirvuMapComponents';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -126,6 +127,9 @@ export const ProviderFoodDonationsPage: React.FC = () => {
   const [editServingArrangementOther, setEditServingArrangementOther] = useState('');
   const [editAllowCrossDistrict, setEditAllowCrossDistrict] = useState(false);
   const [editMaxKm, setEditMaxKm] = useState<NumericInputValue>(50);
+  const [editLocation, setEditLocation] = useState('');
+  const [editLatitude, setEditLatitude] = useState<number | null>(null);
+  const [editLongitude, setEditLongitude] = useState<number | null>(null);
 
   if (!currentOrganisation || !currentUser) return null;
 
@@ -147,6 +151,9 @@ export const ProviderFoodDonationsPage: React.FC = () => {
     setEditServingArrangementOther(f.servingArrangementOther ?? '');
     setEditAllowCrossDistrict(Boolean(f.allowCrossDistrict));
     setEditMaxKm(f.maxTransportDistanceKm ?? 50);
+    setEditLocation(f.location ?? currentOrganisation.address ?? '');
+    setEditLatitude(f.latitude ?? currentOrganisation.latitude ?? null);
+    setEditLongitude(f.longitude ?? currentOrganisation.longitude ?? null);
   };
 
   const handleEditSave = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -208,11 +215,23 @@ export const ProviderFoodDonationsPage: React.FC = () => {
       return;
     }
 
+    if (!editLocation.trim()) {
+      setEditError('Please enter the food pickup / dispatch address.');
+      return;
+    }
+
+    const hadPinned = editItem.latitude != null && editItem.longitude != null;
+    const clearCoordinates = hadPinned && (editLatitude == null || editLongitude == null);
+
     const ok = await runAsyncAction(() =>
       pagirvuApiService.updateFoodOffer(editItem.id, {
         foodName,
         totalQuantity: editTotalQty,
         description,
+        location: editLocation.trim(),
+        latitude: editLatitude,
+        longitude: editLongitude,
+        clearCoordinates,
         preparationDatetime,
         lastConsumptionDatetime,
         deliveryTime,
@@ -463,6 +482,38 @@ export const ProviderFoodDonationsPage: React.FC = () => {
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
+            <div>
+              <label className="block text-xs font-medium text-[#46524E]">
+                Pickup / Dispatch Address *
+              </label>
+              <input
+                name="editLocation"
+                type="text"
+                required
+                value={editLocation}
+                onChange={(e) => setEditLocation(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+              />
+            </div>
+            <LocationPickerMap
+              district={editItem.district ?? currentOrganisation.city}
+              latitude={editLatitude}
+              longitude={editLongitude}
+              onChange={(lat, lon) => {
+                setEditLatitude(lat);
+                setEditLongitude(lon);
+              }}
+              currentAddress={editLocation}
+              onAddressDetected={setEditLocation}
+              orgSavedCoords={{
+                latitude: currentOrganisation.latitude,
+                longitude: currentOrganisation.longitude,
+              }}
+              title="Food Pickup Map Pin (Optional)"
+              subtitle='Update pickup pin with "Use Current Location" or drag the marker.'
+              pinLabel="Food Pickup Pin"
+              heightClass="h-48"
+            />
             <ServingArrangementSelector
               value={editServingArrangement}
               otherValue={editServingArrangementOther}
@@ -568,7 +619,17 @@ export const ProviderAddFoodPage: React.FC = () => {
   const [servingArrangementOther, setServingArrangementOther] = useState('');
   const [allowCrossDistrict, setAllowCrossDistrict] = useState(false);
   const [maxTransportDistanceKm, setMaxTransportDistanceKm] = useState<NumericInputValue>(50);
+  const [pickupLocation, setPickupLocation] = useState(currentOrganisation?.address ?? '');
+  const [pickupLat, setPickupLat] = useState<number | null>(currentOrganisation?.latitude ?? null);
+  const [pickupLon, setPickupLon] = useState<number | null>(currentOrganisation?.longitude ?? null);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!currentOrganisation) return;
+    setPickupLocation((prev) => (prev.trim() ? prev : currentOrganisation.address));
+    setPickupLat((prev) => prev ?? currentOrganisation.latitude ?? null);
+    setPickupLon((prev) => prev ?? currentOrganisation.longitude ?? null);
+  }, [currentOrganisation]);
 
   if (!currentUser || !currentOrganisation) return null;
 
@@ -591,7 +652,7 @@ export const ProviderAddFoodPage: React.FC = () => {
     const preparationDatetime = String(fd.get('preparationDatetime') ?? '').trim();
     const lastConsumptionDatetime = String(fd.get('lastConsumptionDatetime') ?? '').trim();
     const availabilityDate = String(fd.get('availabilityDate') ?? '').trim();
-    const location = String(fd.get('location') ?? '').trim();
+    const location = pickupLocation.trim();
     const deliveryTime = String(fd.get('deliveryTime') ?? '').trim();
 
     if (
@@ -667,6 +728,8 @@ export const ProviderAddFoodPage: React.FC = () => {
         lastConsumptionDatetime,
         location,
         district: currentOrganisation.city,
+        latitude: pickupLat,
+        longitude: pickupLon,
         allowCrossDistrict,
         maxTransportDistanceKm:
           allowCrossDistrict && typeof maxTransportDistanceKm === 'number'
@@ -885,11 +948,33 @@ export const ProviderAddFoodPage: React.FC = () => {
                 name="location"
                 type="text"
                 required
-                defaultValue={currentOrganisation?.address ?? ''}
+                value={pickupLocation}
+                onChange={(e) => setPickupLocation(e.target.value)}
+                placeholder="Hall, hotel, or street address for pickup"
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
           </div>
+
+          <LocationPickerMap
+            district={currentOrganisation.city}
+            latitude={pickupLat}
+            longitude={pickupLon}
+            onChange={(nextLat, nextLon) => {
+              setPickupLat(nextLat);
+              setPickupLon(nextLon);
+            }}
+            currentAddress={pickupLocation}
+            onAddressDetected={setPickupLocation}
+            orgSavedCoords={{
+              latitude: currentOrganisation.latitude,
+              longitude: currentOrganisation.longitude,
+            }}
+            title="Pin Food Pickup Location on Map (Optional)"
+            subtitle='Defaults to your organisation pin. Click "Use Current Location" or drag the pin if picking up from an event hall or another venue.'
+            pinLabel="Food Pickup Pin"
+            heightClass="h-56"
+          />
 
           <div className="rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 space-y-3 text-xs">
             <div>
@@ -989,7 +1074,9 @@ export const ProviderAddFoodPage: React.FC = () => {
           <ProviderDistrictProximityCard
             providerName={currentOrganisation.name}
             providerDistrict={currentOrganisation.city}
-            pickupLocation={currentOrganisation.address}
+            pickupLocation={pickupLocation || currentOrganisation.address}
+            providerLatitude={pickupLat}
+            providerLongitude={pickupLon}
             allowCrossDistrict={allowCrossDistrict}
             maxTransportDistanceKm={
               allowCrossDistrict && typeof maxTransportDistanceKm === 'number'
@@ -1168,6 +1255,8 @@ export const ProviderFoodDetailPage: React.FC = () => {
         providerName={providerOrg?.name ?? 'Provider'}
         providerDistrict={providerDistrict}
         pickupLocation={offer.location}
+        providerLatitude={offer.latitude ?? providerOrg?.latitude ?? null}
+        providerLongitude={offer.longitude ?? providerOrg?.longitude ?? null}
         allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
         maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
         ngos={approvedNgos}
@@ -1206,8 +1295,12 @@ export const ProviderFoodDetailPage: React.FC = () => {
                       providerName={providerOrg?.name ?? 'Provider'}
                       providerDistrict={providerDistrict}
                       providerLocation={offer.location}
+                      providerLatitude={offer.latitude ?? providerOrg?.latitude ?? null}
+                      providerLongitude={offer.longitude ?? providerOrg?.longitude ?? null}
                       ngoName={ngo?.name}
                       ngoDistrict={ngo?.city}
+                      ngoLatitude={ngo?.latitude ?? null}
+                      ngoLongitude={ngo?.longitude ?? null}
                       allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
                       maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
                     />

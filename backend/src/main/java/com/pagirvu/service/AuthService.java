@@ -16,6 +16,7 @@ import com.pagirvu.mapper.UserMapper;
 import com.pagirvu.repository.*;
 import com.pagirvu.security.JwtTokenProvider;
 import com.pagirvu.util.AesEncryptionUtil;
+import com.pagirvu.util.CoordinateUtils;
 import com.pagirvu.util.HashUtil;
 import com.pagirvu.util.IstClock;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -83,6 +84,7 @@ public class AuthService {
 
         ProviderClassification classification = request.providerClassification();
         validateProviderRegistration(request, classification);
+        CoordinateUtils.validatePair(request.latitude(), request.longitude());
 
         User user = createUser(request.fullName(), email, request.phoneNumber(), request.password(), UserRole.PROVIDER);
 
@@ -132,6 +134,7 @@ public class AuthService {
                     "Registered Event-Based provider pending identity verification.");
         } else {
             District district = districtService.resolveDistrict(request.districtId(), request.districtName());
+        CoordinateUtils.validatePair(request.latitude(), request.longitude());
             profile.setIndividualOrganizer(false);
             profile.setProviderName(request.providerName().trim());
             profile.setDistrict(district);
@@ -188,6 +191,7 @@ public class AuthService {
         }
 
         District district = districtService.resolveDistrict(request.districtId(), request.districtName());
+        CoordinateUtils.validatePair(request.latitude(), request.longitude());
         User user = createUser(request.fullName(), email, request.phoneNumber(), request.password(), UserRole.NGO);
 
         NgoProfile ngo = new NgoProfile();

@@ -137,6 +137,8 @@ export interface BackendDonationDto {
   description: string;
   district: BackendDistrictDto;
   pickupAddress: string;
+  latitude?: number | null;
+  longitude?: number | null;
   donationStatus: string;
   activeRequestCount?: number;
   availableUntil?: string | null;
@@ -378,6 +380,8 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
       registrationNumber: p.registrationNumber ?? '',
       address: p.address ?? p.eventOrganiserDetails?.eventLocation ?? '',
       city: p.district.districtName,
+      latitude: p.latitude ?? null,
+      longitude: p.longitude ?? null,
       contactEmail: p.contactEmail ?? owner?.email ?? '',
       contactPhone: p.contactPhone ?? owner?.phoneNumber ?? '',
       contactPerson: p.eventOrganiserDetails?.organizerName ?? owner?.fullName ?? p.providerName,
@@ -416,6 +420,8 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
       registrationNumber: n.registrationDetails,
       address: n.address,
       city: n.district.districtName,
+      latitude: n.latitude ?? null,
+      longitude: n.longitude ?? null,
       contactEmail: n.contactEmail,
       contactPhone: n.contactPhone,
       contactPerson: n.contactPerson,
@@ -509,6 +515,8 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
         availabilityDate: f.preparationDatetime.slice(0, 10),
         location: d.pickupAddress,
         district: d.district.districtName,
+        latitude: d.latitude ?? null,
+        longitude: d.longitude ?? null,
         targetNgoId: d.targetNgoId ?? null,
         allowCrossDistrict: Boolean(f.allowCrossDistrict),
         maxTransportDistanceKm: f.maxTransportDistanceKm ?? null,

@@ -3,13 +3,18 @@ import { Info, MapPin, Navigation } from 'lucide-react';
 import { Organisation } from '../../types';
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../dialogs/Modal';
+import { DualPinRouteMap } from '../maps/PagirvuMapComponents';
 
 interface FoodDistanceInfoCardProps {
   providerName?: string;
   providerDistrict?: string | null;
   providerLocation?: string | null;
+  providerLatitude?: number | null;
+  providerLongitude?: number | null;
   ngoName?: string;
   ngoDistrict?: string | null;
+  ngoLatitude?: number | null;
+  ngoLongitude?: number | null;
   allowCrossDistrict?: boolean;
   maxTransportDistanceKm?: number | null;
   compact?: boolean;
@@ -17,32 +22,45 @@ interface FoodDistanceInfoCardProps {
 }
 
 /**
- * Displays provider district, NGO district, and estimated km distance strictly for food donations,
- * with a clean popup modal explaining same-district matching or donor-configured cross-district transport limit.
+ * Displays provider district, NGO district, exact/estimated km distance strictly for food donations,
+ * with a clean popup modal and interactive map showing pinned locations when available.
  */
 export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
   providerName = 'Food Provider',
   providerDistrict,
   providerLocation,
+  providerLatitude = null,
+  providerLongitude = null,
   ngoName = 'Trust / NGO',
   ngoDistrict,
+  ngoLatitude = null,
+  ngoLongitude = null,
   allowCrossDistrict = false,
   maxTransportDistanceKm = null,
   compact = false,
-  title = 'Location & Estimated Distance (Food Donation)',
+  title = 'Location & Distance (Food Donation)',
 }) => {
   const [popupOpen, setPopupOpen] = useState(false);
   const estimate = estimateFoodDistanceBetweenDistricts(
     providerDistrict ?? providerLocation,
     ngoDistrict,
+    {
+      providerLat: providerLatitude,
+      providerLon: providerLongitude,
+      ngoLat: ngoLatitude,
+      ngoLon: ngoLongitude,
+    },
   );
 
+  const hasExact = estimate.distanceSource === 'EXACT_GPS';
   const distanceLabel =
     estimate.distanceKm === null
       ? 'Distance unavailable'
-      : estimate.isSameDistrict
-        ? '~0 km (Same district)'
-        : `~${estimate.distanceKm} km`;
+      : hasExact
+        ? `${estimate.distanceKm} km${estimate.isSameDistrict ? ' (Same district)' : ''}`
+        : estimate.isSameDistrict
+          ? '~0 km (Same district)'
+          : `~${estimate.distanceKm} km`;
 
   return (
     <>
@@ -72,6 +90,11 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
                   ? `Within ${maxTransportDistanceKm} km Donor Limit`
                   : 'Same District Only'}
             </span>
+            {hasExact && (
+              <span className="rounded-full border border-[#C6E6CC] bg-white px-2 py-0.5 text-[10px] font-medium text-[#176B3C]">
+                Exact Pin Distance
+              </span>
+            )}
           </div>
 
           <button
@@ -126,17 +149,56 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
 
           <div className="rounded-xl border border-[#E5E9E6] bg-white p-4 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[#64716D]">Estimated Distance</span>
+              <span className="text-[#64716D]">
+                {hasExact ? 'Exact Straight-Line Pin Distance' : 'District Center Estimate'}
+              </span>
               <span className="text-sm font-bold text-[#126B43]">{distanceLabel}</span>
             </div>
             <p className="leading-relaxed text-[#46524E]">
               {estimate.isSameDistrict
                 ? 'Both the food provider and the Trust/NGO are located in the same Tamil Nadu district. Same-district food donations are coordinated first to ensure food freshness.'
                 : allowCrossDistrict && maxTransportDistanceKm
-                  ? `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}. Because ${estimate.ngoDistrict} (~${estimate.distanceKm ?? '?'} km) is within this limit, your trust is eligible to coordinate.`
+                  ? `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}. Because ${estimate.ngoDistrict} (${estimate.distanceKm ?? '?'} km) is within this limit, your trust is eligible to coordinate.`
                   : 'This food listing is set to same-district coordination only to avoid long-distance perishability delays.'}
             </p>
+            {hasExact && (
+              <p className="text-[11px] text-[#64716D]">
+                Computed from exact map coordinates via Haversine formula; actual road route distance may vary slightly.
+              </p>
+            )}
           </div>
+
+          {(providerLatitude != null || ngoLatitude != null) && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold text-[#182329]">
+                Pinned Location Map ({providerLatitude != null && ngoLatitude != null ? 'Pickup → Trust' : 'Available Pin'})
+              </p>
+              <DualPinRouteMap
+                primaryPin={
+                  providerLatitude != null && providerLongitude != null
+                    ? {
+                        latitude: providerLatitude,
+                        longitude: providerLongitude,
+                        label: `Pickup: ${providerName}`,
+                        color: 'green',
+                      }
+                    : null
+                }
+                secondaryPin={
+                  ngoLatitude != null && ngoLongitude != null
+                    ? {
+                        latitude: ngoLatitude,
+                        longitude: ngoLongitude,
+                        label: `NGO: ${ngoName}`,
+                        color: 'blue',
+                      }
+                    : null
+                }
+                fallbackDistrict={providerDistrict ?? ngoDistrict}
+                heightClass="h-56"
+              />
+            </div>
+          )}
         </div>
       </Modal>
     </>
@@ -147,6 +209,8 @@ interface ProviderDistrictProximityCardProps {
   providerName: string;
   providerDistrict: string;
   pickupLocation?: string;
+  providerLatitude?: number | null;
+  providerLongitude?: number | null;
   allowCrossDistrict?: boolean;
   maxTransportDistanceKm?: number | null;
   ngos: Organisation[];
@@ -154,12 +218,14 @@ interface ProviderDistrictProximityCardProps {
 
 /**
  * Shown to Food Providers when creating or viewing a food listing, ranking verified NGOs
- * by same-district matching and whether they fall within the configured cross-district km range.
+ * by same-district matching and exact/estimated cross-district km range.
  */
 export const ProviderDistrictProximityCard: React.FC<ProviderDistrictProximityCardProps> = ({
   providerName,
   providerDistrict,
   pickupLocation,
+  providerLatitude = null,
+  providerLongitude = null,
   allowCrossDistrict = false,
   maxTransportDistanceKm = null,
   ngos,
@@ -168,7 +234,12 @@ export const ProviderDistrictProximityCard: React.FC<ProviderDistrictProximityCa
 
   const ranked = ngos
     .map((ngo) => {
-      const estimate = estimateFoodDistanceBetweenDistricts(providerDistrict, ngo.city);
+      const estimate = estimateFoodDistanceBetweenDistricts(providerDistrict, ngo.city, {
+        providerLat: providerLatitude,
+        providerLon: providerLongitude,
+        ngoLat: ngo.latitude ?? null,
+        ngoLon: ngo.longitude ?? null,
+      });
       const withinLimit =
         estimate.isSameDistrict ||
         (allowCrossDistrict &&
@@ -234,11 +305,13 @@ export const ProviderDistrictProximityCard: React.FC<ProviderDistrictProximityCa
                 <span className="font-medium">{ngo.name}</span>
                 <span className="text-[#64716D]">({estimate.ngoDistrict})</span>
                 <strong className={withinLimit ? 'text-[#126B43]' : 'text-[#7E8985]'}>
-                  {estimate.isSameDistrict
-                    ? '~0 km (Same district)'
-                    : estimate.distanceKm !== null
-                      ? `~${estimate.distanceKm} km${withinLimit ? ' · Eligible' : ' · Excluded'}`
-                      : '—'}
+                  {estimate.distanceSource === 'EXACT_GPS' && estimate.distanceKm !== null
+                    ? `${estimate.distanceKm} km${estimate.isSameDistrict ? '' : withinLimit ? ' · Eligible' : ' · Excluded'}`
+                    : estimate.isSameDistrict
+                      ? '~0 km (Same district)'
+                      : estimate.distanceKm !== null
+                        ? `~${estimate.distanceKm} km${withinLimit ? ' · Eligible' : ' · Excluded'}`
+                        : '—'}
                 </strong>
               </span>
             ))}
@@ -284,11 +357,13 @@ export const ProviderDistrictProximityCard: React.FC<ProviderDistrictProximityCa
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-[#126B43]">
-                    {estimate.isSameDistrict
-                      ? '~0 km'
-                      : estimate.distanceKm !== null
-                        ? `~${estimate.distanceKm} km`
-                        : 'N/A'}
+                    {estimate.distanceSource === 'EXACT_GPS' && estimate.distanceKm !== null
+                      ? `${estimate.distanceKm} km`
+                      : estimate.isSameDistrict
+                        ? '~0 km'
+                        : estimate.distanceKm !== null
+                          ? `~${estimate.distanceKm} km`
+                          : 'N/A'}
                   </span>
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${

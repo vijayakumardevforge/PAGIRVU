@@ -118,8 +118,18 @@ export const NgoRequestsPage: React.FC = () => {
                           offer.district ?? getProviderOrg(offer.providerOrganisationId)?.city
                         }
                         providerLocation={offer.location}
+                        providerLatitude={
+                          offer.latitude ?? getProviderOrg(offer.providerOrganisationId)?.latitude ?? null
+                        }
+                        providerLongitude={
+                          offer.longitude ??
+                          getProviderOrg(offer.providerOrganisationId)?.longitude ??
+                          null
+                        }
                         ngoName={currentOrganisation.name}
                         ngoDistrict={currentOrganisation.city}
+                        ngoLatitude={currentOrganisation.latitude ?? null}
+                        ngoLongitude={currentOrganisation.longitude ?? null}
                         allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
                         maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
                         title="Food Location & Distance Before Accepting"

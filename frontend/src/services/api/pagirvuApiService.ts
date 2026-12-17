@@ -62,6 +62,8 @@ export interface RegisterOrganisationPayload {
   registrationNumber: string;
   address: string;
   city: string;
+  latitude?: number | null;
+  longitude?: number | null;
   offersFood: boolean;
   offersGoods: boolean;
   providerClassification: ProviderClassification | null;
@@ -195,6 +197,9 @@ export const pagirvuApiService = {
         individualOrganizer: isEvent,
         districtName: payload.city.trim(),
         identityDeclarationAccepted: isEvent ? true : undefined,
+        ...(typeof payload.latitude === 'number' && typeof payload.longitude === 'number'
+          ? { latitude: payload.latitude, longitude: payload.longitude }
+          : {}),
       };
 
       if (isEvent) {
@@ -232,6 +237,9 @@ export const pagirvuApiService = {
         contactPhone: payload.contactPhone.trim() || payload.userPhone.trim(),
         districtName: payload.city.trim(),
         address: payload.address.trim(),
+        ...(typeof payload.latitude === 'number' && typeof payload.longitude === 'number'
+          ? { latitude: payload.latitude, longitude: payload.longitude }
+          : {}),
         registrationDetails: payload.registrationNumber.trim(),
         acceptsMoneyDonations: Boolean(payload.acceptsMoneyDonations),
         paymentDetails:
@@ -312,6 +320,9 @@ export const pagirvuApiService = {
       registrationNumber: string;
       address: string;
       city: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      clearCoordinates?: boolean;
       offersFood: boolean;
       offersGoods: boolean;
       providerClassification: ProviderClassification | null;
@@ -341,6 +352,11 @@ export const pagirvuApiService = {
           contactPhone: data.contactPhone.trim(),
           districtName: data.city.trim(),
           address: data.address.trim(),
+          ...(data.clearCoordinates
+            ? { clearCoordinates: true }
+            : typeof data.latitude === 'number' && typeof data.longitude === 'number'
+              ? { latitude: data.latitude, longitude: data.longitude }
+              : {}),
         }),
       });
     } else {
@@ -353,6 +369,11 @@ export const pagirvuApiService = {
           contactPhone: data.contactPhone.trim(),
           districtName: data.city.trim(),
           address: data.address.trim(),
+          ...(data.clearCoordinates
+            ? { clearCoordinates: true }
+            : typeof data.latitude === 'number' && typeof data.longitude === 'number'
+              ? { latitude: data.latitude, longitude: data.longitude }
+              : {}),
           registrationDetails: data.registrationNumber.trim(),
           acceptsMoneyDonations: data.acceptsMoneyDonations,
         }),
@@ -512,6 +533,8 @@ export const pagirvuApiService = {
     deliveryTime: string;
     location: string;
     district: string;
+    latitude?: number | null;
+    longitude?: number | null;
     allowCrossDistrict?: boolean;
     maxTransportDistanceKm?: number | null;
     safetyDeclarationAccepted: boolean;
@@ -534,6 +557,9 @@ export const pagirvuApiService = {
         unservedHumanConsumableConfirmed: data.safetyDeclarationAccepted,
         districtName: data.district.trim(),
         pickupAddress: data.location.trim(),
+        ...(typeof data.latitude === 'number' && typeof data.longitude === 'number'
+          ? { latitude: data.latitude, longitude: data.longitude }
+          : {}),
         allowCrossDistrict: Boolean(data.allowCrossDistrict),
         maxTransportDistanceKm: data.allowCrossDistrict
           ? Number(data.maxTransportDistanceKm)
@@ -555,6 +581,10 @@ export const pagirvuApiService = {
       preparationDatetime?: string;
       lastConsumptionDatetime?: string;
       deliveryTime?: string;
+      location?: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      clearCoordinates?: boolean;
       allowCrossDistrict?: boolean;
       maxTransportDistanceKm?: number | null;
     },
@@ -583,6 +613,12 @@ export const pagirvuApiService = {
         availableUntil: updates.deliveryTime
           ? new Date(updates.deliveryTime).toISOString()
           : undefined,
+        pickupAddress: updates.location?.trim() || undefined,
+        ...(updates.clearCoordinates
+          ? { clearCoordinates: true }
+          : typeof updates.latitude === 'number' && typeof updates.longitude === 'number'
+            ? { latitude: updates.latitude, longitude: updates.longitude }
+            : {}),
         allowCrossDistrict: updates.allowCrossDistrict,
         maxTransportDistanceKm: updates.allowCrossDistrict
           ? updates.maxTransportDistanceKm

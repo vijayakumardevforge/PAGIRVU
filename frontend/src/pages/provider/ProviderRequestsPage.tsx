@@ -183,8 +183,12 @@ export const ProviderRequestsPage: React.FC = () => {
                         providerName={currentOrganisation.name}
                         providerDistrict={offer.district ?? currentOrganisation.city}
                         providerLocation={offer.location}
+                        providerLatitude={offer.latitude ?? currentOrganisation.latitude ?? null}
+                        providerLongitude={offer.longitude ?? currentOrganisation.longitude ?? null}
                         ngoName={getNgoName(r.ngoOrganisationId)}
                         ngoDistrict={getNgoOrg(r.ngoOrganisationId)?.city}
+                        ngoLatitude={getNgoOrg(r.ngoOrganisationId)?.latitude ?? null}
+                        ngoLongitude={getNgoOrg(r.ngoOrganisationId)?.longitude ?? null}
                         allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
                         maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
                       />
