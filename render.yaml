@@ -40,6 +40,12 @@ services:
         value: "false"
       - key: JPA_DDL_AUTO
         value: "none"
+      - key: JPA_BOOTSTRAP_MODE
+        value: lazy
+      - key: SPRING_LAZY_INIT
+        value: "true"
+      - key: SPRINGDOC_ENABLED
+        value: "false"
 
   # 2. React + Vite Frontend (Static Site hosted on Render)
   - type: web
