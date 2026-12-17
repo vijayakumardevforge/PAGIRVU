@@ -44,14 +44,14 @@ export const NgoDashboard: React.FC = () => {
     state.foodDonationRequests.filter(
       (r) =>
         r.ngoOrganisationId === orgId &&
-        r.initiatedBy === 'PROVIDER' &&
-        (r.status === 'PENDING' || r.status === 'REVISION_PROPOSED'),
+        (r.status === 'REVISION_PROPOSED' ||
+          (r.initiatedBy === 'PROVIDER' && r.status === 'PENDING')),
     ).length +
     state.goodsDonationRequests.filter(
       (r) =>
         r.ngoOrganisationId === orgId &&
-        r.initiatedBy === 'PROVIDER' &&
-        (r.status === 'PENDING' || r.status === 'REVISION_PROPOSED'),
+        (r.status === 'REVISION_PROPOSED' ||
+          (r.initiatedBy === 'PROVIDER' && r.status === 'PENDING')),
     ).length;
 
   const myFoodReqIds = new Set(

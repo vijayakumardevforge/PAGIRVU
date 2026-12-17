@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Plus, XCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Plus, XCircle } from 'lucide-react';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -116,9 +117,21 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                 </div>
               </div>
               <p className="text-xs text-[#64716D]">{req.notes}</p>
-              <p className="text-xs font-medium text-forest-800">
-                Linked Provider Responses / Requests: {responses.length}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p className="text-xs font-medium text-forest-800">
+                  Linked Provider Responses / Requests: {responses.length}
+                </p>
+                {responses.some(
+                  (r) => r.initiatedBy === 'PROVIDER' && r.status === 'PENDING',
+                ) && (
+                  <Link
+                    to="/ngo/incoming-donations"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#DFF2E3] px-2.5 py-1 text-xs font-semibold text-[#176B3C] hover:bg-[#CCEAD3]"
+                  >
+                    Review in Incoming Offers <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+              </div>
             </div>
           );
         })}
@@ -317,7 +330,11 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
       <OrgStatusGateBanner />
 
       <div className="space-y-4">
-        {myReqs.map((req) => (
+        {myReqs.map((req) => {
+          const responses = state.goodsDonationRequests.filter(
+            (r) => r.goodsRequirementId === req.id,
+          );
+          return (
           <div
             key={req.id}
             className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-2"
@@ -346,8 +363,24 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               </div>
             </div>
             <p className="text-xs text-[#64716D]">{req.description}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <p className="text-xs font-medium text-forest-800">
+                Linked Provider Responses / Requests: {responses.length}
+              </p>
+              {responses.some(
+                (r) => r.initiatedBy === 'PROVIDER' && r.status === 'PENDING',
+              ) && (
+                <Link
+                  to="/ngo/incoming-donations"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#DFF2E3] px-2.5 py-1 text-xs font-semibold text-[#176B3C] hover:bg-[#CCEAD3]"
+                >
+                  Review in Incoming Offers <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
+            </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <Modal

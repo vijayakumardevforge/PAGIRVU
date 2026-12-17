@@ -1,16 +1,99 @@
 import React, { useState } from 'react';
-import { ClipboardCheck, Truck } from 'lucide-react';
+import { ArrowDownToLine, Check, ClipboardCheck, Truck, X } from 'lucide-react';
+import { EmptyState } from '../../components/common/EmptyState';
+import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
-import { formatDateTime, getFoodSentForRequest, getGoodsSentForRequest } from '../../utils/format';
+import {
+  formatDateTime,
+  getEffectiveFoodStatus,
+  getFoodSentForRequest,
+  getGoodsSentForRequest,
+} from '../../utils/format';
 
 export const NgoIncomingDonationsPage: React.FC = () => {
-  const { state, currentOrganisation } = useDemoApp();
+  const { state, currentOrganisation, runAsyncAction } = useDemoApp();
   if (!currentOrganisation) return null;
+
+  const isActionableOffer = (initiatedBy: string, status: string) =>
+    status === 'REVISION_PROPOSED' || (initiatedBy === 'PROVIDER' && status === 'PENDING');
+
+  const pendingFoodOffers = state.foodDonationRequests
+    .filter(
+      (r) =>
+        r.ngoOrganisationId === currentOrganisation.id &&
+        isActionableOffer(r.initiatedBy, r.status),
+    )
+    .flatMap((r) => {
+      const offer = state.foodDonations.find((f) => f.id === r.foodDonationId);
+      if (!offer) return [];
+      const req = r.foodRequirementId
+        ? state.foodRequirements.find((rq) => rq.id === r.foodRequirementId)
+        : undefined;
+      const effectiveOfferStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
+      return [
+        {
+          id: r.id,
+          category: 'FOOD' as const,
+          status: r.status,
+          initiatedBy: r.initiatedBy,
+          title: offer.foodName,
+          requirementTitle: req?.title ?? null,
+          provider: state.organisations.find((o) => o.id === offer.providerOrganisationId),
+          proposedQuantity: r.proposedQuantity,
+          revisedQuantity: r.revisedQuantity,
+          quantityUnit: offer.quantityUnit,
+          decisionNote: r.decisionNote,
+          effectiveOfferStatus,
+          offerBlocked:
+            effectiveOfferStatus === 'EXPIRED' || effectiveOfferStatus === 'CLOSED',
+          foodMeta: {
+            district: offer.district,
+            location: offer.location,
+            allowCrossDistrict: Boolean(offer.allowCrossDistrict),
+            maxTransportDistanceKm: offer.maxTransportDistanceKm ?? null,
+          },
+        },
+      ];
+    });
+
+  const pendingGoodsOffers = state.goodsDonationRequests
+    .filter(
+      (r) =>
+        r.ngoOrganisationId === currentOrganisation.id &&
+        isActionableOffer(r.initiatedBy, r.status),
+    )
+    .flatMap((r) => {
+      const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId);
+      if (!offer) return [];
+      const req = r.goodsRequirementId
+        ? state.goodsRequirements.find((rq) => rq.id === r.goodsRequirementId)
+        : undefined;
+      return [
+        {
+          id: r.id,
+          category: 'GOODS' as const,
+          status: r.status,
+          initiatedBy: r.initiatedBy,
+          title: offer.itemName,
+          requirementTitle: req?.itemName ?? null,
+          provider: state.organisations.find((o) => o.id === offer.providerOrganisationId),
+          proposedQuantity: r.proposedQuantity,
+          revisedQuantity: r.revisedQuantity,
+          quantityUnit: offer.quantityUnit,
+          decisionNote: r.decisionNote,
+          effectiveOfferStatus: offer.status,
+          offerBlocked: offer.status === 'CLOSED',
+          foodMeta: null,
+        },
+      ];
+    });
+
+  const pendingOffers = [...pendingFoodOffers, ...pendingGoodsOffers];
 
   const acceptedFood = state.foodDonationRequests.filter(
     (r) => r.ngoOrganisationId === currentOrganisation.id && r.status === 'ACCEPTED',
@@ -22,75 +105,196 @@ export const NgoIncomingDonationsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Incoming Accepted Donations"
-        description="Track accepted food and goods allocations, provider contact details, and delivery batch progress."
+        title="Incoming Offers & Accepted Donations"
+        description="Review provider offers sent for your published requirements, accept or decline proposed quantities, and track confirmed allocations."
       />
       <OrgStatusGateBanner />
 
       <div className="space-y-4">
         <h2 className="text-base font-semibold text-navy-900">
-          Incoming Food Allocations ({acceptedFood.length})
+          Pending Provider Offers &amp; Proposals ({pendingOffers.length})
         </h2>
-        {acceptedFood.map((r) => {
-          const offer = state.foodDonations.find((f) => f.id === r.foodDonationId);
-          if (!offer) return null;
-          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId);
-          const sent = getFoodSentForRequest(r.id, state.foodHandovers);
-          return (
+
+        {pendingOffers.length === 0 ? (
+          <EmptyState
+            icon={ArrowDownToLine}
+            title="No pending incoming offers"
+            description="When a verified provider responds to one of your Food or Goods requirements or proposes a revised quantity, it will appear here for you to accept or decline."
+          />
+        ) : (
+          pendingOffers.map((item) => (
             <div
-              key={r.id}
-              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-wrap items-center justify-between gap-3"
+              key={item.id}
+              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
             >
-              <div className="space-y-1 text-xs">
-                <p className="text-sm font-bold text-navy-900">{offer.foodName}</p>
-                <p className="text-[#64716D]">
-                  Provider: <strong>{provider?.name ?? 'Verified Provider'}</strong>
-                  {provider ? ` (${provider.contactPerson} • ${provider.contactPhone})` : ''}
-                </p>
-                <p className="text-[#64716D]">
-                  Agreed Quantity:{' '}
-                  <strong className="text-forest-800">
-                    {r.agreedQuantity} {offer.quantityUnit}
-                  </strong>{' '}
-                  • Dispatched in Batches: <strong>{sent}</strong>
-                </p>
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                <div className="space-y-1.5 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-navy-900">{item.title}</span>
+                    <StatusBadge status={item.status} />
+                    {item.offerBlocked && <StatusBadge status={item.effectiveOfferStatus} />}
+                    <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#46524E]">
+                      {item.category} • Initiated by {item.initiatedBy}
+                    </span>
+                  </div>
+                  {item.requirementTitle && (
+                    <p className="text-xs font-medium text-forest-800">
+                      For Requirement: {item.requirementTitle}
+                    </p>
+                  )}
+                  <p className="text-xs text-[#64716D]">
+                    Provider:{' '}
+                    <strong>{item.provider?.name ?? 'Verified Provider'}</strong>
+                    {item.provider
+                      ? ` (${item.provider.contactPerson} • ${item.provider.contactPhone})`
+                      : ''}{' '}
+                    • Proposed:{' '}
+                    <strong>
+                      {item.proposedQuantity} {item.quantityUnit}
+                    </strong>
+                    {item.revisedQuantity !== null && (
+                      <>
+                        {' '}
+                        • Revised Qty:{' '}
+                        <strong className="text-amber-700">
+                          {item.revisedQuantity} {item.quantityUnit}
+                        </strong>
+                      </>
+                    )}
+                  </p>
+                  {item.decisionNote && (
+                    <p className="text-xs text-[#64716D]">Note: {item.decisionNote}</p>
+                  )}
+                  {item.offerBlocked && (
+                    <p className="text-xs font-medium text-rose-700">
+                      This listing is {item.effectiveOfferStatus.toLowerCase()} — acceptance is disabled.
+                    </p>
+                  )}
+                  {item.foodMeta && (
+                    <div className="pt-2">
+                      <FoodDistanceInfoCard
+                        compact
+                        providerName={item.provider?.name ?? 'Verified Provider'}
+                        providerDistrict={item.foodMeta.district ?? item.provider?.city}
+                        providerLocation={item.foodMeta.location}
+                        ngoName={currentOrganisation.name}
+                        ngoDistrict={currentOrganisation.city}
+                        allowCrossDistrict={item.foodMeta.allowCrossDistrict}
+                        maxTransportDistanceKm={item.foodMeta.maxTransportDistanceKm}
+                        title="Food Location & Distance Before Accepting"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={item.offerBlocked}
+                    onClick={() =>
+                      void runAsyncAction(() =>
+                        pagirvuApiService.decideRequest(item.id, 'NGO', 'ACCEPT'),
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Check className="h-3.5 w-3.5" />{' '}
+                    {item.status === 'REVISION_PROPOSED' && item.revisedQuantity !== null
+                      ? `Accept Revised (${item.revisedQuantity})`
+                      : 'Accept Offer'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void runAsyncAction(() =>
+                        pagirvuApiService.decideRequest(item.id, 'NGO', 'REJECT'),
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+                  >
+                    <X className="h-3.5 w-3.5" /> Decline
+                  </button>
+                </div>
               </div>
-              <StatusBadge status={r.status} />
             </div>
-          );
-        })}
+          ))
+        )}
+
+        <h2 className="pt-3 text-base font-semibold text-navy-900">
+          Accepted Food Allocations ({acceptedFood.length})
+        </h2>
+        {acceptedFood.length === 0 ? (
+          <p className="rounded-lg border border-[#E5E9E6] bg-white px-4 py-3 text-xs text-[#64716D]">
+            No accepted food allocations yet.
+          </p>
+        ) : (
+          acceptedFood.map((r) => {
+            const offer = state.foodDonations.find((f) => f.id === r.foodDonationId);
+            if (!offer) return null;
+            const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId);
+            const sent = getFoodSentForRequest(r.id, state.foodHandovers);
+            return (
+              <div
+                key={r.id}
+                className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="space-y-1 text-xs">
+                  <p className="text-sm font-bold text-navy-900">{offer.foodName}</p>
+                  <p className="text-[#64716D]">
+                    Provider: <strong>{provider?.name ?? 'Verified Provider'}</strong>
+                    {provider ? ` (${provider.contactPerson} • ${provider.contactPhone})` : ''}
+                  </p>
+                  <p className="text-[#64716D]">
+                    Agreed Quantity:{' '}
+                    <strong className="text-forest-800">
+                      {r.agreedQuantity} {offer.quantityUnit}
+                    </strong>{' '}
+                    • Dispatched in Batches: <strong>{sent}</strong>
+                  </p>
+                </div>
+                <StatusBadge status={r.status} />
+              </div>
+            );
+          })
+        )}
 
         <h2 className="pt-2 text-base font-semibold text-navy-900">
-          Incoming Goods Allocations ({acceptedGoods.length})
+          Accepted Goods Allocations ({acceptedGoods.length})
         </h2>
-        {acceptedGoods.map((r) => {
-          const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId);
-          if (!offer) return null;
-          const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId);
-          const sent = getGoodsSentForRequest(r.id, state.goodsHandovers);
-          return (
-            <div
-              key={r.id}
-              className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="space-y-1 text-xs">
-                <p className="text-sm font-bold text-navy-900">{offer.itemName}</p>
-                <p className="text-[#64716D]">
-                  Provider: <strong>{provider?.name ?? 'Verified Provider'}</strong>
-                  {provider ? ` (${provider.contactPerson} • ${provider.contactPhone})` : ''}
-                </p>
-                <p className="text-[#64716D]">
-                  Agreed Quantity:{' '}
-                  <strong className="text-forest-800">
-                    {r.agreedQuantity} {offer.quantityUnit}
-                  </strong>{' '}
-                  • Dispatched: <strong>{sent}</strong>
-                </p>
+        {acceptedGoods.length === 0 ? (
+          <p className="rounded-lg border border-[#E5E9E6] bg-white px-4 py-3 text-xs text-[#64716D]">
+            No accepted goods allocations yet.
+          </p>
+        ) : (
+          acceptedGoods.map((r) => {
+            const offer = state.goodsDonations.find((g) => g.id === r.goodsDonationId);
+            if (!offer) return null;
+            const provider = state.organisations.find((o) => o.id === offer.providerOrganisationId);
+            const sent = getGoodsSentForRequest(r.id, state.goodsHandovers);
+            return (
+              <div
+                key={r.id}
+                className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="space-y-1 text-xs">
+                  <p className="text-sm font-bold text-navy-900">{offer.itemName}</p>
+                  <p className="text-[#64716D]">
+                    Provider: <strong>{provider?.name ?? 'Verified Provider'}</strong>
+                    {provider ? ` (${provider.contactPerson} • ${provider.contactPhone})` : ''}
+                  </p>
+                  <p className="text-[#64716D]">
+                    Agreed Quantity:{' '}
+                    <strong className="text-forest-800">
+                      {r.agreedQuantity} {offer.quantityUnit}
+                    </strong>{' '}
+                    • Dispatched: <strong>{sent}</strong>
+                  </p>
+                </div>
+                <StatusBadge status={r.status} />
               </div>
-              <StatusBadge status={r.status} />
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </div>
   );

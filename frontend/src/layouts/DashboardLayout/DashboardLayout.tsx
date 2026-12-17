@@ -264,14 +264,14 @@ export const DashboardLayout: React.FC = () => {
       state.foodDonationRequests.filter(
         (r) =>
           r.ngoOrganisationId === ngoOrgId &&
-          r.initiatedBy === 'PROVIDER' &&
-          r.status === 'PENDING',
+          (r.status === 'REVISION_PROPOSED' ||
+            (r.initiatedBy === 'PROVIDER' && r.status === 'PENDING')),
       ).length +
       state.goodsDonationRequests.filter(
         (r) =>
           r.ngoOrganisationId === ngoOrgId &&
-          r.initiatedBy === 'PROVIDER' &&
-          r.status === 'PENDING',
+          (r.status === 'REVISION_PROPOSED' ||
+            (r.initiatedBy === 'PROVIDER' && r.status === 'PENDING')),
       ).length;
 
     return {
@@ -568,14 +568,14 @@ export const DashboardLayout: React.FC = () => {
         state.foodDonationRequests.filter(
           (r) =>
             r.ngoOrganisationId === ngoOrgId &&
-            r.initiatedBy === 'PROVIDER' &&
-            (r.status === 'PENDING' || r.status === 'REVISION_PROPOSED'),
+            (r.status === 'REVISION_PROPOSED' ||
+              (r.initiatedBy === 'PROVIDER' && r.status === 'PENDING')),
         ).length +
         state.goodsDonationRequests.filter(
           (r) =>
             r.ngoOrganisationId === ngoOrgId &&
-            r.initiatedBy === 'PROVIDER' &&
-            (r.status === 'PENDING' || r.status === 'REVISION_PROPOSED'),
+            (r.status === 'REVISION_PROPOSED' ||
+              (r.initiatedBy === 'PROVIDER' && r.status === 'PENDING')),
         ).length;
       if (incomingCount > 0) {
         items.push({

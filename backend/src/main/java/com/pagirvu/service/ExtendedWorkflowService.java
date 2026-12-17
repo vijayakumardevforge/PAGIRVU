@@ -201,6 +201,10 @@ public class ExtendedWorkflowService {
         if (donation.getDonationType() != requirement.getDonationType()) {
             throw new BadRequestException("Donation type must match the NGO requirement type.");
         }
+        if (donation.getTargetNgo() != null
+                && !donation.getTargetNgo().getId().equals(requirement.getNgo().getId())) {
+            throw new BadRequestException("This donation listing is directed to a different NGO.");
+        }
         if (donation.getDonationType() == DonationType.FOOD) {
             FoodDonationDetails food = foodDetailsRepository.findByDonationIdForUpdate(donation.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Food details not found."));

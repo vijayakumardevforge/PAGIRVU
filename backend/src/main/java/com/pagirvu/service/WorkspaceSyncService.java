@@ -233,9 +233,10 @@ public class WorkspaceSyncService {
         myNgoRequests.forEach(r -> myRequestedDonationIds.add(r.getDonation().getId()));
 
         List<Donation> visibleDonations = donationRepository.findAll().stream()
-                .filter(d -> d.getTargetNgo() == null || d.getTargetNgo().getId().equals(me.getId()))
                 .filter(d -> myRequestedDonationIds.contains(d.getId())
-                        || (isVerifiedAndActive && donationMapper.isNgoEligibleForFoodDonation(d, me)))
+                        || ((d.getTargetNgo() == null || d.getTargetNgo().getId().equals(me.getId()))
+                                && isVerifiedAndActive
+                                && donationMapper.isNgoEligibleForFoodDonation(d, me)))
                 .toList();
 
         // Include same-district priority sorting while respecting donor cross-district transport range
