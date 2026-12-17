@@ -110,8 +110,12 @@ public class WorkspaceSyncService {
         List<VerificationDocumentResponse> docs = includeDocuments
                 ? documentRepository.findAll().stream().map(profileMapper::toDocumentResponse).toList()
                 : List.of();
-        List<DonationResponse> donations = donationRepository.findAll().stream()
-                .map(d -> donationMapper.toDonationResponse(d, d.getTargetNgo()))
+        List<Donation> allDonations = donationRepository.findAll();
+        Map<UUID, Integer> activeRequestCounts = requestRepository.countActivePendingByDonationIds(
+                allDonations.stream().map(Donation::getId).toList());
+        List<DonationResponse> donations = allDonations.stream()
+                .map(d -> donationMapper.toDonationResponse(
+                        d, d.getTargetNgo(), activeRequestCounts.getOrDefault(d.getId(), 0)))
                 .toList();
         List<RequirementResponse> requirements = requirementRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(donationMapper::toRequirementResponse)
@@ -159,8 +163,11 @@ public class WorkspaceSyncService {
         List<Donation> myDonations = donationRepository
                 .findByProviderIdOrderByCreatedAtDesc(me.getId(), Pageable.unpaged())
                 .getContent();
+        Map<UUID, Integer> activeRequestCounts = requestRepository.countActivePendingByDonationIds(
+                myDonations.stream().map(Donation::getId).toList());
         List<DonationResponse> donations = myDonations.stream()
-                .map(d -> donationMapper.toDonationResponse(d, d.getTargetNgo()))
+                .map(d -> donationMapper.toDonationResponse(
+                        d, d.getTargetNgo(), activeRequestCounts.getOrDefault(d.getId(), 0)))
                 .toList();
 
         List<RequirementResponse> requirements = isVerifiedAndActive
@@ -239,12 +246,18 @@ public class WorkspaceSyncService {
                                 && donationMapper.isNgoEligibleForFoodDonation(d, me)))
                 .toList();
 
+        Map<UUID, Integer> activeRequestCounts = requestRepository.countActivePendingByDonationIds(
+                visibleDonations.stream().map(Donation::getId).toList());
+
         // Include same-district priority sorting while respecting donor cross-district transport range
         List<DonationResponse> donations = visibleDonations.stream()
                 .sorted(Comparator
                         .comparing((Donation d) -> !d.getDistrict().getId().equals(me.getDistrict().getId()))
                         .thenComparing(Donation::getCreatedAt, Comparator.reverseOrder()))
-                .map(d -> donationMapper.toDonationResponse(d, d.getDonationType() == DonationType.FOOD ? me : null))
+                .map(d -> donationMapper.toDonationResponse(
+                        d,
+                        d.getDonationType() == DonationType.FOOD ? me : null,
+                        activeRequestCounts.getOrDefault(d.getId(), 0)))
                 .toList();
 
         Set<UUID> visibleProviderIds = new LinkedHashSet<>();

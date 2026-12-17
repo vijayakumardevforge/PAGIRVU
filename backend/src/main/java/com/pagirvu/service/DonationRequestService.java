@@ -464,7 +464,9 @@ public class DonationRequestService {
 
     private void restoreAvailableIfNoActiveRequests(Donation donation) {
         boolean hasActive = requestRepository.findByDonationId(donation.getId()).stream()
-                .anyMatch(r -> r.getRequestStatus() == RequestStatus.PENDING || r.getRequestStatus() == RequestStatus.ACCEPTED);
+                .anyMatch(r -> r.getRequestStatus() == RequestStatus.PENDING
+                        || r.getRequestStatus() == RequestStatus.REVISION_PROPOSED
+                        || r.getRequestStatus() == RequestStatus.ACCEPTED);
         if (!hasActive && donation.getDonationStatus() != DonationStatus.CANCELLED
                 && donation.getDonationStatus() != DonationStatus.COMPLETED
                 && donation.getDonationStatus() != DonationStatus.EXPIRED) {

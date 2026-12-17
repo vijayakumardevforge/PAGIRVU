@@ -185,6 +185,7 @@ export interface FoodDonation {
   deliveryTime: string;
   safetyDeclarationAccepted: boolean;
   imageUrl?: string;
+  activeRequestCount?: number;
   status: OfferStatus;
   createdAt: string;
 }
@@ -258,6 +259,7 @@ export interface GoodsDonation {
   district?: string;
   targetNgoId?: string | null;
   imageUrl?: string;
+  activeRequestCount?: number;
   status: OfferStatus;
   createdAt: string;
 }

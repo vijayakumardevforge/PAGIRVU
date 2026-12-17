@@ -138,6 +138,7 @@ export interface BackendDonationDto {
   district: BackendDistrictDto;
   pickupAddress: string;
   donationStatus: string;
+  activeRequestCount?: number;
   availableUntil?: string | null;
   foodDetails?: {
     id: string;
@@ -513,6 +514,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
         maxTransportDistanceKm: f.maxTransportDistanceKm ?? null,
         deliveryTime: d.availableUntil ?? f.bestBeforeDatetime,
         safetyDeclarationAccepted: f.unservedHumanConsumableConfirmed,
+        activeRequestCount: d.activeRequestCount ?? 0,
         status,
         createdAt: d.createdAt,
       };
@@ -540,6 +542,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
         location: d.pickupAddress,
         district: d.district?.districtName,
         targetNgoId: d.targetNgoId ?? null,
+        activeRequestCount: d.activeRequestCount ?? 0,
         status,
         createdAt: d.createdAt,
       };

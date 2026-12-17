@@ -24,6 +24,7 @@ public record DonationResponse(
         Double latitude,
         Double longitude,
         DonationStatus donationStatus,
+        Integer activeRequestCount,
         OffsetDateTime availableUntil,
         FoodDonationDetailsResponse foodDetails,
         GoodsDonationDetailsResponse goodsDetails,

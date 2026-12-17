@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Clock, Eye, MapPin, Search, Send } from 'lucide-react';
+import { AlertTriangle, Clock, Eye, MapPin, Search, Send } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { PAGIRVU_IMAGES } from '../../assets/images';
 import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -11,7 +12,12 @@ import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
-import { FoodDonation, GoodsDonation } from '../../types';
+import {
+  FoodDonation,
+  GoodsDonation,
+  RequestInitiator,
+  RequestStatus,
+} from '../../types';
 import {
   blockInvalidIntegerKeys,
   formatDateTime,
@@ -26,12 +32,180 @@ import {
   parseNumericInput,
 } from '../../utils/format';
 
+interface MinimalOfferRequestRef {
+  ngoOrganisationId: string;
+  initiatedBy: RequestInitiator;
+  status: RequestStatus;
+}
+
+interface OfferRequestMeta {
+  totalActivePending: number;
+  hasOtherPending: boolean;
+  isRequested: boolean;
+  myActiveReq: MinimalOfferRequestRef | null;
+  myProviderOffer: boolean;
+}
+
+function getOfferRequestMeta(
+  serverActiveRequestCount: number | undefined,
+  ngoOrganisationId: string,
+  requestsForOffer: MinimalOfferRequestRef[],
+): OfferRequestMeta {
+  const myActiveReq =
+    requestsForOffer.find(
+      (r) =>
+        r.ngoOrganisationId === ngoOrganisationId &&
+        (r.status === 'PENDING' || r.status === 'REVISION_PROPOSED' || r.status === 'ACCEPTED'),
+    ) ?? null;
+  const myPendingCount =
+    myActiveReq && (myActiveReq.status === 'PENDING' || myActiveReq.status === 'REVISION_PROPOSED')
+      ? 1
+      : 0;
+  const otherPendingInState = requestsForOffer.filter(
+    (r) =>
+      r.ngoOrganisationId !== ngoOrganisationId &&
+      (r.status === 'PENDING' || r.status === 'REVISION_PROPOSED'),
+  ).length;
+  const totalActivePending = Math.max(
+    serverActiveRequestCount ?? 0,
+    myPendingCount + otherPendingInState,
+  );
+  const myProviderOffer =
+    Boolean(myActiveReq) &&
+    myActiveReq?.initiatedBy === 'PROVIDER' &&
+    (myActiveReq.status === 'PENDING' || myActiveReq.status === 'REVISION_PROPOSED');
+
+  return {
+    totalActivePending,
+    hasOtherPending: totalActivePending > myPendingCount,
+    isRequested: totalActivePending > 0,
+    myActiveReq,
+    myProviderOffer,
+  };
+}
+
+interface AlreadyRequestedConfirmModalProps {
+  open: boolean;
+  itemTitle: string;
+  itemKind: 'food' | 'goods';
+  pendingCount: number;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+const AlreadyRequestedConfirmModal: React.FC<AlreadyRequestedConfirmModalProps> = ({
+  open,
+  itemTitle,
+  itemKind,
+  pendingCount,
+  onCancel,
+  onConfirm,
+}) => (
+  <Modal
+    open={open}
+    onClose={onCancel}
+    title={`Already Requested ${itemKind === 'food' ? 'Food' : 'Goods'}`}
+    subtitle={itemTitle}
+    maxWidth="md"
+  >
+    <div className="space-y-4">
+      <div className="flex items-start gap-3 rounded-xl border border-[#F6DFB0] bg-[#FFF0D2]/70 p-3.5 text-xs text-[#7B4F08]">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#94600A]" />
+        <div className="space-y-1">
+          <p className="font-semibold text-[#182329]">
+            Already someone requested this {itemKind}.
+          </p>
+          <p>
+            There {pendingCount === 1 ? 'is currently 1 pending request' : `are currently ${pendingCount} pending requests`} with
+            the donor for this listing. You can still submit your request, and the donor will review or
+            split available quantity.
+          </p>
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          className="rounded-lg bg-[#B45309] px-4 py-2 text-xs font-semibold text-white hover:bg-[#92400E]"
+        >
+          Request {itemKind === 'food' ? 'Food' : 'Goods'} Anyway
+        </button>
+      </div>
+    </div>
+  </Modal>
+);
+
+interface SelfRequestNoticeModalProps {
+  notice: {
+    title: string;
+    message: string;
+    targetPath: string;
+    targetLabel: string;
+  } | null;
+  onClose: () => void;
+  onNavigate: (path: string) => void;
+}
+
+const SelfRequestNoticeModal: React.FC<SelfRequestNoticeModalProps> = ({
+  notice,
+  onClose,
+  onNavigate,
+}) => (
+  <Modal open={Boolean(notice)} onClose={onClose} title={notice?.title ?? ''} maxWidth="md">
+    {notice && (
+      <div className="space-y-4">
+        <p className="text-xs leading-relaxed text-[#46524E]">{notice.message}</p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const path = notice.targetPath;
+              onClose();
+              onNavigate(path);
+            }}
+            className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
+          >
+            {notice.targetLabel}
+          </button>
+        </div>
+      </div>
+    )}
+  </Modal>
+);
+
 export const NgoAvailableFoodPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SURPLUS' | 'PLANNED'>('ALL');
+  const [requestStatusFilter, setRequestStatusFilter] = useState<'ALL' | 'ACTIVE' | 'REQUESTED'>('ALL');
   const [detailOffer, setDetailOffer] = useState<FoodDonation | null>(null);
   const [requestOffer, setRequestOffer] = useState<FoodDonation | null>(null);
+  const [confirmRequestedOffer, setConfirmRequestedOffer] = useState<{
+    offer: FoodDonation;
+    remaining: number;
+    pendingCount: number;
+  } | null>(null);
+  const [selfReqNotice, setSelfReqNotice] = useState<{
+    title: string;
+    message: string;
+    targetPath: string;
+    targetLabel: string;
+  } | null>(null);
   const [reqQty, setReqQty] = useState<NumericInputValue>(1);
   const [linkedReqId, setLinkedReqId] = useState('');
   const [note, setNote] = useState('');
@@ -78,7 +252,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
     return matchType && matchSearch;
   });
 
-  const visibleOffers = matchingOffers
+  const activeMatchingOffers = matchingOffers
     .filter((f) => {
       const effectiveStatus = getEffectiveFoodStatus(f, state.foodDonationRequests);
       const rem = getFoodRemainingQuantity(f, state.foodDonationRequests);
@@ -98,6 +272,60 @@ export const NgoAvailableFoodPage: React.FC = () => {
       }
       return (distA.distanceKm ?? 9999) - (distB.distanceKm ?? 9999);
     });
+
+  const getFoodMeta = (offer: FoodDonation) =>
+    getOfferRequestMeta(
+      offer.activeRequestCount,
+      currentOrganisation.id,
+      state.foodDonationRequests.filter((r) => r.foodDonationId === offer.id),
+    );
+
+  const requestedCount = activeMatchingOffers.filter((f) => getFoodMeta(f).isRequested).length;
+  const unrequestedCount = activeMatchingOffers.length - requestedCount;
+
+  const visibleOffers = activeMatchingOffers.filter((f) => {
+    if (requestStatusFilter === 'ACTIVE') return !getFoodMeta(f).isRequested;
+    if (requestStatusFilter === 'REQUESTED') return getFoodMeta(f).isRequested;
+    return true;
+  });
+
+  const openFoodRequestModal = (offer: FoodDonation, remaining: number) => {
+    setRequestOffer(offer);
+    setReqQty(Math.min(remaining, 30));
+    setLinkedReqId('');
+  };
+
+  const handleRequestFoodClick = (offer: FoodDonation, remaining: number) => {
+    const meta = getFoodMeta(offer);
+    if (meta.myProviderOffer) {
+      setSelfReqNotice({
+        title: 'Donor Offer Pending in Incoming Offers',
+        message:
+          'This donor already sent you an offer for this food listing. Open Incoming Offers to accept or decline it directly.',
+        targetPath: '/ngo/incoming-donations',
+        targetLabel: 'Open Incoming Offers',
+      });
+      return;
+    }
+    if (meta.myActiveReq) {
+      setSelfReqNotice({
+        title: 'Already Requested by Your Trust',
+        message: `Your trust already has an active request (${meta.myActiveReq.status}) for "${offer.foodName}".`,
+        targetPath: '/ngo/requests',
+        targetLabel: 'View My Requests',
+      });
+      return;
+    }
+    if (meta.hasOtherPending) {
+      setConfirmRequestedOffer({
+        offer,
+        remaining,
+        pendingCount: meta.totalActivePending,
+      });
+      return;
+    }
+    openFoodRequestModal(offer, remaining);
+  };
 
   const compatibleMyReqs = requestOffer
     ? state.foodRequirements.filter(
@@ -143,33 +371,59 @@ export const NgoAvailableFoodPage: React.FC = () => {
         />
       ) : (
         <>
-          <div className="flex flex-wrap gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7E8985]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search food name, provider, or location..."
-            className="w-full rounded-lg border border-[#D8DFDA] py-2 pl-9 pr-3 text-sm"
-          />
-        </div>
-        <select
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as 'ALL' | 'SURPLUS' | 'PLANNED')}
-          className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-        >
-          <option value="ALL">All Food Types</option>
-          <option value="SURPLUS">Surplus Food</option>
-          <option value="PLANNED">Planned Food</option>
-        </select>
-      </div>
+          <div className="space-y-3 rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+            <div className="flex flex-wrap gap-3">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7E8985]" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search food name, provider, or location..."
+                  className="w-full rounded-lg border border-[#D8DFDA] py-2 pl-9 pr-3 text-sm"
+                />
+              </div>
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as 'ALL' | 'SURPLUS' | 'PLANNED')}
+                className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
+              >
+                <option value="ALL">All Food Types</option>
+                <option value="SURPLUS">Surplus Food</option>
+                <option value="PLANNED">Planned Food</option>
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-medium text-[#5B6763]">Request Status:</span>
+              {(
+                [
+                  { key: 'ALL', label: `All (${activeMatchingOffers.length})` },
+                  { key: 'ACTIVE', label: `Active — No Requests Yet (${unrequestedCount})` },
+                  { key: 'REQUESTED', label: `Requested (${requestedCount})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setRequestStatusFilter(tab.key)}
+                  className={`rounded-full border px-3 py-1 font-semibold transition ${
+                    requestStatusFilter === tab.key
+                      ? 'border-[#126B43] bg-[#126B43] text-white'
+                      : 'border-[#D8DFDA] bg-[#F7F8F6] text-[#46524E] hover:border-[#9EB8AA]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {visibleOffers.map((offer) => {
           const remaining = getFoodRemainingQuantity(offer, state.foodDonationRequests);
           const effectiveStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
           const donorOrg = getProviderOrg(offer.providerOrganisationId);
+          const reqMeta = getFoodMeta(offer);
           return (
             <div
               key={offer.id}
@@ -185,9 +439,26 @@ export const NgoAvailableFoodPage: React.FC = () => {
                   <span className="text-xs font-semibold text-forest-800">
                     {getProviderName(offer.providerOrganisationId)}
                   </span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     <StatusBadge status={offer.foodType} />
-                    <StatusBadge status={effectiveStatus} />
+                    <StatusBadge
+                      status="ACTIVE"
+                      label={
+                        effectiveStatus === 'PARTIALLY_ALLOCATED' ? 'ACTIVE • PARTIAL' : 'ACTIVE'
+                      }
+                    />
+                    {reqMeta.isRequested && (
+                      <StatusBadge
+                        status="REQUESTED"
+                        label={
+                          reqMeta.myProviderOffer
+                            ? 'REQUESTED • OFFER TO YOU'
+                            : reqMeta.myActiveReq
+                              ? `REQUESTED • YOUR TRUST`
+                              : `REQUESTED (${reqMeta.totalActivePending})`
+                        }
+                      />
+                    )}
                   </div>
                 </div>
                 <h3 className="text-base font-bold text-navy-900">{offer.foodName}</h3>
@@ -249,12 +520,12 @@ export const NgoAvailableFoodPage: React.FC = () => {
                   {canDonate && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setRequestOffer(offer);
-                        setReqQty(Math.min(remaining, 30));
-                        setLinkedReqId('');
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0E5837]"
+                      onClick={() => handleRequestFoodClick(offer, remaining)}
+                      className={`inline-flex items-center gap-1 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white ${
+                        reqMeta.hasOtherPending
+                          ? 'bg-[#B45309] hover:bg-[#92400E]'
+                          : 'bg-[#126B43] hover:bg-[#0E5837]'
+                      }`}
                     >
                       <Send className="h-3.5 w-3.5" /> Request Food
                     </button>
@@ -357,6 +628,13 @@ export const NgoAvailableFoodPage: React.FC = () => {
       >
         {requestOffer && (
           <form onSubmit={handleRequestSubmit} className="space-y-4">
+            {getFoodMeta(requestOffer).hasOtherPending && (
+              <div className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2]/70 px-3 py-2 text-xs text-[#7B4F08]">
+                <strong>Already Requested:</strong> Another trust currently has{' '}
+                <strong>{getFoodMeta(requestOffer).totalActivePending}</strong> pending request(s)
+                on this food. Your request will be queued for the donor.
+              </div>
+            )}
             <FoodDistanceInfoCard
               providerName={getProviderName(requestOffer.providerOrganisationId)}
               providerDistrict={
@@ -441,14 +719,46 @@ export const NgoAvailableFoodPage: React.FC = () => {
           </form>
         )}
       </Modal>
+
+      <AlreadyRequestedConfirmModal
+        open={Boolean(confirmRequestedOffer)}
+        itemTitle={confirmRequestedOffer?.offer.foodName ?? ''}
+        itemKind="food"
+        pendingCount={confirmRequestedOffer?.pendingCount ?? 1}
+        onCancel={() => setConfirmRequestedOffer(null)}
+        onConfirm={() => {
+          if (!confirmRequestedOffer) return;
+          const target = confirmRequestedOffer;
+          setConfirmRequestedOffer(null);
+          openFoodRequestModal(target.offer, target.remaining);
+        }}
+      />
+
+      <SelfRequestNoticeModal
+        notice={selfReqNotice}
+        onClose={() => setSelfReqNotice(null)}
+        onNavigate={navigate}
+      />
     </div>
   );
 };
 
 export const NgoAvailableGoodsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const navigate = useNavigate();
   const [catFilter, setCatFilter] = useState('ALL');
   const [requestOffer, setRequestOffer] = useState<GoodsDonation | null>(null);
+  const [confirmRequestedOffer, setConfirmRequestedOffer] = useState<{
+    offer: GoodsDonation;
+    remaining: number;
+    pendingCount: number;
+  } | null>(null);
+  const [selfReqNotice, setSelfReqNotice] = useState<{
+    title: string;
+    message: string;
+    targetPath: string;
+    targetLabel: string;
+  } | null>(null);
   const [reqQty, setReqQty] = useState<NumericInputValue>(1);
   const [linkedReqId, setLinkedReqId] = useState('');
   const [note, setNote] = useState('');
@@ -461,6 +771,51 @@ export const NgoAvailableGoodsPage: React.FC = () => {
 
   const getProviderOrg = (id: string) => state.organisations.find((o) => o.id === id);
   const getProviderName = (id: string) => getProviderOrg(id)?.name ?? id;
+
+  const getGoodsMeta = (offer: GoodsDonation) =>
+    getOfferRequestMeta(
+      offer.activeRequestCount,
+      currentOrganisation.id,
+      state.goodsDonationRequests.filter((r) => r.goodsDonationId === offer.id),
+    );
+
+  const openGoodsRequestModal = (offer: GoodsDonation, remaining: number) => {
+    setRequestOffer(offer);
+    setReqQty(Math.min(remaining, 25));
+    setLinkedReqId('');
+  };
+
+  const handleRequestGoodsClick = (offer: GoodsDonation, remaining: number) => {
+    const meta = getGoodsMeta(offer);
+    if (meta.myProviderOffer) {
+      setSelfReqNotice({
+        title: 'Donor Offer Pending in Incoming Offers',
+        message:
+          'This donor already sent you an offer for this goods listing. Open Incoming Offers to accept or decline it directly.',
+        targetPath: '/ngo/incoming-donations',
+        targetLabel: 'Open Incoming Offers',
+      });
+      return;
+    }
+    if (meta.myActiveReq) {
+      setSelfReqNotice({
+        title: 'Already Requested by Your Trust',
+        message: `Your trust already has an active request (${meta.myActiveReq.status}) for "${offer.itemName}".`,
+        targetPath: '/ngo/requests',
+        targetLabel: 'View My Requests',
+      });
+      return;
+    }
+    if (meta.hasOtherPending) {
+      setConfirmRequestedOffer({
+        offer,
+        remaining,
+        pendingCount: meta.totalActivePending,
+      });
+      return;
+    }
+    openGoodsRequestModal(offer, remaining);
+  };
 
   const visibleGoods = state.goodsDonations.filter((g) => {
     const provider = state.organisations.find((o) => o.id === g.providerOrganisationId);
@@ -546,6 +901,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
         {visibleGoods.map((offer) => {
           const remaining = getGoodsRemainingQuantity(offer, state.goodsDonationRequests);
           const donorOrg = getProviderOrg(offer.providerOrganisationId);
+          const reqMeta = getGoodsMeta(offer);
           return (
             <div
               key={offer.id}
@@ -561,9 +917,24 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                   <span className="text-xs font-semibold text-forest-800">
                     {getProviderName(offer.providerOrganisationId)}
                   </span>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     <StatusBadge status="PENDING" label={offer.category} />
-                    <StatusBadge status={offer.status} />
+                    <StatusBadge
+                      status="ACTIVE"
+                      label={offer.status === 'PARTIALLY_ALLOCATED' ? 'ACTIVE • PARTIAL' : 'ACTIVE'}
+                    />
+                    {reqMeta.isRequested && (
+                      <StatusBadge
+                        status="REQUESTED"
+                        label={
+                          reqMeta.myProviderOffer
+                            ? 'REQUESTED • OFFER TO YOU'
+                            : reqMeta.myActiveReq
+                              ? 'REQUESTED • YOUR TRUST'
+                              : `REQUESTED (${reqMeta.totalActivePending})`
+                        }
+                      />
+                    )}
                   </div>
                 </div>
                 <h3 className="text-base font-bold text-navy-900">{offer.itemName}</h3>
@@ -588,12 +959,12 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                 {canDonate && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setRequestOffer(offer);
-                      setReqQty(Math.min(remaining, 25));
-                      setLinkedReqId('');
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
+                    onClick={() => handleRequestGoodsClick(offer, remaining)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-xs font-semibold text-white ${
+                      reqMeta.hasOtherPending
+                        ? 'bg-[#B45309] hover:bg-[#92400E]'
+                        : 'bg-[#126B43] hover:bg-[#0E5837]'
+                    }`}
                   >
                     <Send className="h-3.5 w-3.5" /> Request Goods
                   </button>
@@ -619,6 +990,13 @@ export const NgoAvailableGoodsPage: React.FC = () => {
       >
         {requestOffer && (
           <form onSubmit={handleRequestSubmit} className="space-y-4">
+            {getGoodsMeta(requestOffer).hasOtherPending && (
+              <div className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2]/70 px-3 py-2 text-xs text-[#7B4F08]">
+                <strong>Already Requested:</strong> Another trust currently has{' '}
+                <strong>{getGoodsMeta(requestOffer).totalActivePending}</strong> pending request(s)
+                on these goods. Your request will be queued for the donor.
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
                 Requested Quantity ({requestOffer.quantityUnit}) *
@@ -690,6 +1068,26 @@ export const NgoAvailableGoodsPage: React.FC = () => {
           </form>
         )}
       </Modal>
+
+      <AlreadyRequestedConfirmModal
+        open={Boolean(confirmRequestedOffer)}
+        itemTitle={confirmRequestedOffer?.offer.itemName ?? ''}
+        itemKind="goods"
+        pendingCount={confirmRequestedOffer?.pendingCount ?? 1}
+        onCancel={() => setConfirmRequestedOffer(null)}
+        onConfirm={() => {
+          if (!confirmRequestedOffer) return;
+          const target = confirmRequestedOffer;
+          setConfirmRequestedOffer(null);
+          openGoodsRequestModal(target.offer, target.remaining);
+        }}
+      />
+
+      <SelfRequestNoticeModal
+        notice={selfReqNotice}
+        onClose={() => setSelfReqNotice(null)}
+        onNavigate={navigate}
+      />
     </div>
   );
 };

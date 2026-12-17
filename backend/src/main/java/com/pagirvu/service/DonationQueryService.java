@@ -15,6 +15,7 @@ import com.pagirvu.exception.ForbiddenActionException;
 import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
 import com.pagirvu.repository.DonationRepository;
+import com.pagirvu.repository.DonationRequestRepository;
 import com.pagirvu.security.AuthenticatedUser;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
@@ -28,12 +29,14 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
 public class DonationQueryService {
 
     private final DonationRepository donationRepository;
+    private final DonationRequestRepository donationRequestRepository;
     private final ProviderService providerService;
     private final NgoService ngoService;
     private final DistrictService districtService;
@@ -41,12 +44,14 @@ public class DonationQueryService {
 
     public DonationQueryService(
             DonationRepository donationRepository,
+            DonationRequestRepository donationRequestRepository,
             ProviderService providerService,
             NgoService ngoService,
             DistrictService districtService,
             DonationMapper donationMapper
     ) {
         this.donationRepository = donationRepository;
+        this.donationRequestRepository = donationRequestRepository;
         this.providerService = providerService;
         this.ngoService = ngoService;
         this.districtService = districtService;
@@ -113,8 +118,13 @@ public class DonationQueryService {
             totalElements = page.getTotalElements();
         }
 
+        Map<UUID, Integer> activeRequestCounts = donationRequestRepository.countActivePendingByDonationIds(
+                content.stream().map(Donation::getId).toList());
         List<DonationResponse> mapped = content.stream()
-                .map(d -> donationMapper.toDonationResponse(d, d.getDonationType() == DonationType.FOOD ? viewerNgo : null))
+                .map(d -> donationMapper.toDonationResponse(
+                        d,
+                        d.getDonationType() == DonationType.FOOD ? viewerNgo : null,
+                        activeRequestCounts.getOrDefault(d.getId(), 0)))
                 .toList();
 
         return PagedResponse.of(new PageImpl<>(mapped, pageable, totalElements));
@@ -149,7 +159,9 @@ public class DonationQueryService {
         NgoProfile distanceTarget = donation.getDonationType() == DonationType.FOOD
                 ? (viewerNgo != null ? viewerNgo : donation.getTargetNgo())
                 : null;
-        return donationMapper.toDonationResponse(donation, distanceTarget);
+        int activeCount = (int) donationRequestRepository.countByDonationIdAndRequestStatusIn(
+                donation.getId(), DonationRequestRepository.ACTIVE_PENDING_STATUSES);
+        return donationMapper.toDonationResponse(donation, distanceTarget, activeCount);
     }
 
     @Transactional(readOnly = true)
@@ -158,8 +170,13 @@ public class DonationQueryService {
         Page<Donation> page = type != null
                 ? donationRepository.findByProviderIdAndDonationTypeOrderByCreatedAtDesc(provider.getId(), type, pageable)
                 : donationRepository.findByProviderIdOrderByCreatedAtDesc(provider.getId(), pageable);
+        Map<UUID, Integer> activeRequestCounts = donationRequestRepository.countActivePendingByDonationIds(
+                page.getContent().stream().map(Donation::getId).toList());
 
         return PagedResponse.fromPage(page,
-                d -> donationMapper.toDonationResponse(d, d.getDonationType() == DonationType.FOOD ? d.getTargetNgo() : null));
+                d -> donationMapper.toDonationResponse(
+                        d,
+                        d.getDonationType() == DonationType.FOOD ? d.getTargetNgo() : null,
+                        activeRequestCounts.getOrDefault(d.getId(), 0)));
     }
 }

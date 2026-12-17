@@ -15,6 +15,7 @@ const STATUS_STYLES: Record<string, string> = {
 
   // Pending / Amber
   PENDING: 'bg-[#FFF0D2] text-[#94600A] border-[#F6DFB0]',
+  REQUESTED: 'bg-[#FFF0D2] text-[#94600A] border-[#F6DFB0]',
   REVISION_PROPOSED: 'bg-[#FFF0D2] text-[#94600A] border-[#F6DFB0]',
   PARTIALLY_ALLOCATED: 'bg-[#FFF0D2] text-[#94600A] border-[#F6DFB0]',
   PARTIALLY_FULFILLED: 'bg-[#FFF0D2] text-[#94600A] border-[#F6DFB0]',
@@ -54,6 +55,7 @@ const DOT_COLORS: Record<string, string> = {
   FULFILLED: 'bg-[#176B3C]',
   DISCREPANCY_RESOLVED: 'bg-[#176B3C]',
   PENDING: 'bg-[#94600A]',
+  REQUESTED: 'bg-[#94600A]',
   REVISION_PROPOSED: 'bg-[#94600A]',
   PARTIALLY_ALLOCATED: 'bg-[#94600A]',
   PARTIALLY_FULFILLED: 'bg-[#94600A]',

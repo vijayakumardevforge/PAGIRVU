@@ -226,6 +226,11 @@ public class ExtendedWorkflowService {
         req.setRequestMessage(StringUtils.hasText(reqDto.note()) ? reqDto.note().trim() : "Provider offered fulfilment");
         req.setRequestStatus(RequestStatus.PENDING);
 
+        if (donation.getDonationStatus() == DonationStatus.AVAILABLE) {
+            donation.setDonationStatus(DonationStatus.REQUESTED);
+            donationRepository.save(donation);
+        }
+
         DonationRequest saved = requestRepository.save(req);
         auditLogService.logAction(provider.getUser(), "PROVIDER_OFFERED_REQUIREMENT", "DONATION_REQUEST",
                 saved.getId().toString(), "Provider offered quantity " + reqDto.proposedQuantity() + " for requirement.");

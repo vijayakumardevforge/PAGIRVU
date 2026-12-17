@@ -274,6 +274,28 @@ class FoodAndGoodsDonationIntegrationTest extends BaseIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of("requestedQuantity", 20))))
                 .andExpect(status().isCreated());
 
+        // Chennai NGO now sees activeRequestCount >= 1 and REQUESTED status, and can STILL submit a request
+        String chennaiSyncAfterReq = mockMvc.perform(get("/api/v1/workspace/sync")
+                        .header("Authorization", "Bearer " + ngoChennaiToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode chennaiDonations = objectMapper.readTree(chennaiSyncAfterReq).get("donations");
+        boolean foundRequestedWithCount = false;
+        for (JsonNode d : chennaiDonations) {
+            if (chennai60FoodId.equals(d.get("id").asText())) {
+                assertThat(d.get("donationStatus").asText()).isEqualTo("REQUESTED");
+                assertThat(d.get("activeRequestCount").asInt()).isEqualTo(1);
+                foundRequestedWithCount = true;
+            }
+        }
+        assertThat(foundRequestedWithCount).isTrue();
+
+        mockMvc.perform(post("/api/v1/donations/" + chennai60FoodId + "/requests")
+                        .header("Authorization", "Bearer " + ngoChennaiToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("requestedQuantity", 15))))
+                .andExpect(status().isCreated());
+
         // Madurai NGO (~422 km from Chennai) is outside 60 km -> does NOT see Chennai food, CAN see Madurai food!
         String mduSync = mockMvc.perform(get("/api/v1/workspace/sync")
                         .header("Authorization", "Bearer " + ngoMaduraiToken))

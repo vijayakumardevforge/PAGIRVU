@@ -130,6 +130,14 @@ public class DonationMapper {
     }
 
     public DonationResponse toDonationResponse(Donation donation, NgoProfile viewerNgoOrNull) {
+        return toDonationResponse(donation, viewerNgoOrNull, 0);
+    }
+
+    public DonationResponse toDonationResponse(
+            Donation donation,
+            NgoProfile viewerNgoOrNull,
+            int activeRequestCount
+    ) {
         boolean isFood = donation.getDonationType() == DonationType.FOOD;
         DistanceInfoResponse distanceInfo = isFood ? buildFoodDistanceInfo(donation, viewerNgoOrNull) : null;
 
@@ -148,6 +156,7 @@ public class DonationMapper {
                 isFood ? donation.getLatitude() : null,
                 isFood ? donation.getLongitude() : null,
                 donation.getDonationStatus(),
+                Math.max(0, activeRequestCount),
                 donation.getAvailableUntil(),
                 isFood ? toFoodDetailsResponse(donation.getFoodDetails()) : null,
                 isFood ? null : toGoodsDetailsResponse(donation.getGoodsDetails()),
