@@ -13,19 +13,26 @@ import {
   formatDate,
   GOODS_CATEGORIES,
   GOODS_UNITS,
-  MEAL_CATEGORIES,
   toDateInputValue,
 } from '../../utils/format';
+import {
+  getDefaultAvailableMealForDate,
+  isMealSlotPassedForDate,
+  isSameLocalDate,
+  MEAL_WINDOWS,
+} from '../../utils/mealTiming';
 
 export const NgoFoodRequirementsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
   const [openCreate, setOpenCreate] = useState(false);
 
   const [title, setTitle] = useState('');
-  const [mealCategory, setMealCategory] = useState<MealCategory>('LUNCH');
   const [requiredDate, setRequiredDate] = useState(() =>
     toDateInputValue(new Date(Date.now() + 3 * 86400000)),
   );
+  const [mealCategory, setMealCategory] = useState<MealCategory>('LUNCH');
+  const [showSameDayTimings, setShowSameDayTimings] = useState(true);
+  const [reqFormError, setReqFormError] = useState('');
   const [requiredQuantity, setRequiredQuantity] = useState(50);
   const [quantityUnit, setQuantityUnit] = useState<FoodUnit>('SERVINGS');
   const [estimatedPeople, setEstimatedPeople] = useState(50);
@@ -38,12 +45,30 @@ export const NgoFoodRequirementsPage: React.FC = () => {
     currentOrganisation.verificationStatus === 'APPROVED' &&
     currentOrganisation.organisationStatus === 'ACTIVE';
 
+  const todayDateStr = toDateInputValue(new Date());
+  const requestingForToday = isSameLocalDate(requiredDate);
+
+  const handleRequiredDateChange = (nextDate: string) => {
+    setRequiredDate(nextDate);
+    setReqFormError('');
+    if (isMealSlotPassedForDate(mealCategory, nextDate)) {
+      setMealCategory(getDefaultAvailableMealForDate(nextDate));
+    }
+  };
+
   const myReqs = state.foodRequirements.filter(
     (r) => r.ngoOrganisationId === currentOrganisation.id,
   );
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setReqFormError('');
+    if (isMealSlotPassedForDate(mealCategory, requiredDate)) {
+      setReqFormError(
+        'That meal window has already passed for today. Please select an upcoming meal or pick tomorrow.',
+      );
+      return;
+    }
     const ok = await runAsyncAction(() =>
       pagirvuApiService.createFoodOrGoodsRequirement({
         donationType: 'FOOD',
@@ -139,11 +164,19 @@ export const NgoFoodRequirementsPage: React.FC = () => {
 
       <Modal
         open={openCreate}
-        onClose={() => setOpenCreate(false)}
+        onClose={() => {
+          setOpenCreate(false);
+          setReqFormError('');
+        }}
         title="Publish Food Requirement"
         maxWidth="lg"
       >
         <form onSubmit={handleCreate} className="space-y-4">
+          {reqFormError && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              {reqFormError}
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
@@ -159,32 +192,76 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Meal Category *</label>
-              <select
-                value={mealCategory}
-                onChange={(e) => setMealCategory(e.target.value as MealCategory)}
-                className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
-              >
-                {MEAL_CATEGORIES.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-            <div>
               <label className="block text-xs font-medium text-[#46524E]">Required Date *</label>
               <input
                 type="date"
                 required
+                min={todayDateStr}
                 value={requiredDate}
-                onChange={(e) => setRequiredDate(e.target.value)}
+                onChange={(e) => handleRequiredDateChange(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-medium text-[#46524E]">
+                Meal Category *
+              </label>
+              {requestingForToday && (
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[#5B6763]">
+                  <input
+                    type="checkbox"
+                    checked={showSameDayTimings}
+                    onChange={(e) => setShowSameDayTimings(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-[#126B43]"
+                  />
+                  Show today&apos;s meal timings
+                </label>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {MEAL_WINDOWS.map((m) => {
+                const passed =
+                  requestingForToday && isMealSlotPassedForDate(m.value, requiredDate);
+                const selected = mealCategory === m.value;
+                return (
+                  <button
+                    key={m.value}
+                    type="button"
+                    disabled={passed}
+                    onClick={() => {
+                      setMealCategory(m.value);
+                      setReqFormError('');
+                    }}
+                    className={`rounded-lg border px-3 py-2 text-left transition ${
+                      passed
+                        ? 'cursor-not-allowed border-[#E5E9E6] bg-[#F7F8F6] opacity-45 blur-[0.6px] select-none'
+                        : selected
+                          ? 'border-[#126B43] bg-[#F2FAF5] ring-1 ring-[#126B43]/25'
+                          : 'border-[#D8DFDA] bg-white hover:border-[#9EB8AA]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-semibold text-[#182329]">{m.label}</span>
+                      {passed && (
+                        <span className="rounded bg-[#E5E9E6] px-1.5 py-0.5 text-[10px] font-medium text-[#64716D]">
+                          Passed
+                        </span>
+                      )}
+                    </div>
+                    {requestingForToday && showSameDayTimings && (
+                      <div className="mt-0.5 text-[11px] text-[#5B6763]">{m.windowLabel}</div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
               <input

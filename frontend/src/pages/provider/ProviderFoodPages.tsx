@@ -36,6 +36,10 @@ import {
   toDateInputValue,
   toDateTimeInputValue,
 } from '../../utils/format';
+import {
+  getMealWindowSpec,
+  isMealSlotPassedForDate,
+} from '../../utils/mealTiming';
 
 interface ServingArrangementSelectorProps {
   value: ServingArrangement | '';
@@ -533,6 +537,9 @@ export const ProviderAddFoodPage: React.FC = () => {
   }, []);
 
   const [safetyAccepted, setSafetyAccepted] = useState(true);
+  const [mealCategory, setMealCategory] = useState<MealCategory>('LUNCH');
+  const [availabilityDate, setAvailabilityDate] = useState(initialDates.availabilityDate);
+  const [staleMealFreshConfirmed, setStaleMealFreshConfirmed] = useState(false);
   const [servingArrangement, setServingArrangement] = useState<ServingArrangement | ''>('');
   const [servingArrangementOther, setServingArrangementOther] = useState('');
   const [allowCrossDistrict, setAllowCrossDistrict] = useState(false);
@@ -540,6 +547,9 @@ export const ProviderAddFoodPage: React.FC = () => {
   const [error, setError] = useState('');
 
   if (!currentUser || !currentOrganisation) return null;
+
+  const pastMealWindowToday = isMealSlotPassedForDate(mealCategory, availabilityDate);
+  const mealWindowInfo = getMealWindowSpec(mealCategory);
 
   const canDonate =
     currentOrganisation.verificationStatus === 'APPROVED' &&
@@ -583,6 +593,12 @@ export const ProviderAddFoodPage: React.FC = () => {
     }
     if (servingArrangement === 'OTHER' && !servingArrangementOther.trim()) {
       setError('Please describe the serving arrangement when Other is selected.');
+      return;
+    }
+    if (isMealSlotPassedForDate(mealCategory, availabilityDate) && !staleMealFreshConfirmed) {
+      setError(
+        `It is past ${mealWindowInfo.label} hours (${mealWindowInfo.windowLabel}) today. Please tick the confirmation that this food is still fresh, otherwise do not add this listing.`,
+      );
       return;
     }
     const prepDate = new Date(preparationDatetime);
@@ -706,7 +722,11 @@ export const ProviderAddFoodPage: React.FC = () => {
               <label className="block text-xs font-medium text-[#46524E]">Meal Category *</label>
               <select
                 name="mealCategory"
-                defaultValue="LUNCH"
+                value={mealCategory}
+                onChange={(e) => {
+                  setMealCategory(e.target.value as MealCategory);
+                  setStaleMealFreshConfirmed(false);
+                }}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 {MEAL_CATEGORIES.map((m) => (
@@ -736,6 +756,31 @@ export const ProviderAddFoodPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {pastMealWindowToday && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 space-y-2">
+              <p className="font-semibold text-amber-900">
+                Earlier-Meal Freshness Confirmation Required *
+              </p>
+              <p>
+                <strong>{mealWindowInfo.label}</strong> hours ({mealWindowInfo.windowLabel}) have
+                already passed for {availabilityDate}. Only add this food if it was properly
+                preserved and is <strong>still fresh</strong> — otherwise do not add it.
+              </p>
+              <label className="inline-flex cursor-pointer items-start gap-2 font-semibold text-[#182329]">
+                <input
+                  type="checkbox"
+                  checked={staleMealFreshConfirmed}
+                  onChange={(e) => setStaleMealFreshConfirmed(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-amber-500 accent-[#126B43]"
+                />
+                <span>
+                  I confirm this {mealWindowInfo.label.toLowerCase()} food is still fresh, properly
+                  stored, and safe to serve right now.
+                </span>
+              </label>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
@@ -785,7 +830,12 @@ export const ProviderAddFoodPage: React.FC = () => {
                 name="availabilityDate"
                 type="date"
                 required
-                defaultValue={initialDates.availabilityDate}
+                min={initialDates.availabilityDate}
+                value={availabilityDate}
+                onChange={(e) => {
+                  setAvailabilityDate(e.target.value);
+                  setStaleMealFreshConfirmed(false);
+                }}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
@@ -932,7 +982,13 @@ export const ProviderAddFoodPage: React.FC = () => {
             </Link>
             <button
               type="submit"
-              className="rounded-lg bg-[#126B43] px-6 py-2 text-sm font-semibold text-white hover:bg-[#0E5837]"
+              disabled={pastMealWindowToday && !staleMealFreshConfirmed}
+              title={
+                pastMealWindowToday && !staleMealFreshConfirmed
+                  ? 'Confirm that earlier-meal food is still fresh above to publish'
+                  : undefined
+              }
+              className="rounded-lg bg-[#126B43] px-6 py-2 text-sm font-semibold text-white hover:bg-[#0E5837] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Publish Food Listing
             </button>

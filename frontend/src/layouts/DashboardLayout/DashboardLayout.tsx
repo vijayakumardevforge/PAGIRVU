@@ -7,6 +7,7 @@ import {
   Building2,
   ChevronDown,
   ClipboardList,
+  Clock,
   FileCheck2,
   HeartHandshake,
   History,
@@ -75,6 +76,37 @@ function getInitials(name?: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
+
+const LiveDigitalClock: React.FC = () => {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const timeLabel = now.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  });
+
+  return (
+    <div
+      title={now.toLocaleDateString('en-IN', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })}
+      className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-2.5 text-[12px] font-semibold tabular-nums text-[#182329]"
+    >
+      <Clock className="h-3.5 w-3.5 text-[#126B43]" aria-hidden="true" />
+      <span>{timeLabel}</span>
+    </div>
+  );
+};
 
 export const DashboardLayout: React.FC = () => {
   const { state, currentUser, currentOrganisation, isSyncing, logoutSession, refreshWorkspace } =
@@ -1019,6 +1051,9 @@ export const DashboardLayout: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {/* Live Digital Clock */}
+              <LiveDigitalClock />
 
               {/* Functional Notifications Bell */}
               <div ref={notifRef} className="relative">
