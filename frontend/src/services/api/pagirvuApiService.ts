@@ -338,13 +338,16 @@ export const pagirvuApiService = {
       upiId?: string;
       upiQrFile?: File | null;
       officialDonationInstructions?: string;
+      expectReverification?: boolean;
     },
   ): Promise<string> {
+    let returnedStatus: string | undefined;
     if (orgType === 'PROVIDER') {
-      await apiRequest('/providers/me', {
+      const updated = await apiRequest<{ verificationStatus?: string }>('/providers/me', {
         method: 'PUT',
         body: JSON.stringify({
           providerName: data.name.trim(),
+          providerClassification: data.providerClassification || null,
           offersFood: data.offersFood,
           offersGoods: data.offersGoods,
           registrationNumber: data.registrationNumber.trim(),
@@ -359,8 +362,9 @@ export const pagirvuApiService = {
               : {}),
         }),
       });
+      returnedStatus = updated?.verificationStatus;
     } else {
-      await apiRequest('/ngos/me', {
+      const updated = await apiRequest<{ verificationStatus?: string }>('/ngos/me', {
         method: 'PUT',
         body: JSON.stringify({
           trustName: data.name.trim(),
@@ -378,6 +382,7 @@ export const pagirvuApiService = {
           acceptsMoneyDonations: data.acceptsMoneyDonations,
         }),
       });
+      returnedStatus = updated?.verificationStatus;
       const followUps: Promise<unknown>[] = [];
       if (data.acceptsMoneyDonations && data.bankName && data.accountNumber && !data.accountNumber.includes('*')) {
         followUps.push(
@@ -408,6 +413,9 @@ export const pagirvuApiService = {
       if (followUps.length > 0) {
         await Promise.all(followUps);
       }
+    }
+    if (data.expectReverification && returnedStatus === 'PENDING') {
+      return 'Profile updated and sent to Admin Verification Queue (Pending).';
     }
     return 'Profile details updated successfully.';
   },

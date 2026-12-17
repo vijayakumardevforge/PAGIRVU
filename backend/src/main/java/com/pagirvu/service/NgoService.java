@@ -15,6 +15,7 @@ import com.pagirvu.repository.NgoProfileRepository;
 import com.pagirvu.repository.VerificationDocumentRepository;
 import com.pagirvu.storage.PrivateFileStorageService;
 import com.pagirvu.util.CoordinateUtils;
+import com.pagirvu.util.IstClock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -78,11 +80,20 @@ public class NgoService {
             }
         }
 
-        ngo.setTrustName(request.trustName().trim());
+        String nextTrustName = request.trustName().trim();
+        String nextAddress = request.address().trim();
+        String nextRegDetails = request.registrationDetails().trim();
+
+        boolean sensitiveChanged =
+                !Objects.equals(normalizeStr(ngo.getTrustName()), nextTrustName)
+                        || !Objects.equals(normalizeStr(ngo.getAddress()), nextAddress)
+                        || !Objects.equals(normalizeStr(ngo.getRegistrationDetails()), nextRegDetails);
+
+        ngo.setTrustName(nextTrustName);
         ngo.setContactPerson(request.contactPerson().trim());
         ngo.setContactEmail(request.contactEmail().trim().toLowerCase());
         ngo.setContactPhone(request.contactPhone().trim());
-        ngo.setAddress(request.address().trim());
+        ngo.setAddress(nextAddress);
         Double[] resolvedCoords = CoordinateUtils.resolveUpdatedPair(
                 ngo.getLatitude(),
                 ngo.getLongitude(),
@@ -92,16 +103,40 @@ public class NgoService {
         );
         ngo.setLatitude(resolvedCoords[0]);
         ngo.setLongitude(resolvedCoords[1]);
-        ngo.setRegistrationDetails(request.registrationDetails().trim());
+        ngo.setRegistrationDetails(nextRegDetails);
         if (request.acceptsMoneyDonations() != null) {
             ngo.setAcceptsMoneyDonations(request.acceptsMoneyDonations());
         }
 
+        boolean reverificationTriggered = false;
+        if (sensitiveChanged
+                && (ngo.getVerificationStatus() == VerificationStatus.VERIFIED
+                || ngo.getVerificationStatus() == VerificationStatus.UNDER_REVIEW
+                || (ngo.getVerificationStatus() == VerificationStatus.REJECTED
+                        && !verificationDocumentRepository.findByNgoIdOrderByUploadedAtDesc(ngo.getId()).isEmpty()))) {
+            ngo.setVerificationStatus(VerificationStatus.PENDING);
+            ngo.setRejectionReason(null);
+            ngo.setReviewedAt(null);
+            ngo.setSubmittedForReviewAt(IstClock.now());
+            reverificationTriggered = true;
+        }
+
         NgoProfile saved = ngoProfileRepository.save(ngo);
-        auditLogService.logAction(saved.getUser(), "NGO_PROFILE_UPDATED", "NGO_PROFILE",
-                saved.getId().toString(), "Updated NGO profile details.");
+        auditLogService.logAction(
+                saved.getUser(),
+                reverificationTriggered ? "NGO_REVERIFICATION_TRIGGERED" : "NGO_PROFILE_UPDATED",
+                "NGO_PROFILE",
+                saved.getId().toString(),
+                reverificationTriggered
+                        ? "Modified sensitive NGO details; reset verification status to PENDING for Admin review."
+                        : "Updated NGO profile details."
+        );
 
         return profileMapper.toNgoResponse(saved);
+    }
+
+    private static String normalizeStr(String value) {
+        return value == null ? "" : value.trim();
     }
 
     @Transactional
@@ -131,8 +166,14 @@ public class NgoService {
         doc.setVerificationStatus(VerificationStatus.PENDING);
         VerificationDocument savedDoc = verificationDocumentRepository.save(doc);
 
-        if (ngo.getVerificationStatus() == VerificationStatus.REJECTED) {
+        if (ngo.getVerificationStatus() == VerificationStatus.VERIFIED
+                || ngo.getVerificationStatus() == VerificationStatus.REJECTED
+                || ngo.getVerificationStatus() == VerificationStatus.UNDER_REVIEW
+                || ngo.getVerificationStatus() == VerificationStatus.PENDING) {
             ngo.setVerificationStatus(VerificationStatus.PENDING);
+            ngo.setRejectionReason(null);
+            ngo.setReviewedAt(null);
+            ngo.setSubmittedForReviewAt(IstClock.now());
             ngoProfileRepository.save(ngo);
         }
 

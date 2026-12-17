@@ -46,9 +46,13 @@ export const AdminVerificationPage: React.FC = () => {
 
   const pendingQueue = useMemo(
     () =>
-      state.organisations.filter(
-        (o) => o.verificationStatus === 'PENDING' && o.submittedForReviewAt !== null,
-      ),
+      state.organisations
+        .filter((o) => o.verificationStatus === 'PENDING' && o.submittedForReviewAt !== null)
+        .sort(
+          (a, b) =>
+            new Date(b.submittedForReviewAt ?? 0).getTime() -
+            new Date(a.submittedForReviewAt ?? 0).getTime(),
+        ),
     [state.organisations],
   );
   const underReviewList = useMemo(

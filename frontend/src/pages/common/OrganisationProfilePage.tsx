@@ -113,7 +113,12 @@ export const OrganisationProfilePage: React.FC = () => {
           ? 'AADHAAR_CARD'
           : 'ORG_REGISTRATION',
     );
-  }, [currentOrganisation?.id, currentOrganisation?.acceptsMoneyDonations]);
+  }, [
+    currentOrganisation?.id,
+    currentOrganisation?.updatedAt,
+    currentOrganisation?.verificationStatus,
+    currentOrganisation?.acceptsMoneyDonations,
+  ]);
 
   const [docType, setDocType] = useState<DocumentType>(
     currentOrganisation?.organisationType === 'NGO'
@@ -171,6 +176,7 @@ export const OrganisationProfilePage: React.FC = () => {
         contactEmail,
         contactPhone,
         contactPerson,
+        expectReverification: currentOrganisation.verificationStatus === 'APPROVED' && sensitiveChanged,
         ...(currentOrganisation.organisationType === 'NGO'
           ? { acceptsMoneyDonations, ...(acceptsMoneyDonations ? trustPayment : {}) }
           : {}),
@@ -824,7 +830,7 @@ export const OrganisationProfilePage: React.FC = () => {
         onClose={() => setConfirmSensitiveSave(false)}
         onConfirm={performSave}
         title="Trigger Admin Re-Verification?"
-        message="You modified sensitive organisation details (name, registration number, address, or provider capabilities). Saving these changes resets verification_status to PENDING until an Admin reviews your resubmission."
+        message="You modified sensitive organisation details (name, registration number, address, or provider capabilities). Saving these changes resets your verification status to Pending and queues your organisation for Admin review."
         confirmLabel="Save & Trigger Re-Verification"
         tone="primary"
       />

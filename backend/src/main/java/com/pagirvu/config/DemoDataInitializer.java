@@ -433,6 +433,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         ngo.setAcceptsMoneyDonations(acceptsMoneyDonations);
         ngo.setVerificationStatus(verificationStatus);
         ngo.setRejectionReason(rejectionReason);
+        ngo.setSubmittedForReviewAt(IstClock.now());
+        ngo.setReviewedAt(verificationStatus == VerificationStatus.PENDING ? null : IstClock.now());
         return ngoRepository.save(ngo);
     }
 

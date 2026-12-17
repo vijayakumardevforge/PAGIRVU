@@ -40,13 +40,13 @@ class GeoLocationAndDistanceIntegrationTest extends BaseIntegrationTest {
         );
         String ngoToken = ngoAuth.get("accessToken").asText();
 
-        // NGO profile update WITHOUT passing latitude/longitude must preserve existing pinned coordinates
+        // NGO non-sensitive profile update WITHOUT passing latitude/longitude must preserve existing pinned coordinates and keep VERIFIED status
         Map<String, Object> ngoUpdateWithoutCoords = new LinkedHashMap<>();
         ngoUpdateWithoutCoords.put("trustName", "Border Care Trust");
         ngoUpdateWithoutCoords.put("contactPerson", "Selvamani D");
         ngoUpdateWithoutCoords.put("contactEmail", uniqueEmail("contact.ngo"));
         ngoUpdateWithoutCoords.put("contactPhone", "+919840866778");
-        ngoUpdateWithoutCoords.put("address", "GST Main Road, Vandalur, Chengalpattu 600048");
+        ngoUpdateWithoutCoords.put("address", "Main Road, Chengalpattu");
         ngoUpdateWithoutCoords.put("registrationDetails", "TN-TRUST-2026-001");
 
         mockMvc.perform(put("/api/v1/ngos/me")

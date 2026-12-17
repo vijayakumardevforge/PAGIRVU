@@ -337,4 +337,112 @@ class VerificationAndPaymentPrivacyIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(VALID_PNG_BYTES));
     }
+
+    @Test
+    void revertsVerifiedNgoAndProviderToPendingQueueWhenSensitiveDetailsChange() throws Exception {
+        String adminJwt = adminToken();
+
+        // 1) NGO contact & pin-only edit keeps VERIFIED; address change triggers PENDING + submittedForReviewAt
+        String ngoEmail = uniqueEmail("reverify_ngo");
+        String ngoToken = registerVerifiedNgo(ngoEmail, "Agaram Trust", "Tenkasi", 8.96, 77.31)
+                .get("accessToken").asText();
+
+        JsonNode ngoBefore = objectMapper.readTree(
+                mockMvc.perform(get("/api/v1/ngos/me").header("Authorization", "Bearer " + ngoToken))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString()
+        );
+        String ngoId = ngoBefore.get("id").asText();
+        assertThat(ngoBefore.get("verificationStatus").asText()).isEqualTo("VERIFIED");
+
+        // Non-sensitive update: change contact phone and GPS pin only (keep trustName, address, registrationDetails identical)
+        mockMvc.perform(put("/api/v1/ngos/me")
+                        .header("Authorization", "Bearer " + ngoToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "trustName", "Agaram Trust",
+                                "contactPerson", "Selvamani D",
+                                "contactEmail", ngoEmail,
+                                "contactPhone", "+919840800001",
+                                "districtName", "Tenkasi",
+                                "address", "Main Road, Tenkasi",
+                                "latitude", 8.97949,
+                                "longitude", 77.29650,
+                                "registrationDetails", "TN-TRUST-2026-001"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"))
+                .andExpect(jsonPath("$.latitude").value(8.97949));
+
+        // Sensitive update: change address -> resets to PENDING and sets submittedForReviewAt for Admin queue
+        mockMvc.perform(put("/api/v1/ngos/me")
+                        .header("Authorization", "Bearer " + ngoToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "trustName", "Agaram Trust",
+                                "contactPerson", "Selvamani D",
+                                "contactEmail", ngoEmail,
+                                "contactPhone", "+919840800001",
+                                "districtName", "Tenkasi",
+                                "address", "Kuthukal Valasai, Tenkasi, 627805",
+                                "latitude", 8.97949,
+                                "longitude", 77.29650,
+                                "registrationDetails", "TN-TRUST-2026-001"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("PENDING"))
+                .andExpect(jsonPath("$.submittedForReviewAt").isNotEmpty());
+
+        JsonNode adminSyncAfterNgoEdit = objectMapper.readTree(
+                mockMvc.perform(get("/api/v1/workspace/sync").header("Authorization", "Bearer " + adminJwt))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString()
+        );
+        JsonNode syncedNgo = null;
+        for (JsonNode n : adminSyncAfterNgoEdit.get("ngos")) {
+            if (ngoId.equals(n.get("id").asText())) {
+                syncedNgo = n;
+                break;
+            }
+        }
+        assertThat(syncedNgo).isNotNull();
+        assertThat(syncedNgo.get("verificationStatus").asText()).isEqualTo("PENDING");
+        assertThat(syncedNgo.get("submittedForReviewAt").isNull()).isFalse();
+
+        // Admin re-approves NGO
+        mockMvc.perform(post("/api/v1/admin/ngos/" + ngoId + "/review")
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("verificationStatus", "VERIFIED"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"))
+                .andExpect(jsonPath("$.reviewedAt").isNotEmpty());
+
+        // 2) Provider sensitive change resets VERIFIED -> PENDING + enters Admin /verifications?status=PENDING
+        String provEmail = uniqueEmail("reverify_prov");
+        String provToken = registerVerifiedProvider(provEmail, "Tenkasi", 8.96, 77.31)
+                .get("accessToken").asText();
+        String provId = objectMapper.readTree(
+                mockMvc.perform(get("/api/v1/providers/me").header("Authorization", "Bearer " + provToken))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString()
+        ).get("id").asText();
+
+        mockMvc.perform(put("/api/v1/providers/me")
+                        .header("Authorization", "Bearer " + provToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "address", "New Madurai Highway, Tenkasi - 627811",
+                                "providerClassification", "BOTH"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("PENDING"))
+                .andExpect(jsonPath("$.providerClassification").value("BOTH"))
+                .andExpect(jsonPath("$.submittedForReviewAt").isNotEmpty());
+
+        mockMvc.perform(post("/api/v1/admin/verifications/" + provId + "/approve")
+                        .header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationStatus").value("VERIFIED"));
+    }
 }

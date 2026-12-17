@@ -90,6 +90,8 @@ export interface BackendNgoDto {
   acceptsMoneyDonations?: boolean;
   verificationStatus: 'PENDING' | 'UNDER_REVIEW' | 'VERIFIED' | 'REJECTED';
   rejectionReason: string | null;
+  submittedForReviewAt?: string | null;
+  reviewedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -438,10 +440,12 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
       upiQrCodeFileName: pay?.qrOriginalFilename ?? undefined,
       verificationStatus: mapVerificationStatus(n.verificationStatus),
       organisationStatus: accountStatus === 'ACTIVE' ? 'ACTIVE' : accountStatus,
-      submittedForReviewAt: docs.length > 0 ? n.createdAt : n.verificationStatus === 'VERIFIED' ? n.createdAt : null,
+      submittedForReviewAt:
+        n.submittedForReviewAt ??
+        (docs.length > 0 ? n.createdAt : n.verificationStatus === 'VERIFIED' ? n.createdAt : null),
       rejectionReason: n.rejectionReason,
       statusNote: null,
-      verifiedAt: n.verificationStatus === 'VERIFIED' ? n.updatedAt : null,
+      verifiedAt: n.reviewedAt ?? (n.verificationStatus === 'VERIFIED' ? n.updatedAt : null),
       createdAt: n.createdAt,
       updatedAt: n.updatedAt,
     };

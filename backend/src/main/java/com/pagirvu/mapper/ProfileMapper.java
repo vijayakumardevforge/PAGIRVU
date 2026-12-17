@@ -78,6 +78,8 @@ public class ProfileMapper {
                 profile.isAcceptsMoneyDonations(),
                 profile.getVerificationStatus(),
                 profile.getRejectionReason(),
+                profile.getSubmittedForReviewAt(),
+                profile.getReviewedAt(),
                 profile.getCreatedAt(),
                 profile.getUpdatedAt()
         );

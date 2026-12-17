@@ -238,12 +238,15 @@ public class AdminService {
             throw new BadRequestException("A rejection reason is required when rejecting an NGO verification.");
         }
 
+        OffsetDateTime now = IstClock.now();
         ngo.setVerificationStatus(req.verificationStatus());
         ngo.setRejectionReason(req.verificationStatus() == VerificationStatus.REJECTED
                 ? req.rejectionReason().trim() : null);
+        if (req.verificationStatus() == VerificationStatus.VERIFIED || req.verificationStatus() == VerificationStatus.REJECTED) {
+            ngo.setReviewedAt(now);
+        }
         NgoProfile saved = ngoRepository.save(ngo);
 
-        OffsetDateTime now = IstClock.now();
         List<VerificationDocument> ngoDocs = documentRepository.findByNgoIdOrderByUploadedAtDesc(saved.getId());
         for (VerificationDocument doc : ngoDocs) {
             if (doc.getVerificationStatus() == VerificationStatus.PENDING

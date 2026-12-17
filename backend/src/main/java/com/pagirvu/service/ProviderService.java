@@ -6,6 +6,7 @@ import com.pagirvu.dto.response.ProviderProfileResponse;
 import com.pagirvu.dto.response.VerificationDocumentResponse;
 import com.pagirvu.entity.*;
 import com.pagirvu.enums.DocumentType;
+import com.pagirvu.enums.ProviderClassification;
 import com.pagirvu.enums.UserRole;
 import com.pagirvu.enums.VerificationStatus;
 import com.pagirvu.exception.BadRequestException;
@@ -24,6 +25,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -71,9 +73,40 @@ public class ProviderService {
     @Transactional
     public ProviderProfileResponse updateMyProfile(UUID currentUserId, ProviderProfileUpdateRequest request) {
         ProviderProfile profile = getProviderEntityByUserId(currentUserId);
+        EventProviderDetails eventDetails = eventProviderDetailsRepository.findByProviderId(profile.getId()).orElse(null);
+
+        String oldName = normalizeStr(profile.getProviderName());
+        String oldReg = normalizeStr(profile.getRegistrationNumber());
+        String oldAddress = normalizeStr(profile.getAddress());
+        boolean oldOffersFood = profile.isOffersFood();
+        boolean oldOffersGoods = profile.isOffersGoods();
+        ProviderClassification oldClassification = profile.getProviderClassification();
+        String oldEventLocation = eventDetails != null ? normalizeStr(eventDetails.getEventLocation()) : "";
+
+        boolean nameChanged = StringUtils.hasText(request.providerName())
+                && !Objects.equals(oldName, request.providerName().trim());
+        boolean regChanged = request.registrationNumber() != null
+                && !Objects.equals(oldReg, normalizeStr(request.registrationNumber()));
+        boolean addressChanged = request.address() != null
+                && !Objects.equals(oldAddress, normalizeStr(request.address()));
+        boolean foodCapChanged = request.offersFood() != null && !request.offersFood().equals(oldOffersFood);
+        boolean goodsCapChanged = request.offersGoods() != null && !request.offersGoods().equals(oldOffersGoods);
+        boolean classificationChanged = request.providerClassification() != null
+                && request.providerClassification() != oldClassification
+                && !(oldClassification == ProviderClassification.GOODS_ONLY
+                     && request.providerClassification() == ProviderClassification.REGULAR
+                     && !oldOffersFood);
+        boolean eventLocationChanged = request.eventOrganiserDetails() != null
+                && !Objects.equals(oldEventLocation, normalizeStr(request.eventOrganiserDetails().eventLocation()));
+
+        boolean sensitiveChanged = nameChanged || regChanged || addressChanged
+                || foodCapChanged || goodsCapChanged || classificationChanged || eventLocationChanged;
 
         if (StringUtils.hasText(request.providerName())) {
             profile.setProviderName(request.providerName().trim());
+        }
+        if (request.providerClassification() != null) {
+            profile.setProviderClassification(request.providerClassification());
         }
         if (request.offersFood() != null) {
             profile.setOffersFood(request.offersFood());
@@ -112,8 +145,21 @@ public class ProviderService {
             profile.setDescription(request.description());
         }
 
+        boolean reverificationTriggered = false;
+        if (sensitiveChanged
+                && (profile.getVerificationStatus() == VerificationStatus.VERIFIED
+                || profile.getVerificationStatus() == VerificationStatus.UNDER_REVIEW
+                || (profile.getVerificationStatus() == VerificationStatus.REJECTED
+                        && !verificationDocumentRepository.findByProviderIdOrderByUploadedAtDesc(profile.getId()).isEmpty()))) {
+            profile.setVerificationStatus(VerificationStatus.PENDING);
+            profile.setRejectionReason(null);
+            profile.setReviewedBy(null);
+            profile.setReviewedAt(null);
+            profile.setSubmittedForReviewAt(IstClock.now());
+            reverificationTriggered = true;
+        }
+
         ProviderProfile saved = providerProfileRepository.save(profile);
-        EventProviderDetails eventDetails = eventProviderDetailsRepository.findByProviderId(saved.getId()).orElse(null);
 
         if (request.eventOrganiserDetails() != null) {
             EventOrganiserDetailsRequest evReq = request.eventOrganiserDetails();
@@ -135,10 +181,21 @@ public class ProviderService {
             eventDetails = eventProviderDetailsRepository.save(eventDetails);
         }
 
-        auditLogService.logAction(saved.getUser(), "PROVIDER_PROFILE_UPDATED", "PROVIDER_PROFILE",
-                saved.getId().toString(), "Updated provider profile details.");
+        auditLogService.logAction(
+                saved.getUser(),
+                reverificationTriggered ? "PROVIDER_REVERIFICATION_TRIGGERED" : "PROVIDER_PROFILE_UPDATED",
+                "PROVIDER_PROFILE",
+                saved.getId().toString(),
+                reverificationTriggered
+                        ? "Modified sensitive provider details; reset verification status to PENDING for Admin review."
+                        : "Updated provider profile details."
+        );
 
         return profileMapper.toProviderResponse(saved, eventDetails);
+    }
+
+    private static String normalizeStr(String value) {
+        return value == null ? "" : value.trim();
     }
 
     @Transactional
@@ -169,9 +226,14 @@ public class ProviderService {
         doc.setVerificationStatus(VerificationStatus.PENDING);
         VerificationDocument savedDoc = verificationDocumentRepository.save(doc);
 
-        if (provider.getVerificationStatus() == VerificationStatus.REJECTED
+        if (provider.getVerificationStatus() == VerificationStatus.VERIFIED
+                || provider.getVerificationStatus() == VerificationStatus.REJECTED
+                || provider.getVerificationStatus() == VerificationStatus.UNDER_REVIEW
                 || provider.getVerificationStatus() == VerificationStatus.PENDING) {
             provider.setVerificationStatus(VerificationStatus.PENDING);
+            provider.setRejectionReason(null);
+            provider.setReviewedBy(null);
+            provider.setReviewedAt(null);
             provider.setSubmittedForReviewAt(IstClock.now());
             providerProfileRepository.save(provider);
         }

@@ -1,5 +1,6 @@
 package com.pagirvu.dto.request;
 
+import com.pagirvu.enums.ProviderClassification;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -12,6 +13,7 @@ public record ProviderProfileUpdateRequest(
         @Size(max = 200)
         String providerName,
 
+        ProviderClassification providerClassification,
         Boolean offersFood,
         Boolean offersGoods,
 

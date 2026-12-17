@@ -20,6 +20,8 @@ public record NgoProfileResponse(
         boolean acceptsMoneyDonations,
         VerificationStatus verificationStatus,
         String rejectionReason,
+        OffsetDateTime submittedForReviewAt,
+        OffsetDateTime reviewedAt,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {
