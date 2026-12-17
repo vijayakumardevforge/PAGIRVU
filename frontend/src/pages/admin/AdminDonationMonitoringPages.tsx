@@ -5,6 +5,7 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import {
   formatCurrency,
   formatDate,
+  formatGoodsCondition,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
@@ -125,7 +126,7 @@ export const AdminGoodsMonitoringPage: React.FC = () => {
                       {getOrg(g.providerOrganisationId)}
                     </td>
                     <td className="px-5 py-3.5 text-xs text-[#64716D]">
-                      {g.category} • {g.condition}
+                      {g.category} • {formatGoodsCondition(g.condition)}
                     </td>
                     <td className="px-5 py-3.5 text-xs font-medium">
                       {g.totalQuantity} {g.quantityUnit} ({rem} left)

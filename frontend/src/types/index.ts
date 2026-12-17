@@ -79,7 +79,7 @@ export type GoodsCategory =
   | 'HOUSEHOLD_ESSENTIALS'
   | 'OTHER';
 
-export type GoodsCondition = 'NEW' | 'LIKE_NEW' | 'GOOD';
+export type GoodsCondition = 'NEW' | 'USED';
 
 export type MoneyStatus = 'REPORTED' | 'CONFIRMED' | 'DISPUTED';
 

@@ -12,6 +12,7 @@ import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { GoodsCategory, GoodsCondition, GoodsDonation, GoodsUnit } from '../../types';
 import {
   blockInvalidIntegerKeys,
+  formatGoodsCondition,
   GOODS_CATEGORIES,
   GOODS_UNITS,
   getGoodsAllocatedQuantity,
@@ -143,7 +144,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
                     <StatusBadge status="PENDING" label={offer.category} />
                     <StatusBadge status={offer.status} />
                     <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] text-[#46524E]">
-                      Condition: {offer.condition}
+                      Condition: {formatGoodsCondition(offer.condition)}
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-navy-900">{offer.itemName}</h3>
@@ -385,8 +386,7 @@ export const ProviderAddGoodsPage: React.FC = () => {
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
                 <option value="NEW">New</option>
-                <option value="LIKE_NEW">Like New</option>
-                <option value="GOOD">Good / Usable</option>
+                <option value="USED">Used</option>
               </select>
             </div>
             <div>

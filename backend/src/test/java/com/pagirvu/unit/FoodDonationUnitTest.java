@@ -172,6 +172,37 @@ class FoodDonationUnitTest {
         assertThat(res.distanceInfo()).isNull();
         assertThat(res.latitude()).isNull();
         assertThat(res.longitude()).isNull();
+        assertThat(GoodsCondition.values()).containsExactly(GoodsCondition.NEW, GoodsCondition.USED);
+    }
+
+    @Test
+    void createsUsedGoodsDonationSuccessfully() {
+        when(providerService.getProviderEntityByUserId(providerUserId)).thenReturn(provider);
+        when(districtService.resolveDistrict(chennai.getId(), null)).thenReturn(chennai);
+        when(donationRepository.save(any(Donation.class))).thenAnswer(inv -> {
+            Donation d = inv.getArgument(0);
+            d.setId(UUID.randomUUID());
+            return d;
+        });
+
+        CreateGoodsDonationRequest req = new CreateGoodsDonationRequest(
+                "Pre-loved Study Books",
+                "Clean school textbooks ready for reuse",
+                GoodsCategory.BOOKS,
+                GoodsCondition.USED,
+                25,
+                GoodsUnit.PIECES,
+                LocalDate.now().plusDays(1),
+                null,
+                chennai.getId(),
+                null,
+                "T Nagar, Chennai",
+                null
+        );
+
+        DonationResponse res = goodsDonationService.createGoodsDonation(providerUserId, req);
+        assertThat(res.goodsDetails()).isNotNull();
+        assertThat(res.goodsDetails().itemCondition()).isEqualTo(GoodsCondition.USED);
     }
 
     private CreateFoodDonationRequest validFoodRequest(

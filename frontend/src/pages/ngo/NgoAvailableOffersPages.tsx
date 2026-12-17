@@ -15,6 +15,7 @@ import { FoodDonation, GoodsDonation } from '../../types';
 import {
   blockInvalidIntegerKeys,
   formatDateTime,
+  formatGoodsCondition,
   formatServingArrangement,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
@@ -634,7 +635,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                     <strong className="text-forest-800">
                       {remaining} {offer.quantityUnit}
                     </strong>{' '}
-                    • Condition: <strong>{offer.condition}</strong>
+                    • Condition: <strong>{formatGoodsCondition(offer.condition)}</strong>
                   </p>
                   <p className="text-[#64716D]">{offer.location}</p>
                 </div>

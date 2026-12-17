@@ -317,3 +317,8 @@ export function blockInvalidIntegerKeys(e: { key: string; preventDefault: () => 
     e.preventDefault();
   }
 }
+
+export function formatGoodsCondition(condition?: string | null): string {
+  if (!condition) return 'Used';
+  return condition.toUpperCase() === 'NEW' ? 'New' : 'Used';
+}

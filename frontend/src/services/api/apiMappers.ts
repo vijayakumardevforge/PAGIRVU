@@ -533,7 +533,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
         itemName: d.title,
         category: g.category,
         description: d.description,
-        condition: g.itemCondition,
+        condition: g.itemCondition === 'NEW' ? 'NEW' : 'USED',
         totalQuantity: g.totalQuantity,
         quantityUnit: g.quantityUnit,
         availabilityDate: g.availabilityDate,
