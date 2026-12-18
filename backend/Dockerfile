@@ -22,7 +22,7 @@ ENV JPA_DDL_AUTO=none
 ENV JPA_BOOTSTRAP_MODE=lazy
 ENV SPRING_LAZY_INIT=true
 ENV SPRINGDOC_ENABLED=false
-ENV JAVA_TOOL_OPTIONS="-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Duser.timezone=Asia/Kolkata"
-EXPOSE 8080
+ENV JAVA_TOOL_OPTIONS="-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Duser.timezone=Asia/Kolkata -Djava.net.preferIPv4Stack=true"
+EXPOSE 10000
 
-ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-${SERVER_PORT:-8080}} -jar /app/extracted/app.jar"]
+ENTRYPOINT ["sh", "-c", "java -Dserver.address=0.0.0.0 -Dserver.port=${PORT:-${SERVER_PORT:-8080}} -jar /app/extracted/app.jar"]

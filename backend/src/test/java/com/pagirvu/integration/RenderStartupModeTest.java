@@ -29,6 +29,22 @@ class RenderStartupModeTest {
     @Test
     void healthEndpointRespondsOkUnderRenderDeferredLazyStartup() throws Exception {
         HttpClient client = HttpClient.newHttpClient();
+
+        HttpRequest healthGet = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/v1/public/health"))
+                .GET()
+                .build();
+        HttpResponse<String> healthGetRes = client.send(healthGet, HttpResponse.BodyHandlers.ofString());
+        assertThat(healthGetRes.statusCode()).isEqualTo(200);
+        assertThat(healthGetRes.body()).contains("\"status\":\"UP\"");
+
+        HttpRequest healthHead = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/v1/public/health"))
+                .method("HEAD", HttpRequest.BodyPublishers.noBody())
+                .build();
+        HttpResponse<Void> healthHeadRes = client.send(healthHead, HttpResponse.BodyHandlers.discarding());
+        assertThat(healthHeadRes.statusCode()).isEqualTo(200);
+
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/api/v1/public/summary"))
                 .GET()

@@ -6,7 +6,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
-    healthCheckPath: /api/v1/public/summary
+    healthCheckPath: /api/v1/public/health
     envVars:
       - key: DB_HOST
         sync: false
