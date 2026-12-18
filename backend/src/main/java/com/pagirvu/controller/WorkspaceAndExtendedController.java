@@ -19,6 +19,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -38,6 +39,16 @@ public class WorkspaceAndExtendedController {
         this.extendedService = extendedService;
         this.workspaceSyncService = workspaceSyncService;
         this.visitorIpLogService = visitorIpLogService;
+    }
+
+    @GetMapping("/public/health")
+    @Operation(summary = "Lightweight keep-alive and health check endpoint (zero database queries; supports GET and HEAD)")
+    public ResponseEntity<Map<String, String>> getPublicHealth() {
+        return ResponseEntity.ok(Map.of(
+                "status", "UP",
+                "service", "pagirvu-backend",
+                "timeZone", IstClock.IST_ZONE_ID
+        ));
     }
 
     @GetMapping("/public/summary")

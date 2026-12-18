@@ -66,6 +66,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/logout"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/districts/**", "/api/v1/public/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/api/v1/districts/**", "/api/v1/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/public/**").permitAll()
                         .requestMatchers(
                                 "/v3/api-docs/**",

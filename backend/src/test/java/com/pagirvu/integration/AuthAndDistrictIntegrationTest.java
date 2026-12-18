@@ -38,6 +38,21 @@ class AuthAndDistrictIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.offsetLabel").value("IST (UTC+05:30)"))
                 .andExpect(jsonPath("$.isoIst").exists())
                 .andExpect(jsonPath("$.epochMs").isNumber());
+
+        mockMvc.perform(head("/api/v1/public/time"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void respondsOkToGetAndHeadRequestsOnLightweightHealthEndpoint() throws Exception {
+        mockMvc.perform(get("/api/v1/public/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.service").value("pagirvu-backend"))
+                .andExpect(jsonPath("$.timeZone").value("Asia/Kolkata"));
+
+        mockMvc.perform(head("/api/v1/public/health"))
+                .andExpect(status().isOk());
     }
 
     @Test
