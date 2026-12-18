@@ -4,16 +4,21 @@ import {
   AlertCircle,
   CheckCircle2,
   Crosshair,
+  ExternalLink,
   Loader2,
   MapPin,
   RotateCcw,
+  Route,
   Search,
   Trash2,
 } from 'lucide-react';
 import {
+  buildGoogleMapsDirectionsUrl,
+  fetchRoadRoute,
   GeocodeSearchHit,
   ReverseGeocodeResult,
   reverseGeocodeCoordinates,
+  RoadRouteResult,
   searchTamilNaduPlaces,
 } from '../../utils/geocoding';
 import {
@@ -735,6 +740,8 @@ interface DualPinRouteMapProps {
   } | null;
   fallbackDistrict?: string | null;
   heightClass?: string;
+  onRoadRouteLoaded?: (route: RoadRouteResult | null) => void;
+  showDirectionsButton?: boolean;
 }
 
 export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
@@ -742,13 +749,25 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
   secondaryPin,
   fallbackDistrict,
   heightClass = 'h-56',
+  onRoadRouteLoaded,
+  showDirectionsButton = true,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const onRoadRouteLoadedRef = useRef(onRoadRouteLoaded);
+  onRoadRouteLoadedRef.current = onRoadRouteLoaded;
 
   const hasPrimary = hasValidCoords(primaryPin?.latitude, primaryPin?.longitude);
   const hasSecondary = hasValidCoords(secondaryPin?.latitude, secondaryPin?.longitude);
+
+  const primaryLat = hasPrimary ? primaryPin!.latitude! : null;
+  const primaryLon = hasPrimary ? primaryPin!.longitude! : null;
+  const secondaryLat = hasSecondary ? secondaryPin!.latitude! : null;
+  const secondaryLon = hasSecondary ? secondaryPin!.longitude! : null;
+
+  const [roadRoute, setRoadRoute] = useState<RoadRouteResult | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -792,6 +811,38 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
   }, []);
 
   useEffect(() => {
+    if (
+      primaryLat == null ||
+      primaryLon == null ||
+      secondaryLat == null ||
+      secondaryLon == null
+    ) {
+      setRoadRoute(null);
+      setRouteLoading(false);
+      onRoadRouteLoadedRef.current?.(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setRouteLoading(true);
+    setRoadRoute(null);
+    onRoadRouteLoadedRef.current?.(null);
+
+    void fetchRoadRoute(primaryLat, primaryLon, secondaryLat, secondaryLon, controller.signal).then(
+      (res) => {
+        if (controller.signal.aborted) return;
+        setRouteLoading(false);
+        setRoadRoute(res);
+        onRoadRouteLoadedRef.current?.(res);
+      },
+    );
+
+    return () => {
+      controller.abort();
+    };
+  }, [primaryLat, primaryLon, secondaryLat, secondaryLon]);
+
+  useEffect(() => {
     const map = mapRef.current;
     const group = layerGroupRef.current;
     if (!map || !group) return;
@@ -799,8 +850,8 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
     group.clearLayers();
     const boundsPoints: L.LatLngExpression[] = [];
 
-    if (hasPrimary && primaryPin) {
-      const pos: [number, number] = [primaryPin.latitude!, primaryPin.longitude!];
+    if (hasPrimary && primaryPin && primaryLat != null && primaryLon != null) {
+      const pos: [number, number] = [primaryLat, primaryLon];
       boundsPoints.push(pos);
       const isBlue = primaryPin.color === 'blue';
       L.marker(pos, {
@@ -810,8 +861,8 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
         .addTo(group);
     }
 
-    if (hasSecondary && secondaryPin) {
-      const pos: [number, number] = [secondaryPin.latitude!, secondaryPin.longitude!];
+    if (hasSecondary && secondaryPin && secondaryLat != null && secondaryLon != null) {
+      const pos: [number, number] = [secondaryLat, secondaryLon];
       boundsPoints.push(pos);
       const isGreen = secondaryPin.color === 'green';
       L.marker(pos, {
@@ -821,23 +872,39 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
         .addTo(group);
     }
 
-    if (hasPrimary && hasSecondary && primaryPin && secondaryPin) {
-      L.polyline(
-        [
-          [primaryPin.latitude!, primaryPin.longitude!],
-          [secondaryPin.latitude!, secondaryPin.longitude!],
-        ],
-        {
+    if (
+      hasPrimary &&
+      hasSecondary &&
+      primaryLat != null &&
+      primaryLon != null &&
+      secondaryLat != null &&
+      secondaryLon != null
+    ) {
+      if (roadRoute && roadRoute.coordinates.length >= 2) {
+        L.polyline(roadRoute.coordinates, {
           color: '#126B43',
-          weight: 2.5,
-          opacity: 0.75,
-          dashArray: '6, 8',
-        },
-      ).addTo(group);
+          weight: 4,
+          opacity: 0.88,
+        }).addTo(group);
+        roadRoute.coordinates.forEach((pt) => boundsPoints.push(pt));
+      } else {
+        L.polyline(
+          [
+            [primaryLat, primaryLon],
+            [secondaryLat, secondaryLon],
+          ],
+          {
+            color: '#126B43',
+            weight: 2.5,
+            opacity: 0.7,
+            dashArray: '6, 8',
+          },
+        ).addTo(group);
+      }
     }
 
     if (boundsPoints.length >= 2) {
-      map.fitBounds(L.latLngBounds(boundsPoints), { padding: [46, 46], maxZoom: 15 });
+      map.fitBounds(L.latLngBounds(boundsPoints), { padding: [44, 44], maxZoom: 15 });
     } else if (boundsPoints.length === 1) {
       map.setView(boundsPoints[0], 15);
     } else {
@@ -847,26 +914,83 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
   }, [
     hasPrimary,
     hasSecondary,
-    primaryPin?.latitude,
-    primaryPin?.longitude,
+    primaryLat,
+    primaryLon,
     primaryPin?.label,
     primaryPin?.color,
-    secondaryPin?.latitude,
-    secondaryPin?.longitude,
+    secondaryLat,
+    secondaryLon,
     secondaryPin?.label,
     secondaryPin?.color,
     fallbackDistrict,
     primaryPin,
     secondaryPin,
+    roadRoute,
   ]);
 
   if (!hasPrimary && !hasSecondary) {
     return null;
   }
 
+  const singleLat = primaryLat ?? secondaryLat;
+  const singleLon = primaryLon ?? secondaryLon;
+  const googleMapsUrl =
+    hasPrimary && hasSecondary && primaryLat != null && primaryLon != null
+      ? buildGoogleMapsDirectionsUrl(primaryLat, primaryLon, secondaryLat, secondaryLon)
+      : singleLat != null && singleLon != null
+        ? buildGoogleMapsDirectionsUrl(singleLat, singleLon)
+        : null;
+
   return (
-    <div className="pg-leaflet-wrapper rounded-xl border border-[#DCE4DF] overflow-hidden bg-[#EEF3EF]">
-      <div ref={containerRef} className={`w-full ${heightClass}`} />
+    <div className="space-y-2">
+      <div className="pg-leaflet-wrapper rounded-xl border border-[#DCE4DF] overflow-hidden bg-[#EEF3EF]">
+        <div ref={containerRef} className={`w-full ${heightClass}`} />
+      </div>
+
+      {showDirectionsButton && googleMapsUrl && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E9E6] bg-[#F8FAF8] px-3 py-2 text-[11px]">
+          <div className="inline-flex items-center gap-1.5 text-[#46524E]">
+            {hasPrimary && hasSecondary ? (
+              routeLoading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#126B43]" />
+                  <span>Calculating actual driving road route...</span>
+                </>
+              ) : roadRoute ? (
+                <>
+                  <Route className="h-3.5 w-3.5 text-[#126B43]" />
+                  <span>
+                    Road route:{' '}
+                    <strong className="text-[#182329]">
+                      {roadRoute.distanceKm} km (~{roadRoute.durationMinutes} min drive)
+                    </strong>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <MapPin className="h-3.5 w-3.5 text-[#64716D]" />
+                  <span>Dashed line shows straight-line distance</span>
+                </>
+              )
+            ) : (
+              <>
+                <MapPin className="h-3.5 w-3.5 text-[#126B43]" />
+                <span>Pinned location coordinates</span>
+              </>
+            )}
+          </div>
+
+          <a
+            href={googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#C6E6CC] bg-white px-2.5 py-1 font-semibold text-[#126B43] hover:bg-[#F2FAF5]"
+          >
+            <ExternalLink className="h-3 w-3" />
+            {hasPrimary && hasSecondary ? 'Open in Google Maps' : 'View in Google Maps'}
+          </a>
+        </div>
+      )}
     </div>
   );
 };

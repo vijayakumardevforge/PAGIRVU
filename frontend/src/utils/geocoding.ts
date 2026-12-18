@@ -270,3 +270,126 @@ export async function searchTamilNaduPlaces(
     return [];
   }
 }
+
+export interface RoadRouteResult {
+  distanceKm: number;
+  durationMinutes: number;
+  coordinates: [number, number][];
+}
+
+const roadRouteCache = new Map<string, RoadRouteResult>();
+const MAX_ROUTE_CACHE_ENTRIES = 120;
+
+export function buildGoogleMapsDirectionsUrl(
+  originLat: number,
+  originLon: number,
+  destLat?: number | null,
+  destLon?: number | null,
+): string {
+  if (
+    typeof destLat === 'number' &&
+    typeof destLon === 'number' &&
+    Number.isFinite(destLat) &&
+    Number.isFinite(destLon)
+  ) {
+    return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
+      `${originLat.toFixed(6)},${originLon.toFixed(6)}`,
+    )}&destination=${encodeURIComponent(
+      `${destLat.toFixed(6)},${destLon.toFixed(6)}`,
+    )}&travelmode=driving`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${originLat.toFixed(6)},${originLon.toFixed(6)}`,
+  )}`;
+}
+
+export async function fetchRoadRoute(
+  originLat: number,
+  originLon: number,
+  destLat: number,
+  destLon: number,
+  signal?: AbortSignal,
+): Promise<RoadRouteResult | null> {
+  if (
+    !Number.isFinite(originLat) ||
+    !Number.isFinite(originLon) ||
+    !Number.isFinite(destLat) ||
+    !Number.isFinite(destLon)
+  ) {
+    return null;
+  }
+
+  const cacheKey = `${originLat.toFixed(5)},${originLon.toFixed(5)}->${destLat.toFixed(5)},${destLon.toFixed(5)}`;
+  const cached = roadRouteCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) return null;
+    signal.addEventListener('abort', onParentAbort, { once: true });
+  }
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${originLon.toFixed(
+      6,
+    )},${originLat.toFixed(6)};${destLon.toFixed(6)},${destLat.toFixed(
+      6,
+    )}?overview=full&geometries=geojson`;
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+
+    const payload = (await res.json()) as {
+      code?: string;
+      routes?: Array<{
+        distance?: number;
+        duration?: number;
+        geometry?: { coordinates?: Array<[number, number]> };
+      }>;
+    };
+    const primaryRoute = payload.routes?.[0];
+    if (payload.code !== 'Ok' || !primaryRoute) return null;
+
+    const rawCoords = primaryRoute.geometry?.coordinates ?? [];
+    const coordinates: [number, number][] = rawCoords
+      .filter(
+        (pair): pair is [number, number] =>
+          Array.isArray(pair) &&
+          pair.length >= 2 &&
+          Number.isFinite(pair[0]) &&
+          Number.isFinite(pair[1]),
+      )
+      .map(([lon, lat]) => [lat, lon]);
+
+    const meters = typeof primaryRoute.distance === 'number' ? primaryRoute.distance : 0;
+    const seconds = typeof primaryRoute.duration === 'number' ? primaryRoute.duration : 0;
+    const distanceKm = meters < 50 ? 0 : Math.max(0.1, Math.round((meters / 1000) * 10) / 10);
+    const durationMinutes = seconds <= 0 ? 1 : Math.max(1, Math.round(seconds / 60));
+
+    const result: RoadRouteResult = {
+      distanceKm,
+      durationMinutes,
+      coordinates,
+    };
+
+    if (roadRouteCache.size >= MAX_ROUTE_CACHE_ENTRIES) {
+      const oldestKey = roadRouteCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        roadRouteCache.delete(oldestKey);
+      }
+    }
+    roadRouteCache.set(cacheKey, result);
+    return result;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', onParentAbort);
+  }
+}

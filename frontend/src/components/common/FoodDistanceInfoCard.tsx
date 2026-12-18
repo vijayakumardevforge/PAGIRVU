@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Info, MapPin, Navigation } from 'lucide-react';
 import { Organisation } from '../../types';
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
+import { RoadRouteResult } from '../../utils/geocoding';
 import { Modal } from '../dialogs/Modal';
 import { DualPinRouteMap } from '../maps/PagirvuMapComponents';
 
@@ -41,6 +42,7 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
   title = 'Location & Distance (Food Donation)',
 }) => {
   const [popupOpen, setPopupOpen] = useState(false);
+  const [roadRoute, setRoadRoute] = useState<RoadRouteResult | null>(null);
   const estimate = estimateFoodDistanceBetweenDistricts(
     providerDistrict ?? providerLocation,
     ngoDistrict,
@@ -154,6 +156,14 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
               </span>
               <span className="text-sm font-bold text-[#126B43]">{distanceLabel}</span>
             </div>
+            {hasExact && roadRoute && (
+              <div className="flex items-center justify-between border-t border-[#F1F5F3] pt-2">
+                <span className="text-[#64716D]">Estimated Driving Distance (by Road)</span>
+                <span className="text-sm font-bold text-[#182329]">
+                  {roadRoute.distanceKm} km (~{roadRoute.durationMinutes} min)
+                </span>
+              </div>
+            )}
             <p className="leading-relaxed text-[#46524E]">
               {estimate.isSameDistrict
                 ? 'Both the food provider and the Trust/NGO are located in the same Tamil Nadu district. Same-district food donations are coordinated first to ensure food freshness.'
@@ -163,7 +173,9 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
             </p>
             {hasExact && (
               <p className="text-[11px] text-[#64716D]">
-                Computed from exact map coordinates via Haversine formula; actual road route distance may vary slightly.
+                {roadRoute
+                  ? 'Eligibility uses straight-line pin distance; actual road distance & driving time follow drivable roads via OpenStreetMap.'
+                  : 'Computed from exact map coordinates via Haversine straight-line formula; actual road route distance is typically longer.'}
               </p>
             )}
           </div>
@@ -196,6 +208,7 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
                 }
                 fallbackDistrict={providerDistrict ?? ngoDistrict}
                 heightClass="h-56"
+                onRoadRouteLoaded={setRoadRoute}
               />
             </div>
           )}
