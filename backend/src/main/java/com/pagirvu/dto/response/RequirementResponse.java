@@ -19,6 +19,7 @@ public record RequirementResponse(
         GoodsCategory goodsCategory,
         String description,
         Integer requiredQuantity,
+        Integer estimatedPeople,
         String quantityUnit,
         LocalDate requiredDate,
         String location,

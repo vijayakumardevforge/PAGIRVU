@@ -80,6 +80,10 @@ public class FoodDonationService {
         if (request.targetNgoId() != null) {
             targetNgo = ngoProfileRepository.findById(request.targetNgoId())
                     .orElseThrow(() -> new ResourceNotFoundException("Target NGO not found: " + request.targetNgoId()));
+            if (targetNgo.getVerificationStatus() != VerificationStatus.VERIFIED
+                    || targetNgo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+                throw new BadRequestException("Directed target NGO must be verified and active.");
+            }
         }
 
         Donation donation = new Donation();
@@ -137,6 +141,7 @@ public class FoodDonationService {
             throw new BadRequestException("This endpoint only updates FOOD donations.");
         }
         if (donation.getDonationStatus() == DonationStatus.COMPLETED
+                || donation.getDonationStatus() == DonationStatus.DELIVERED
                 || donation.getDonationStatus() == DonationStatus.CANCELLED
                 || donation.getDonationStatus() == DonationStatus.EXPIRED) {
             throw new BadRequestException("Cannot modify a food donation that is " + donation.getDonationStatus().name());
@@ -195,8 +200,12 @@ public class FoodDonationService {
                 throw new BadRequestException("Updated servings count (" + request.servingsCount()
                         + ") cannot be less than already allocated servings (" + allocated + ").");
             }
+            int nextRemaining = request.servingsCount() - allocated;
             details.setServingsCount(request.servingsCount());
-            details.setRemainingServings(request.servingsCount() - allocated);
+            details.setRemainingServings(nextRemaining);
+            if (nextRemaining > 0 && donation.getDonationStatus() == DonationStatus.ACCEPTED) {
+                donation.setDonationStatus(DonationStatus.AVAILABLE);
+            }
         }
 
         OffsetDateTime prepTime = request.preparationDatetime() != null

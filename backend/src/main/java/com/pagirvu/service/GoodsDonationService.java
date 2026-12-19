@@ -55,6 +55,9 @@ public class GoodsDonationService {
             throw new ForbiddenActionException(
                     "Your Provider / Donor account must be verified by an Admin and active before publishing goods donations.");
         }
+        if (!provider.isOffersGoods()) {
+            throw new BadRequestException("Your provider profile is configured without Goods donation capability.");
+        }
         if (request.availabilityDate().isBefore(IstClock.today())) {
             throw new BadRequestException("Goods availability date cannot be in the past.");
         }
@@ -65,6 +68,10 @@ public class GoodsDonationService {
         if (request.targetNgoId() != null) {
             targetNgo = ngoProfileRepository.findById(request.targetNgoId())
                     .orElseThrow(() -> new ResourceNotFoundException("Target NGO not found: " + request.targetNgoId()));
+            if (targetNgo.getVerificationStatus() != VerificationStatus.VERIFIED
+                    || targetNgo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+                throw new BadRequestException("Directed target NGO must be verified and active.");
+            }
         }
 
         // Goods donations use district-based coordination ONLY — never store or calculate distance coordinates.
@@ -110,6 +117,12 @@ public class GoodsDonationService {
         if (donation.getDonationType() != DonationType.GOODS || donation.getGoodsDetails() == null) {
             throw new BadRequestException("This endpoint only updates GOODS donations.");
         }
+        if (donation.getDonationStatus() == DonationStatus.COMPLETED
+                || donation.getDonationStatus() == DonationStatus.DELIVERED
+                || donation.getDonationStatus() == DonationStatus.CANCELLED
+                || donation.getDonationStatus() == DonationStatus.EXPIRED) {
+            throw new BadRequestException("Cannot modify a goods donation that is " + donation.getDonationStatus().name());
+        }
 
         GoodsDonationDetails details = donation.getGoodsDetails();
         if (StringUtils.hasText(request.title())) {
@@ -134,15 +147,28 @@ public class GoodsDonationService {
             details.setQuantityUnit(request.quantityUnit());
         }
         if (request.availabilityDate() != null) {
+            if (request.availabilityDate().isBefore(IstClock.today())) {
+                throw new BadRequestException("Goods availability date cannot be in the past.");
+            }
             details.setAvailabilityDate(request.availabilityDate());
+        }
+        if (request.availableUntil() != null) {
+            if (!request.availableUntil().isAfter(IstClock.now())) {
+                throw new BadRequestException("Available-until date and time must be in the future.");
+            }
+            donation.setAvailableUntil(request.availableUntil());
         }
         if (request.totalQuantity() != null) {
             int allocated = details.getTotalQuantity() - details.getRemainingQuantity();
             if (request.totalQuantity() < allocated) {
                 throw new BadRequestException("Updated quantity cannot be less than already allocated quantity (" + allocated + ").");
             }
+            int nextRemaining = request.totalQuantity() - allocated;
             details.setTotalQuantity(request.totalQuantity());
-            details.setRemainingQuantity(request.totalQuantity() - allocated);
+            details.setRemainingQuantity(nextRemaining);
+            if (nextRemaining > 0 && donation.getDonationStatus() == DonationStatus.ACCEPTED) {
+                donation.setDonationStatus(DonationStatus.AVAILABLE);
+            }
         }
 
         Donation saved = donationRepository.save(donation);

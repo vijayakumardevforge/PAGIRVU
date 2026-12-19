@@ -26,7 +26,7 @@ public record NgoPaymentDetailsRequest(
         String ifscCode,
 
         @NotBlank(message = "UPI ID is required")
-        @Pattern(regexp = "^[A-Za-z0-9._-]{2,100}@[A-Za-z]{2,50}$", message = "Invalid UPI ID format")
+        @Pattern(regexp = "^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9]{2,50}$", message = "Invalid UPI ID format")
         String upiId,
 
         @NotBlank(message = "Preferred donation payment instructions are required")

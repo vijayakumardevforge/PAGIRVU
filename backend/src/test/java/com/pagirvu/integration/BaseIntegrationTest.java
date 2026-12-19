@@ -6,17 +6,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +27,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class BaseIntegrationTest {
+
+    protected static final byte[] TEST_PNG_BYTES = Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    );
 
     @Autowired
     protected MockMvc mockMvc;
@@ -98,6 +105,12 @@ public abstract class BaseIntegrationTest {
                         .andExpect(status().isOk())
                         .andReturn().getResponse().getContentAsString()
         ).get("id").asText();
+        MockMultipartFile doc = new MockMultipartFile("file", "reg.png", "image/png", TEST_PNG_BYTES);
+        mockMvc.perform(multipart("/api/v1/providers/me/documents")
+                        .file(doc)
+                        .param("documentType", "ORG_REGISTRATION")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated());
         mockMvc.perform(post("/api/v1/admin/verifications/" + providerId + "/approve")
                         .header("Authorization", "Bearer " + adminToken()))
                 .andExpect(status().isOk());
@@ -141,6 +154,12 @@ public abstract class BaseIntegrationTest {
                         .andExpect(status().isOk())
                         .andReturn().getResponse().getContentAsString()
         ).get("id").asText();
+        MockMultipartFile doc = new MockMultipartFile("file", "trust.png", "image/png", TEST_PNG_BYTES);
+        mockMvc.perform(multipart("/api/v1/ngos/me/documents")
+                        .file(doc)
+                        .param("documentType", "TRUST_NGO_REGISTRATION")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated());
         mockMvc.perform(post("/api/v1/admin/ngos/" + ngoId + "/review")
                         .header("Authorization", "Bearer " + adminToken())
                         .contentType(MediaType.APPLICATION_JSON)

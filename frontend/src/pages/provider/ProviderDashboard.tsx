@@ -20,7 +20,9 @@ import {
   formatDate,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
+  getFoodSentForRequest,
   getGoodsRemainingQuantity,
+  getGoodsSentForRequest,
   isFoodExpired,
 } from '../../utils/format';
 
@@ -69,15 +71,15 @@ export const ProviderDashboard: React.FC = () => {
   );
 
   const awaitingHandovers =
-    state.foodHandovers.filter(
-      (h) =>
-        h.confirmationStatus === 'AWAITING_PROVIDER' &&
-        acceptedFoodReqs.some((r) => r.id === h.foodDonationRequestId),
+    acceptedFoodReqs.filter(
+      (r) =>
+        (r.agreedQuantity ?? r.proposedQuantity) >
+        getFoodSentForRequest(r.id, state.foodHandovers),
     ).length +
-    state.goodsHandovers.filter(
-      (h) =>
-        h.confirmationStatus === 'AWAITING_PROVIDER' &&
-        acceptedGoodsReqs.some((r) => r.id === h.goodsDonationRequestId),
+    acceptedGoodsReqs.filter(
+      (r) =>
+        (r.agreedQuantity ?? r.proposedQuantity) >
+        getGoodsSentForRequest(r.id, state.goodsHandovers),
     ).length;
 
   const openNgoNeeds = [

@@ -201,7 +201,8 @@ public class WorkspaceSyncService {
         // Verified NGOs (only visible to verified+active providers) + NGOs linked via existing requests/money
         Set<UUID> visibleNgoIds = new LinkedHashSet<>();
         List<NgoProfile> verifiedNgos = isVerifiedAndActive
-                ? ngoRepository.findByVerificationStatusOrderByTrustNameAsc(VerificationStatus.VERIFIED)
+                ? ngoRepository.findByVerificationStatusAndUser_AccountStatusOrderByTrustNameAsc(
+                        VerificationStatus.VERIFIED, AccountStatus.ACTIVE)
                 : List.of();
         verifiedNgos.forEach(n -> visibleNgoIds.add(n.getId()));
         myDonationRequests.forEach(r -> visibleNgoIds.add(r.getNgo().getId()));
@@ -218,9 +219,15 @@ public class WorkspaceSyncService {
                         .map(p -> profileMapper.toPaymentResponse(p, true))
                         .toList();
 
+        List<AuditLogResponse> myAudits = auditLogRepository
+                .findScopedLogs(currentUser.id(), me.getId().toString(), PageRequest.of(0, 100))
+                .getContent().stream()
+                .map(profileMapper::toAuditLogResponse)
+                .toList();
+
         return new WorkspaceSyncResponse(
                 currentUser, List.of(currentUser), providers, ngos, payments, docs,
-                donations, requirements, requests, deliveries, distributions, money, List.of(), List.of()
+                donations, requirements, requests, deliveries, distributions, money, myAudits, List.of()
         );
     }
 
@@ -243,6 +250,8 @@ public class WorkspaceSyncService {
                 .filter(d -> myRequestedDonationIds.contains(d.getId())
                         || ((d.getTargetNgo() == null || d.getTargetNgo().getId().equals(me.getId()))
                                 && isVerifiedAndActive
+                                && d.getProvider().getVerificationStatus() == VerificationStatus.VERIFIED
+                                && d.getProvider().getUser().getAccountStatus() == AccountStatus.ACTIVE
                                 && donationMapper.isNgoEligibleForFoodDonation(d, me)))
                 .toList();
 
@@ -293,10 +302,16 @@ public class WorkspaceSyncService {
                 .map(donationMapper::toMoneyDonationResponse)
                 .toList();
 
+        List<AuditLogResponse> myAudits = auditLogRepository
+                .findScopedLogs(currentUser.id(), me.getId().toString(), PageRequest.of(0, 100))
+                .getContent().stream()
+                .map(profileMapper::toAuditLogResponse)
+                .toList();
+
         return new WorkspaceSyncResponse(
                 currentUser, List.of(currentUser), providers, List.of(profileMapper.toNgoResponse(me)),
                 payments, docs, donations, requirements, requests, deliveries, distributions,
-                money, List.of(), List.of()
+                money, myAudits, List.of()
         );
     }
 

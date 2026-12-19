@@ -79,6 +79,10 @@ public class DonationQueryService {
             return PagedResponse.of(new PageImpl<>(List.of(), pageable, 0));
         }
 
+        ProviderProfile viewerProvider = viewer.getRole() == UserRole.PROVIDER
+                ? providerService.getProviderEntityByUserId(viewer.getId())
+                : null;
+
         Specification<Donation> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (donationType != null) {
@@ -90,10 +94,15 @@ public class DonationQueryService {
             if (donationStatus != null) {
                 predicates.add(cb.equal(root.get("donationStatus"), donationStatus));
             }
+            if (viewerProvider != null) {
+                predicates.add(cb.equal(root.get("provider").get("id"), viewerProvider.getId()));
+            }
             if (viewerNgo != null) {
                 Predicate openToAll = cb.isNull(root.get("targetNgo"));
                 Predicate directedToMe = cb.equal(root.get("targetNgo").get("id"), viewerNgo.getId());
                 predicates.add(cb.or(openToAll, directedToMe));
+                predicates.add(cb.equal(root.get("provider").get("verificationStatus"), VerificationStatus.VERIFIED));
+                predicates.add(cb.equal(root.get("provider").get("user").get("accountStatus"), AccountStatus.ACTIVE));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
@@ -142,6 +151,22 @@ public class DonationQueryService {
                     || viewerNgo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
                 throw new ForbiddenActionException(
                         "Your Trust / NGO account must be verified by an Admin and active before viewing available donations.");
+            }
+            boolean alreadyRequested = donationRequestRepository.existsByDonationIdAndNgoIdAndRequestStatusIn(
+                    donation.getId(),
+                    viewerNgo.getId(),
+                    List.of(
+                            com.pagirvu.enums.RequestStatus.PENDING,
+                            com.pagirvu.enums.RequestStatus.REVISION_PROPOSED,
+                            com.pagirvu.enums.RequestStatus.ACCEPTED,
+                            com.pagirvu.enums.RequestStatus.COMPLETED
+                    )
+            );
+            if (!alreadyRequested
+                    && (donation.getProvider().getVerificationStatus() != VerificationStatus.VERIFIED
+                    || donation.getProvider().getUser().getAccountStatus() != AccountStatus.ACTIVE)) {
+                throw new ForbiddenActionException(
+                        "This donation is currently unavailable because the provider profile is pending review or inactive.");
             }
             if (donation.getTargetNgo() != null && !donation.getTargetNgo().getId().equals(viewerNgo.getId())) {
                 throw new ForbiddenActionException("This donation is directed to another NGO.");

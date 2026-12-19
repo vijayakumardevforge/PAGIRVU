@@ -27,8 +27,12 @@ export class ErrorBoundary extends React.Component<
   }
 
   handleReset = () => {
+    window.location.href = '/';
+  };
+
+  handleClearSessionAndReset = () => {
     try {
-      localStorage.removeItem('pagirvu_prototype_state_v1');
+      localStorage.removeItem('pagirvu_auth_session_v1');
     } catch {
       // Ignore storage access failures
     }
@@ -51,14 +55,23 @@ export class ErrorBoundary extends React.Component<
             <pre className="mt-3 max-h-40 overflow-auto rounded-lg bg-[#F1F5F3] p-3 text-xs text-[#B83D35]">
               {this.state.message}
             </pre>
-            <button
-              type="button"
-              onClick={this.handleReset}
-              className="pg-btn-primary mt-5 text-xs"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reload Application
-            </button>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={this.handleReset}
+                className="pg-btn-primary text-xs"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reload Application
+              </button>
+              <button
+                type="button"
+                onClick={this.handleClearSessionAndReset}
+                className="pg-btn-secondary text-xs"
+              >
+                Clear Session &amp; Reload
+              </button>
+            </div>
           </div>
         </div>
       );

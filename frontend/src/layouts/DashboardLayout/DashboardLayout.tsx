@@ -34,7 +34,12 @@ import { PAGIRVU_IMAGES } from '../../assets/images';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { UserRole } from '../../types';
-import { isFoodExpired, ROLE_LABELS } from '../../utils/format';
+import {
+  getFoodSentForRequest,
+  getGoodsSentForRequest,
+  isFoodExpired,
+  ROLE_LABELS,
+} from '../../utils/format';
 import {
   BellNotificationItem,
   buildDonationBellNotifications,
@@ -476,29 +481,71 @@ export const DashboardLayout: React.FC = () => {
           });
         }
       });
+      state.goodsRequirements.forEach((req) => {
+        if (req.itemName.toLowerCase().includes(q) || req.location.toLowerCase().includes(q)) {
+          hits.push({
+            id: `pgr-${req.id}`,
+            title: req.itemName,
+            subtitle: `NGO need · ${req.requiredQuantity} ${req.quantityUnit}`,
+            category: 'NGO Requirement',
+            to: '/provider/requirements',
+          });
+        }
+      });
     } else {
-      state.foodDonations.forEach((f) => {
-        if (f.foodName.toLowerCase().includes(q) || f.location.toLowerCase().includes(q)) {
-          hits.push({
-            id: `nf-${f.id}`,
-            title: f.foodName,
-            subtitle: `${f.totalQuantity} ${f.quantityUnit} · ${isFoodExpired(f) ? 'EXPIRED' : f.status}`,
-            category: 'Food Offer',
-            to: '/ngo/available-food',
-          });
-        }
-      });
-      state.goodsDonations.forEach((g) => {
-        if (g.itemName.toLowerCase().includes(q) || g.location.toLowerCase().includes(q)) {
-          hits.push({
-            id: `ng-${g.id}`,
-            title: g.itemName,
-            subtitle: `${g.totalQuantity} ${g.quantityUnit} · ${g.status}`,
-            category: 'Goods Offer',
-            to: '/ngo/available-goods',
-          });
-        }
-      });
+      const ngoOrgId = currentUser?.organisationId;
+      state.foodDonations
+        .filter((f) => f.status !== 'CLOSED' && !isFoodExpired(f))
+        .forEach((f) => {
+          if (f.foodName.toLowerCase().includes(q) || f.location.toLowerCase().includes(q)) {
+            hits.push({
+              id: `nf-${f.id}`,
+              title: f.foodName,
+              subtitle: `${f.remainingServings ?? f.totalQuantity} ${f.quantityUnit} · ${f.status}`,
+              category: 'Food Offer',
+              to: '/ngo/available-food',
+            });
+          }
+        });
+      state.goodsDonations
+        .filter((g) => g.status !== 'CLOSED')
+        .forEach((g) => {
+          if (g.itemName.toLowerCase().includes(q) || g.location.toLowerCase().includes(q)) {
+            hits.push({
+              id: `ng-${g.id}`,
+              title: g.itemName,
+              subtitle: `${g.remainingQuantity ?? g.totalQuantity} ${g.quantityUnit} · ${g.status}`,
+              category: 'Goods Offer',
+              to: '/ngo/available-goods',
+            });
+          }
+        });
+      state.foodRequirements
+        .filter((req) => req.ngoOrganisationId === ngoOrgId)
+        .forEach((req) => {
+          if (req.title.toLowerCase().includes(q) || req.location.toLowerCase().includes(q)) {
+            hits.push({
+              id: `nfr-${req.id}`,
+              title: req.title,
+              subtitle: `My food need · ${req.requiredQuantity} ${req.quantityUnit}`,
+              category: 'My Requirement',
+              to: '/ngo/food-requirements',
+            });
+          }
+        });
+      state.goodsRequirements
+        .filter((req) => req.ngoOrganisationId === ngoOrgId)
+        .forEach((req) => {
+          if (req.itemName.toLowerCase().includes(q) || req.location.toLowerCase().includes(q)) {
+            hits.push({
+              id: `ngr-${req.id}`,
+              title: req.itemName,
+              subtitle: `My goods need · ${req.requiredQuantity} ${req.quantityUnit}`,
+              category: 'My Requirement',
+              to: '/ngo/goods-requirements',
+            });
+          }
+        });
     }
 
     allNavItems.forEach((nav) => {
@@ -541,15 +588,25 @@ export const DashboardLayout: React.FC = () => {
             tone: 'rose',
           });
         });
-      const discrepancyCount =
-        state.foodHandovers.filter((h) => h.discrepancyFlagged).length +
-        state.goodsHandovers.filter((h) => h.discrepancyFlagged).length;
+      const foodDiscrepancies = state.foodHandovers.filter(
+        (h) => h.confirmationStatus === 'DISCREPANCY_FLAGGED',
+      ).length;
+      const goodsDiscrepancies = state.goodsHandovers.filter(
+        (h) => h.confirmationStatus === 'DISCREPANCY_FLAGGED',
+      ).length;
+      const discrepancyCount = foodDiscrepancies + goodsDiscrepancies;
       if (discrepancyCount > 0) {
+        const discrepancyDest =
+          role === 'MANAGER_OWNER'
+            ? '/manager/donations'
+            : goodsDiscrepancies > 0 && foodDiscrepancies === 0
+              ? '/admin/goods-donations'
+              : '/admin/food-donations';
         items.push({
           id: 'notif-disc',
           title: `${discrepancyCount} handover discrepanc${discrepancyCount === 1 ? 'y' : 'ies'}`,
           detail: 'Inspect donation monitoring logs for quantity differences.',
-          to: role === 'MANAGER_OWNER' ? '/manager/donations' : '/admin/food-donations',
+          to: discrepancyDest,
           tone: 'rose',
         });
       }
@@ -582,19 +639,19 @@ export const DashboardLayout: React.FC = () => {
         });
       }
       const awaitingHandover =
-        state.foodHandovers.filter(
-          (h) =>
-            h.confirmationStatus === 'AWAITING_PROVIDER' &&
-            state.foodDonationRequests.some(
-              (r) => r.id === h.foodDonationRequestId && myFoodIds.has(r.foodDonationId),
-            ),
+        state.foodDonationRequests.filter(
+          (r) =>
+            myFoodIds.has(r.foodDonationId) &&
+            r.status === 'ACCEPTED' &&
+            (r.agreedQuantity ?? r.proposedQuantity) >
+              getFoodSentForRequest(r.id, state.foodHandovers),
         ).length +
-        state.goodsHandovers.filter(
-          (h) =>
-            h.confirmationStatus === 'AWAITING_PROVIDER' &&
-            state.goodsDonationRequests.some(
-              (r) => r.id === h.goodsDonationRequestId && myGoodsIds.has(r.goodsDonationId),
-            ),
+        state.goodsDonationRequests.filter(
+          (r) =>
+            myGoodsIds.has(r.goodsDonationId) &&
+            r.status === 'ACCEPTED' &&
+            (r.agreedQuantity ?? r.proposedQuantity) >
+              getGoodsSentForRequest(r.id, state.goodsHandovers),
         ).length;
       if (awaitingHandover > 0) {
         items.push({

@@ -70,9 +70,22 @@ public class DeliveryService {
         }
 
         enforceParticipantAccess(req, actor);
+        Donation donation = req.getDonation();
+        if (donation.getDonationStatus() == DonationStatus.CANCELLED
+                || donation.getDonationStatus() == DonationStatus.EXPIRED) {
+            throw new BadRequestException("Delivery cannot be scheduled for a "
+                    + donation.getDonationStatus().name().toLowerCase() + " donation.");
+        }
 
         Delivery delivery = deliveryRepository.findFirstByDonationRequestIdOrderByUpdatedAtDesc(req.getId())
                 .orElseGet(Delivery::new);
+        if (delivery.getId() != null && (delivery.getDeliveryStatus() == DeliveryStatus.PICKED_UP
+                || delivery.getDeliveryStatus() == DeliveryStatus.IN_TRANSIT
+                || delivery.getDeliveryStatus() == DeliveryStatus.DELIVERED
+                || delivery.getDeliveryStatus() == DeliveryStatus.COMPLETED)) {
+            throw new BadRequestException("Delivery is already " + delivery.getDeliveryStatus().name()
+                    + " and cannot be reset to SCHEDULED.");
+        }
         delivery.setDonationRequest(req);
         delivery.setPickupContact(dto.pickupContact().trim());
         delivery.setPickupScheduledAt(dto.pickupScheduledAt() != null
@@ -80,8 +93,10 @@ public class DeliveryService {
         delivery.setDeliveryStatus(DeliveryStatus.SCHEDULED);
         delivery.setDeliveryNotes(StringUtils.hasText(dto.deliveryNotes()) ? dto.deliveryNotes().trim() : null);
 
-        Donation donation = req.getDonation();
-        if (getRemainingQuantity(donation) == 0) {
+        if (getRemainingQuantity(donation) == 0
+                && donation.getDonationStatus() != DonationStatus.PICKED_UP
+                && donation.getDonationStatus() != DonationStatus.DELIVERED
+                && donation.getDonationStatus() != DonationStatus.COMPLETED) {
             donation.setDonationStatus(DonationStatus.PICKUP_SCHEDULED);
             donationRepository.save(donation);
         }
@@ -100,7 +115,7 @@ public class DeliveryService {
             UpdateDeliveryStatusRequest dto,
             AuthenticatedUser actor
     ) {
-        Delivery delivery = deliveryRepository.findById(deliveryId)
+        Delivery delivery = deliveryRepository.findByIdForUpdate(deliveryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery record not found: " + deliveryId));
         DonationRequest req = delivery.getDonationRequest();
         enforceParticipantAccess(req, actor);
@@ -127,7 +142,9 @@ public class DeliveryService {
         switch (next) {
             case PICKED_UP -> {
                 delivery.setActualPickupAt(now);
-                if (fullyAllocated) {
+                if (fullyAllocated
+                        && donation.getDonationStatus() != DonationStatus.DELIVERED
+                        && donation.getDonationStatus() != DonationStatus.COMPLETED) {
                     donation.setDonationStatus(DonationStatus.PICKED_UP);
                 }
             }
@@ -135,24 +152,16 @@ public class DeliveryService {
                 if (delivery.getActualPickupAt() == null) {
                     delivery.setActualPickupAt(now);
                 }
-                if (fullyAllocated) {
+                if (fullyAllocated
+                        && donation.getDonationStatus() != DonationStatus.DELIVERED
+                        && donation.getDonationStatus() != DonationStatus.COMPLETED) {
                     donation.setDonationStatus(DonationStatus.PICKED_UP);
                 }
             }
-            case DELIVERED -> {
-                delivery.setDeliveryCompletedAt(now);
-                req.setRequestStatus(RequestStatus.COMPLETED);
-                if (fullyAllocated) {
-                    donation.setDonationStatus(DonationStatus.DELIVERED);
-                }
-            }
+            case DELIVERED -> delivery.setDeliveryCompletedAt(now);
             case COMPLETED -> {
                 if (delivery.getDeliveryCompletedAt() == null) {
                     delivery.setDeliveryCompletedAt(now);
-                }
-                req.setRequestStatus(RequestStatus.COMPLETED);
-                if (fullyAllocated) {
-                    donation.setDonationStatus(DonationStatus.COMPLETED);
                 }
             }
             case CANCELLED -> {
@@ -167,9 +176,8 @@ public class DeliveryService {
             }
         }
 
-        requestRepository.save(req);
-        donationRepository.save(donation);
         Delivery saved = deliveryRepository.save(delivery);
+        syncRequestAndDonationCompletionStatus(req, donation);
 
         User actorEntity = userRepository.getReferenceById(actor.getId());
         auditLogService.logAction(actorEntity, "DELIVERY_STATUS_UPDATED", "DELIVERY",
@@ -180,10 +188,22 @@ public class DeliveryService {
 
     @Transactional
     public DeliveryResponse createHandoverBatch(HandoverBatchRequest dto, UUID providerUserId) {
-        DonationRequest req = requestRepository.findById(dto.donationRequestId())
+        DonationRequest req = requestRepository.findByIdForUpdate(dto.donationRequestId())
                 .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + dto.donationRequestId()));
-        if (!req.getDonation().getProvider().getUser().getId().equals(providerUserId)) {
+        Donation donation = req.getDonation();
+        if (!donation.getProvider().getUser().getId().equals(providerUserId)) {
             throw new ForbiddenActionException("You are not authorised to create handovers for another provider.");
+        }
+        if (donation.getDonationStatus() == DonationStatus.CANCELLED
+                || donation.getDonationStatus() == DonationStatus.EXPIRED
+                || donation.getDonationStatus() == DonationStatus.COMPLETED) {
+            throw new BadRequestException("Handover dispatch is disabled for a "
+                    + donation.getDonationStatus().name().toLowerCase() + " donation.");
+        }
+        if (donation.getDonationType() == DonationType.FOOD
+                && donation.getFoodDetails() != null
+                && !donation.getFoodDetails().getBestBeforeDatetime().isAfter(IstClock.now())) {
+            throw new BadRequestException("Cannot dispatch handover: food listing has passed its best-before deadline.");
         }
         if (req.getRequestStatus() != RequestStatus.ACCEPTED) {
             throw new BadRequestException("Handover batches can only be dispatched for ACCEPTED requests.");
@@ -216,12 +236,14 @@ public class DeliveryService {
         delivery.setConditionNote(StringUtils.hasText(dto.conditionNote()) ? dto.conditionNote().trim() : null);
 
         Delivery saved = deliveryRepository.save(delivery);
-        if (getRemainingQuantity(req.getDonation()) == 0) {
-            req.getDonation().setDonationStatus(DonationStatus.PICKED_UP);
-            donationRepository.save(req.getDonation());
+        if (getRemainingQuantity(donation) == 0
+                && donation.getDonationStatus() != DonationStatus.DELIVERED
+                && donation.getDonationStatus() != DonationStatus.COMPLETED) {
+            donation.setDonationStatus(DonationStatus.PICKED_UP);
+            donationRepository.save(donation);
         }
 
-        auditLogService.logAction(req.getDonation().getProvider().getUser(), "HANDOVER_DISPATCHED", "DELIVERY",
+        auditLogService.logAction(donation.getProvider().getUser(), "HANDOVER_DISPATCHED", "DELIVERY",
                 saved.getId().toString(),
                 "Dispatched handover batch (" + dto.quantitySent() + ") for request " + req.getId());
         return donationMapper.toDeliveryResponse(saved);
@@ -229,11 +251,16 @@ public class DeliveryService {
 
     @Transactional
     public DeliveryResponse confirmReceipt(UUID deliveryId, ConfirmReceiptRequest dto, UUID ngoUserId) {
-        Delivery delivery = deliveryRepository.findById(deliveryId)
+        Delivery delivery = deliveryRepository.findByIdForUpdate(deliveryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Handover/delivery record not found: " + deliveryId));
         DonationRequest req = delivery.getDonationRequest();
         if (!req.getNgo().getUser().getId().equals(ngoUserId)) {
             throw new ForbiddenActionException("You are not authorised to confirm receipt for another NGO.");
+        }
+        if (delivery.getDeliveryStatus() != DeliveryStatus.PICKED_UP
+                && delivery.getDeliveryStatus() != DeliveryStatus.IN_TRANSIT) {
+            throw new BadRequestException("Receipt confirmation is only allowed for dispatched batches in PICKED_UP or IN_TRANSIT status (current status: "
+                    + delivery.getDeliveryStatus().name() + ").");
         }
 
         int sent = delivery.getQuantitySent() != null ? delivery.getQuantitySent() : req.getRequestedQuantity();
@@ -255,16 +282,65 @@ public class DeliveryService {
         delivery.setDeliveryStatus(DeliveryStatus.DELIVERED);
 
         Delivery saved = deliveryRepository.save(delivery);
-        if (getRemainingQuantity(req.getDonation()) == 0) {
-            req.getDonation().setDonationStatus(DonationStatus.DELIVERED);
-            donationRepository.save(req.getDonation());
-        }
+        syncRequestAndDonationCompletionStatus(req, req.getDonation());
 
         auditLogService.logAction(req.getNgo().getUser(), "RECEIPT_CONFIRMED", "DELIVERY",
                 saved.getId().toString(),
                 "NGO confirmed receipt of quantity " + dto.quantityReceived()
                         + (discrepancy ? " (discrepancy flagged)" : ""));
         return donationMapper.toDeliveryResponse(saved);
+    }
+
+    private void syncRequestAndDonationCompletionStatus(DonationRequest req, Donation donation) {
+        List<Delivery> reqDeliveries = deliveryRepository.findByDonationRequestIdOrderByUpdatedAtDesc(req.getId());
+        List<Delivery> activeReqDeliveries = reqDeliveries.stream()
+                .filter(d -> d.getDeliveryStatus() != DeliveryStatus.CANCELLED)
+                .toList();
+        boolean anyReqInFlight = activeReqDeliveries.stream().anyMatch(d ->
+                d.getDeliveryStatus() == DeliveryStatus.SCHEDULED
+                        || d.getDeliveryStatus() == DeliveryStatus.PICKED_UP
+                        || d.getDeliveryStatus() == DeliveryStatus.IN_TRANSIT);
+        boolean hasBatches = activeReqDeliveries.stream().anyMatch(d -> d.getQuantitySent() != null);
+        int sentTotal = activeReqDeliveries.stream()
+                .filter(d -> d.getQuantitySent() != null)
+                .mapToInt(Delivery::getQuantitySent)
+                .sum();
+        boolean reqComplete = !activeReqDeliveries.isEmpty()
+                && !anyReqInFlight
+                && (!hasBatches || sentTotal >= req.getRequestedQuantity());
+
+        if (reqComplete && req.getRequestStatus() == RequestStatus.ACCEPTED) {
+            req.setRequestStatus(RequestStatus.COMPLETED);
+        }
+        requestRepository.save(req);
+
+        if (getRemainingQuantity(donation) == 0) {
+            List<DonationRequest> allReqs = requestRepository.findByDonationId(donation.getId());
+            boolean hasOpenOrPendingReqs = allReqs.stream().anyMatch(r ->
+                    r.getRequestStatus() == RequestStatus.PENDING
+                            || r.getRequestStatus() == RequestStatus.REVISION_PROPOSED
+                            || r.getRequestStatus() == RequestStatus.ACCEPTED);
+            boolean hasCompletedReq = allReqs.stream()
+                    .anyMatch(r -> r.getRequestStatus() == RequestStatus.COMPLETED);
+            if (!hasOpenOrPendingReqs && hasCompletedReq) {
+                List<Delivery> allDonationDeliveries = deliveryRepository.findByDonationRequest_Donation_Id(donation.getId())
+                        .stream()
+                        .filter(d -> d.getDeliveryStatus() != DeliveryStatus.CANCELLED)
+                        .toList();
+                boolean allCompleted = !allDonationDeliveries.isEmpty()
+                        && allDonationDeliveries.stream().allMatch(d -> d.getDeliveryStatus() == DeliveryStatus.COMPLETED);
+                boolean allDeliveredOrCompleted = !allDonationDeliveries.isEmpty()
+                        && allDonationDeliveries.stream().allMatch(d ->
+                                d.getDeliveryStatus() == DeliveryStatus.DELIVERED
+                                        || d.getDeliveryStatus() == DeliveryStatus.COMPLETED);
+                if (allCompleted) {
+                    donation.setDonationStatus(DonationStatus.COMPLETED);
+                } else if (allDeliveredOrCompleted) {
+                    donation.setDonationStatus(DonationStatus.DELIVERED);
+                }
+            }
+        }
+        donationRepository.save(donation);
     }
 
     @Transactional(readOnly = true)

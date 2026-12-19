@@ -154,6 +154,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<GeocodeSearchHit[]>([]);
   const [accuracyMeters, setAccuracyMeters] = useState<number | null>(null);
+  const reverseSeqRef = useRef(0);
 
   const isPinned = hasValidCoords(latitude, longitude);
   const hasOrgSaved = hasValidCoords(orgSavedCoords?.latitude, orgSavedCoords?.longitude);
@@ -175,11 +176,19 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     preloadedResult?: ReverseGeocodeResult | null,
     fallbackSuccessMessage?: string,
   ): Promise<boolean> => {
+    const reqSeq = ++reverseSeqRef.current;
     let result = preloadedResult ?? null;
     if (!result) {
       setResolvingAddress(true);
       result = await reverseGeocodeCoordinates(lat, lon);
+      if (reqSeq !== reverseSeqRef.current) {
+        return false;
+      }
       setResolvingAddress(false);
+    }
+
+    if (reqSeq !== reverseSeqRef.current) {
+      return false;
     }
 
     if (result?.isOutsideTamilNadu) {
@@ -390,7 +399,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
     setLocating(true);
     setGeoMessage({
       tone: 'info',
-      text: 'Requesting accurate location from Chrome… click Allow if prompted (refining GPS/Wi-Fi signal).',
+      text: 'Requesting accurate location from your browser… click Allow if prompted (refining GPS/Wi-Fi signal).',
     });
 
     let bestPosition: GeolocationPosition | null = null;
@@ -428,7 +437,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         const accLabel = acc > 0 ? ` (±${acc >= 1000 ? `${(acc / 1000).toFixed(1)} km` : `${acc} m`})` : '';
         setGeoMessage({
           tone: 'error',
-          text: `Chrome returned an approximate ISP network location${accLabel} in ${result.stateName || 'a neighbouring state'} outside Tamil Nadu. Your map stays in ${districtRef.current || 'Tamil Nadu'} — please search your street below or click your exact spot on the map.`,
+          text: `Your browser returned an approximate ISP network location${accLabel} in ${result.stateName || 'a neighbouring state'} outside Tamil Nadu. Your map stays in ${districtRef.current || 'Tamil Nadu'} — please search your street in the search box above or click your exact spot on the map.`,
         });
         return;
       }
@@ -436,7 +445,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
       if (acc > 15000) {
         setGeoMessage({
           tone: 'error',
-          text: `Chrome only returned a coarse ISP network estimate (±${(acc / 1000).toFixed(1)} km), which is too imprecise to pin your exact street. Please search your locality below or click directly on the map.`,
+          text: `Your browser only returned a coarse ISP network estimate (±${(acc / 1000).toFixed(1)} km), which is too imprecise to pin your exact street. Please search your locality in the search box above or click directly on the map.`,
         });
         return;
       }
@@ -491,9 +500,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         let msg = 'Could not read current location. Click directly on the map or search your venue.';
         if (err.code === err.PERMISSION_DENIED) {
           msg =
-            'Chrome location permission was blocked. Click the lock/location icon near the URL bar to Allow, or just click/search on the map below.';
+            'Browser location permission was blocked. Enable location permission near the address bar to Allow, or click/search on the map.';
         } else if (err.code === err.TIMEOUT) {
-          msg = 'Location request timed out. Try again or pick your exact spot on the map below.';
+          msg = 'Location request timed out. Try again or pick your exact spot on the map.';
         }
         setGeoMessage({ tone: 'error', text: msg });
       },
@@ -744,7 +753,16 @@ interface DualPinRouteMapProps {
   showDirectionsButton?: boolean;
 }
 
-export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
+export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = (props) => {
+  const hasPrimary = hasValidCoords(props.primaryPin?.latitude, props.primaryPin?.longitude);
+  const hasSecondary = hasValidCoords(props.secondaryPin?.latitude, props.secondaryPin?.longitude);
+  if (!hasPrimary && !hasSecondary) {
+    return null;
+  }
+  return <DualPinRouteMapCanvas {...props} />;
+};
+
+const DualPinRouteMapCanvas: React.FC<DualPinRouteMapProps> = ({
   primaryPin,
   secondaryPin,
   fallbackDistrict,
@@ -755,6 +773,7 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const lastFittedKeyRef = useRef<string>('');
   const onRoadRouteLoadedRef = useRef(onRoadRouteLoaded);
   onRoadRouteLoadedRef.current = onRoadRouteLoaded;
 
@@ -763,8 +782,12 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
 
   const primaryLat = hasPrimary ? primaryPin!.latitude! : null;
   const primaryLon = hasPrimary ? primaryPin!.longitude! : null;
+  const primaryLabel = primaryPin?.label ?? '';
+  const primaryColor = primaryPin?.color;
   const secondaryLat = hasSecondary ? secondaryPin!.latitude! : null;
   const secondaryLon = hasSecondary ? secondaryPin!.longitude! : null;
+  const secondaryLabel = secondaryPin?.label ?? '';
+  const secondaryColor = secondaryPin?.color;
 
   const [roadRoute, setRoadRoute] = useState<RoadRouteResult | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
@@ -850,25 +873,25 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
     group.clearLayers();
     const boundsPoints: L.LatLngExpression[] = [];
 
-    if (hasPrimary && primaryPin && primaryLat != null && primaryLon != null) {
+    if (hasPrimary && primaryLat != null && primaryLon != null) {
       const pos: [number, number] = [primaryLat, primaryLon];
       boundsPoints.push(pos);
-      const isBlue = primaryPin.color === 'blue';
+      const isBlue = primaryColor === 'blue';
       L.marker(pos, {
-        icon: createPinIcon(isBlue ? '#1D4ED8' : '#126B43', '#FFFFFF', primaryPin.label),
+        icon: createPinIcon(isBlue ? '#1D4ED8' : '#126B43', '#FFFFFF', primaryLabel),
       })
-        .bindTooltip(primaryPin.label, { permanent: true, direction: 'top', offset: [0, -30] })
+        .bindTooltip(primaryLabel, { permanent: true, direction: 'top', offset: [0, -30] })
         .addTo(group);
     }
 
-    if (hasSecondary && secondaryPin && secondaryLat != null && secondaryLon != null) {
+    if (hasSecondary && secondaryLat != null && secondaryLon != null) {
       const pos: [number, number] = [secondaryLat, secondaryLon];
       boundsPoints.push(pos);
-      const isGreen = secondaryPin.color === 'green';
+      const isGreen = secondaryColor === 'green';
       L.marker(pos, {
-        icon: createPinIcon(isGreen ? '#126B43' : '#1D4ED8', '#FFFFFF', secondaryPin.label),
+        icon: createPinIcon(isGreen ? '#126B43' : '#1D4ED8', '#FFFFFF', secondaryLabel),
       })
-        .bindTooltip(secondaryPin.label, { permanent: true, direction: 'top', offset: [0, -30] })
+        .bindTooltip(secondaryLabel, { permanent: true, direction: 'top', offset: [0, -30] })
         .addTo(group);
     }
 
@@ -903,34 +926,32 @@ export const DualPinRouteMap: React.FC<DualPinRouteMapProps> = ({
       }
     }
 
-    if (boundsPoints.length >= 2) {
-      map.fitBounds(L.latLngBounds(boundsPoints), { padding: [44, 44], maxZoom: 15 });
-    } else if (boundsPoints.length === 1) {
-      map.setView(boundsPoints[0], 15);
-    } else {
-      const fallback = getTamilNaduDistrictCenter(fallbackDistrict);
-      map.setView([fallback[0], fallback[1]], 11);
+    const fitKey = `${primaryLat ?? ''},${primaryLon ?? ''}|${secondaryLat ?? ''},${secondaryLon ?? ''}|${roadRoute?.distanceKm ?? ''}|${fallbackDistrict ?? ''}`;
+    if (lastFittedKeyRef.current !== fitKey) {
+      lastFittedKeyRef.current = fitKey;
+      if (boundsPoints.length >= 2) {
+        map.fitBounds(L.latLngBounds(boundsPoints), { padding: [44, 44], maxZoom: 15 });
+      } else if (boundsPoints.length === 1) {
+        map.setView(boundsPoints[0], 15);
+      } else {
+        const fallback = getTamilNaduDistrictCenter(fallbackDistrict);
+        map.setView([fallback[0], fallback[1]], 11);
+      }
     }
   }, [
     hasPrimary,
     hasSecondary,
     primaryLat,
     primaryLon,
-    primaryPin?.label,
-    primaryPin?.color,
+    primaryLabel,
+    primaryColor,
     secondaryLat,
     secondaryLon,
-    secondaryPin?.label,
-    secondaryPin?.color,
+    secondaryLabel,
+    secondaryColor,
     fallbackDistrict,
-    primaryPin,
-    secondaryPin,
     roadRoute,
   ]);
-
-  if (!hasPrimary && !hasSecondary) {
-    return null;
-  }
 
   const singleLat = primaryLat ?? secondaryLat;
   const singleLon = primaryLon ?? secondaryLon;

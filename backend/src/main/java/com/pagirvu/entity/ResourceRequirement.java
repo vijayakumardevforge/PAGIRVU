@@ -44,6 +44,9 @@ public class ResourceRequirement {
     @Column(name = "required_quantity", nullable = false)
     private Integer requiredQuantity;
 
+    @Column(name = "estimated_people")
+    private Integer estimatedPeople;
+
     @Column(name = "quantity_unit", nullable = false, length = 30)
     private String quantityUnit;
 
@@ -97,6 +100,8 @@ public class ResourceRequirement {
     public void setDescription(String description) { this.description = description; }
     public Integer getRequiredQuantity() { return requiredQuantity; }
     public void setRequiredQuantity(Integer requiredQuantity) { this.requiredQuantity = requiredQuantity; }
+    public Integer getEstimatedPeople() { return estimatedPeople; }
+    public void setEstimatedPeople(Integer estimatedPeople) { this.estimatedPeople = estimatedPeople; }
     public String getQuantityUnit() { return quantityUnit; }
     public void setQuantityUnit(String quantityUnit) { this.quantityUnit = quantityUnit; }
     public LocalDate getRequiredDate() { return requiredDate; }

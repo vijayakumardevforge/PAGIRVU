@@ -21,4 +21,13 @@ public interface DonationRepository extends JpaRepository<Donation, UUID>, JpaSp
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT d FROM Donation d WHERE d.id = :id")
     Optional<Donation> findByIdForUpdate(@Param("id") UUID id);
+
+    @Query("SELECT d.donationType FROM Donation d WHERE d.id = :id")
+    Optional<DonationType> findDonationTypeById(@Param("id") UUID id);
+
+    @Query("SELECT COALESCE(SUM(f.servingsCount), 0) FROM FoodDonationDetails f")
+    long sumAllFoodServings();
+
+    @Query("SELECT COALESCE(SUM(g.totalQuantity), 0) FROM GoodsDonationDetails g")
+    long sumAllGoodsUnits();
 }

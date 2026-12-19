@@ -72,6 +72,10 @@ export const NgoFoodRequirementsPage: React.FC = () => {
       setReqFormError('Please enter a valid required quantity (at least 1).');
       return;
     }
+    if (typeof estimatedPeople !== 'number' || estimatedPeople < 1) {
+      setReqFormError('Please enter a valid estimated people count (at least 1).');
+      return;
+    }
     if (isMealSlotPassedForDate(mealCategory, requiredDate)) {
       setReqFormError(
         'That meal window has already passed for today. Please select an upcoming meal or pick tomorrow.',
@@ -85,6 +89,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
         mealCategory,
         requiredDate,
         requiredQuantity,
+        estimatedPeople,
         quantityUnit,
         location: location.trim(),
         notes: notes.trim(),

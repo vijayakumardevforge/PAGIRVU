@@ -1,6 +1,7 @@
 package com.pagirvu.dto.request;
 
 import com.pagirvu.enums.ProviderClassification;
+import com.pagirvu.validation.ValidPhoneNumber;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -24,6 +25,7 @@ public record ProviderProfileUpdateRequest(
         @Size(max = 180)
         String contactEmail,
 
+        @ValidPhoneNumber
         @Size(max = 32)
         String contactPhone,
 

@@ -7,6 +7,7 @@ import com.pagirvu.dto.response.*;
 import com.pagirvu.entity.*;
 import com.pagirvu.enums.*;
 import com.pagirvu.exception.BadRequestException;
+import com.pagirvu.exception.ForbiddenActionException;
 import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
 import com.pagirvu.mapper.ProfileMapper;
@@ -20,8 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class AdminService {
@@ -94,6 +99,11 @@ public class AdminService {
         User target = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + targetUserId));
 
+        if (target.getRole() == UserRole.MANAGER_OWNER || target.getRole() == UserRole.ADMIN) {
+            throw new ForbiddenActionException(
+                    "Administrators cannot modify Manager / Owner or Admin account statuses.");
+        }
+
         target.setAccountStatus(req.accountStatus());
         User saved = userRepository.save(target);
 
@@ -117,11 +127,21 @@ public class AdminService {
                 ? providerRepository.findByVerificationStatus(status, pageable)
                 : providerRepository.findAll(pageable);
 
-        return PagedResponse.fromPage(page, provider -> {
-            EventProviderDetails ev = eventDetailsRepository.findByProviderId(provider.getId()).orElse(null);
-            List<VerificationDocument> docs = documentRepository.findByProviderIdOrderByUploadedAtDesc(provider.getId());
-            return profileMapper.toAdminVerificationItem(provider, ev, docs);
-        });
+        List<UUID> providerIds = page.getContent().stream().map(ProviderProfile::getId).toList();
+        Map<UUID, EventProviderDetails> eventByProviderId = providerIds.isEmpty()
+                ? Map.of()
+                : eventDetailsRepository.findByProviderIdIn(providerIds).stream()
+                        .collect(Collectors.toMap(ev -> ev.getProvider().getId(), Function.identity(), (a, b) -> a));
+        Map<UUID, List<VerificationDocument>> docsByProviderId = providerIds.isEmpty()
+                ? Map.of()
+                : documentRepository.findByProviderIdInOrderByUploadedAtDesc(providerIds).stream()
+                        .collect(Collectors.groupingBy(doc -> doc.getProvider().getId()));
+
+        return PagedResponse.fromPage(page, provider -> profileMapper.toAdminVerificationItem(
+                provider,
+                eventByProviderId.get(provider.getId()),
+                docsByProviderId.getOrDefault(provider.getId(), List.of())
+        ));
     }
 
     @Transactional
@@ -161,6 +181,15 @@ public class AdminService {
         ProviderProfile provider = providerRepository.findById(providerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Provider profile not found: " + providerId));
 
+        List<VerificationDocument> docs = documentRepository.findByProviderIdOrderByUploadedAtDesc(provider.getId());
+        boolean hasActiveDocument = docs.stream().anyMatch(doc ->
+                doc.getVerificationStatus() != VerificationStatus.REJECTED
+                        && doc.getVerificationStatus() != VerificationStatus.SUPERSEDED);
+        if (!hasActiveDocument) {
+            throw new BadRequestException(
+                    "Cannot approve provider verification without at least one uploaded supporting document.");
+        }
+
         OffsetDateTime now = IstClock.now();
         provider.setVerificationStatus(VerificationStatus.VERIFIED);
         provider.setRejectionReason(null);
@@ -168,7 +197,6 @@ public class AdminService {
         provider.setReviewedAt(now);
         ProviderProfile saved = providerRepository.save(provider);
 
-        List<VerificationDocument> docs = documentRepository.findByProviderIdOrderByUploadedAtDesc(saved.getId());
         for (VerificationDocument doc : docs) {
             if (doc.getVerificationStatus() == VerificationStatus.PENDING
                     || doc.getVerificationStatus() == VerificationStatus.UNDER_REVIEW) {
@@ -234,8 +262,22 @@ public class AdminService {
         NgoProfile ngo = ngoRepository.findById(ngoId)
                 .orElseThrow(() -> new ResourceNotFoundException("NGO profile not found: " + ngoId));
 
+        if (req.verificationStatus() == VerificationStatus.SUPERSEDED) {
+            throw new BadRequestException("NGO verification status cannot be set to SUPERSEDED.");
+        }
         if (req.verificationStatus() == VerificationStatus.REJECTED && !StringUtils.hasText(req.rejectionReason())) {
             throw new BadRequestException("A rejection reason is required when rejecting an NGO verification.");
+        }
+
+        List<VerificationDocument> ngoDocs = documentRepository.findByNgoIdOrderByUploadedAtDesc(ngo.getId());
+        if (req.verificationStatus() == VerificationStatus.VERIFIED) {
+            boolean hasActiveDocument = ngoDocs.stream().anyMatch(doc ->
+                    doc.getVerificationStatus() != VerificationStatus.REJECTED
+                            && doc.getVerificationStatus() != VerificationStatus.SUPERSEDED);
+            if (!hasActiveDocument) {
+                throw new BadRequestException(
+                        "Cannot approve NGO verification without at least one uploaded supporting document.");
+            }
         }
 
         OffsetDateTime now = IstClock.now();
@@ -247,7 +289,6 @@ public class AdminService {
         }
         NgoProfile saved = ngoRepository.save(ngo);
 
-        List<VerificationDocument> ngoDocs = documentRepository.findByNgoIdOrderByUploadedAtDesc(saved.getId());
         for (VerificationDocument doc : ngoDocs) {
             if (doc.getVerificationStatus() == VerificationStatus.PENDING
                     || doc.getVerificationStatus() == VerificationStatus.UNDER_REVIEW) {
@@ -276,10 +317,15 @@ public class AdminService {
     @Transactional(readOnly = true)
     public PagedResponse<DonationRequestResponse> listAllRequests(Pageable pageable) {
         Page<DonationRequest> page = requestRepository.findAll(pageable);
-        return PagedResponse.fromPage(page, req -> {
-            Delivery delivery = deliveryRepository.findFirstByDonationRequestIdOrderByUpdatedAtDesc(req.getId()).orElse(null);
-            return donationMapper.toRequestResponse(req, delivery);
-        });
+        List<UUID> reqIds = page.getContent().stream().map(DonationRequest::getId).toList();
+        Map<UUID, Delivery> latestByReqId = new HashMap<>();
+        if (!reqIds.isEmpty()) {
+            for (Delivery d : deliveryRepository.findByDonationRequestIdInOrderByUpdatedAtDesc(reqIds)) {
+                latestByReqId.putIfAbsent(d.getDonationRequest().getId(), d);
+            }
+        }
+        return PagedResponse.fromPage(page, req ->
+                donationMapper.toRequestResponse(req, latestByReqId.get(req.getId())));
     }
 
     @Transactional(readOnly = true)
@@ -292,9 +338,12 @@ public class AdminService {
         Page<ProviderProfile> page = status != null
                 ? providerRepository.findByVerificationStatus(status, pageable)
                 : providerRepository.findAll(pageable);
-        return PagedResponse.fromPage(page, p -> {
-            EventProviderDetails ev = eventDetailsRepository.findByProviderId(p.getId()).orElse(null);
-            return profileMapper.toProviderResponse(p, ev);
-        });
+        List<UUID> providerIds = page.getContent().stream().map(ProviderProfile::getId).toList();
+        Map<UUID, EventProviderDetails> eventByProviderId = providerIds.isEmpty()
+                ? Map.of()
+                : eventDetailsRepository.findByProviderIdIn(providerIds).stream()
+                        .collect(Collectors.toMap(ev -> ev.getProvider().getId(), Function.identity(), (a, b) -> a));
+        return PagedResponse.fromPage(page, p ->
+                profileMapper.toProviderResponse(p, eventByProviderId.get(p.getId())));
     }
 }

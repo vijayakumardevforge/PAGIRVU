@@ -13,8 +13,9 @@ import {
   QuantityUnit,
   UserRole,
 } from '../types';
+import { getServerNow } from './serverTime';
 
-export const FOOD_UNITS: FoodUnit[] = ['SERVINGS', 'PACKETS', 'PLATES'];
+export const FOOD_UNITS: FoodUnit[] = ['SERVINGS'];
 export const GOODS_UNITS: GoodsUnit[] = ['PIECES', 'BOXES', 'SETS', 'KG'];
 
 export const GOODS_CATEGORIES: { value: GoodsCategory; label: string }[] = [
@@ -94,24 +95,35 @@ export function toDateInputValue(input?: Date | string | null): string {
 }
 
 export function toDateTimeInputValue(input?: Date | string | null): string {
-  if (typeof input === 'string') {
-    const trimmed = input.trim();
-    const localMatch = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(trimmed);
-    if (localMatch && !trimmed.endsWith('Z')) {
-      return localMatch[1];
-    }
-  }
-  const d = input instanceof Date ? input : input ? new Date(input) : new Date();
+  const d =
+    input instanceof Date
+      ? input
+      : input
+        ? new Date(input)
+        : getServerNow();
   if (Number.isNaN(d.getTime())) {
-    const fallback = new Date();
-    return `${fallback.getFullYear()}-${pad2(fallback.getMonth() + 1)}-${pad2(fallback.getDate())}T${pad2(fallback.getHours())}:${pad2(fallback.getMinutes())}`;
+    if (typeof input === 'string') {
+      const localMatch = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(input.trim());
+      if (localMatch) return localMatch[1];
+    }
+    return toDateTimeInputValue(getServerNow());
   }
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(d);
+  const byType = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  return `${byType('year')}-${byType('month')}-${byType('day')}T${byType('hour')}:${byType('minute')}`;
 }
 
 export function isFoodExpired(
   offer: Pick<FoodDonation, 'lastConsumptionDatetime' | 'status'>,
-  now: Date = new Date(),
+  now: Date = getServerNow(),
 ): boolean {
   if (offer.status === 'EXPIRED') return true;
   if (!offer.lastConsumptionDatetime) return false;
@@ -123,10 +135,15 @@ export function isFoodExpired(
 export function getEffectiveFoodStatus(
   offer: FoodDonation,
   requests?: FoodDonationRequest[],
-  now: Date = new Date(),
+  now: Date = getServerNow(),
 ): FoodDonation['status'] {
   if (offer.status === 'CLOSED') return 'CLOSED';
   if (isFoodExpired(offer, now)) return 'EXPIRED';
+  if (typeof offer.remainingServings === 'number') {
+    if (offer.remainingServings <= 0) return 'FULLY_ALLOCATED';
+    if (offer.remainingServings < offer.totalQuantity) return 'PARTIALLY_ALLOCATED';
+    return 'AVAILABLE';
+  }
   if (requests) {
     const allocated = getFoodAllocatedQuantity(offer.id, requests);
     if (allocated <= 0) return 'AVAILABLE';
@@ -141,6 +158,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -153,10 +171,11 @@ export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
   const d = dateOnlyMatch
-    ? new Date(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3]))
+    ? new Date(Date.UTC(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3]), 12, 0))
     : new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -200,6 +219,9 @@ export function getFoodRemainingQuantity(
   offer: FoodDonation,
   requests: FoodDonationRequest[],
 ): number {
+  if (typeof offer.remainingServings === 'number') {
+    return Math.max(0, offer.remainingServings);
+  }
   return Math.max(0, offer.totalQuantity - getFoodAllocatedQuantity(offer.id, requests));
 }
 
@@ -216,6 +238,9 @@ export function getGoodsRemainingQuantity(
   offer: GoodsDonation,
   requests: GoodsDonationRequest[],
 ): number {
+  if (typeof offer.remainingQuantity === 'number') {
+    return Math.max(0, offer.remainingQuantity);
+  }
   return Math.max(0, offer.totalQuantity - getGoodsAllocatedQuantity(offer.id, requests));
 }
 

@@ -5,14 +5,20 @@ import com.pagirvu.dto.response.NgoProfileResponse;
 import com.pagirvu.dto.response.VerificationDocumentResponse;
 import com.pagirvu.entity.District;
 import com.pagirvu.entity.NgoProfile;
+import com.pagirvu.entity.ProviderProfile;
 import com.pagirvu.entity.VerificationDocument;
+import com.pagirvu.enums.AccountStatus;
 import com.pagirvu.enums.DocumentType;
+import com.pagirvu.enums.UserRole;
 import com.pagirvu.enums.VerificationStatus;
 import com.pagirvu.exception.BadRequestException;
+import com.pagirvu.exception.ForbiddenActionException;
 import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.ProfileMapper;
 import com.pagirvu.repository.NgoProfileRepository;
+import com.pagirvu.repository.ProviderProfileRepository;
 import com.pagirvu.repository.VerificationDocumentRepository;
+import com.pagirvu.security.AuthenticatedUser;
 import com.pagirvu.storage.PrivateFileStorageService;
 import com.pagirvu.util.CoordinateUtils;
 import com.pagirvu.util.IstClock;
@@ -31,6 +37,7 @@ import java.util.UUID;
 public class NgoService {
 
     private final NgoProfileRepository ngoProfileRepository;
+    private final ProviderProfileRepository providerProfileRepository;
     private final VerificationDocumentRepository verificationDocumentRepository;
     private final PrivateFileStorageService storageService;
     private final DistrictService districtService;
@@ -39,6 +46,7 @@ public class NgoService {
 
     public NgoService(
             NgoProfileRepository ngoProfileRepository,
+            ProviderProfileRepository providerProfileRepository,
             VerificationDocumentRepository verificationDocumentRepository,
             PrivateFileStorageService storageService,
             DistrictService districtService,
@@ -46,6 +54,7 @@ public class NgoService {
             ProfileMapper profileMapper
     ) {
         this.ngoProfileRepository = ngoProfileRepository;
+        this.providerProfileRepository = providerProfileRepository;
         this.verificationDocumentRepository = verificationDocumentRepository;
         this.storageService = storageService;
         this.districtService = districtService;
@@ -144,6 +153,8 @@ public class NgoService {
             UUID currentUserId,
             DocumentType documentType,
             String customDocumentLabel,
+            UUID replaceDocumentId,
+            boolean submitForReview,
             MultipartFile file
     ) {
         if (documentType == null) {
@@ -154,6 +165,16 @@ public class NgoService {
         }
         NgoProfile ngo = getNgoEntityByUserId(currentUserId);
         PrivateFileStorageService.StoredFileResult stored = storageService.storeVerificationDocument(ngo.getId(), file);
+
+        if (replaceDocumentId != null) {
+            VerificationDocument existing = verificationDocumentRepository.findById(replaceDocumentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Document to replace not found."));
+            if (existing.getNgo() == null || !existing.getNgo().getId().equals(ngo.getId())) {
+                throw new ForbiddenActionException("You can only replace your own NGO verification documents.");
+            }
+            existing.setVerificationStatus(VerificationStatus.SUPERSEDED);
+            verificationDocumentRepository.save(existing);
+        }
 
         VerificationDocument doc = new VerificationDocument();
         doc.setNgo(ngo);
@@ -166,10 +187,10 @@ public class NgoService {
         doc.setVerificationStatus(VerificationStatus.PENDING);
         VerificationDocument savedDoc = verificationDocumentRepository.save(doc);
 
-        if (ngo.getVerificationStatus() == VerificationStatus.VERIFIED
+        if (submitForReview
+                || ngo.getVerificationStatus() == VerificationStatus.VERIFIED
                 || ngo.getVerificationStatus() == VerificationStatus.REJECTED
-                || ngo.getVerificationStatus() == VerificationStatus.UNDER_REVIEW
-                || ngo.getVerificationStatus() == VerificationStatus.PENDING) {
+                || ngo.getVerificationStatus() == VerificationStatus.UNDER_REVIEW) {
             ngo.setVerificationStatus(VerificationStatus.PENDING);
             ngo.setRejectionReason(null);
             ngo.setReviewedAt(null);
@@ -183,6 +204,28 @@ public class NgoService {
         return profileMapper.toDocumentResponse(savedDoc);
     }
 
+    @Transactional
+    public NgoProfileResponse submitForReview(UUID currentUserId) {
+        NgoProfile ngo = getNgoEntityByUserId(currentUserId);
+        List<VerificationDocument> docs = verificationDocumentRepository.findByNgoIdOrderByUploadedAtDesc(ngo.getId());
+        boolean hasActive = docs.stream().anyMatch(d ->
+                d.getVerificationStatus() != VerificationStatus.REJECTED
+                        && d.getVerificationStatus() != VerificationStatus.SUPERSEDED);
+        if (!hasActive) {
+            throw new BadRequestException(
+                    "Please upload at least one active supporting verification document before submitting for Admin review.");
+        }
+        ngo.setVerificationStatus(VerificationStatus.PENDING);
+        ngo.setRejectionReason(null);
+        ngo.setReviewedAt(null);
+        ngo.setSubmittedForReviewAt(IstClock.now());
+        NgoProfile saved = ngoProfileRepository.save(ngo);
+
+        auditLogService.logAction(ngo.getUser(), "NGO_SUBMITTED_FOR_REVIEW", "NGO_PROFILE",
+                saved.getId().toString(), "NGO submitted profile & documents to Admin Pending Verification Queue.");
+        return profileMapper.toNgoResponse(saved);
+    }
+
     @Transactional(readOnly = true)
     public List<VerificationDocumentResponse> getMyDocuments(UUID currentUserId) {
         NgoProfile ngo = getNgoEntityByUserId(currentUserId);
@@ -193,8 +236,19 @@ public class NgoService {
     }
 
     @Transactional(readOnly = true)
-    public List<NgoProfileResponse> listVerifiedNgos() {
-        return ngoProfileRepository.findByVerificationStatusOrderByTrustNameAsc(VerificationStatus.VERIFIED)
+    public List<NgoProfileResponse> listVerifiedNgos(AuthenticatedUser viewer) {
+        if (viewer != null && viewer.getRole() == UserRole.PROVIDER) {
+            ProviderProfile provider = providerProfileRepository.findByUserId(viewer.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Provider profile not found."));
+            if (provider.getVerificationStatus() != VerificationStatus.VERIFIED
+                    || provider.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+                throw new ForbiddenActionException(
+                        "Your Provider / Donor account must be verified by an Admin and active before browsing Trust / NGO directories.");
+            }
+        }
+        return ngoProfileRepository
+                .findByVerificationStatusAndUser_AccountStatusOrderByTrustNameAsc(
+                        VerificationStatus.VERIFIED, AccountStatus.ACTIVE)
                 .stream()
                 .map(profileMapper::toNgoResponse)
                 .toList();

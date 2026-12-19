@@ -67,6 +67,8 @@ public record NgoRegistrationRequest(
         Boolean acceptsMoneyDonations,
 
         @Valid
-        NgoPaymentDetailsRequest paymentDetails
+        NgoPaymentDetailsRequest paymentDetails,
+
+        Boolean submitForReview
 ) {
 }

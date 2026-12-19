@@ -5,6 +5,7 @@ import com.pagirvu.dto.response.*;
 import com.pagirvu.entity.*;
 import com.pagirvu.enums.*;
 import com.pagirvu.exception.BadRequestException;
+import com.pagirvu.exception.ConflictException;
 import com.pagirvu.exception.ForbiddenActionException;
 import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.DonationMapper;
@@ -74,22 +75,11 @@ public class ExtendedWorkflowService {
 
     @Transactional(readOnly = true)
     public PublicSummaryResponse getPublicSummary() {
-        long verifiedProviders = providerProfileRepository.findByVerificationStatus(
-                VerificationStatus.VERIFIED, org.springframework.data.domain.Pageable.unpaged()).getTotalElements();
-        long verifiedNgos = ngoProfileRepository.findByVerificationStatusOrderByTrustNameAsc(
-                VerificationStatus.VERIFIED).size();
-        long foodServings = donationRepository.findAll().stream()
-                .filter(d -> d.getDonationType() == DonationType.FOOD && d.getFoodDetails() != null)
-                .mapToLong(d -> d.getFoodDetails().getServingsCount())
-                .sum();
-        long goodsUnits = donationRepository.findAll().stream()
-                .filter(d -> d.getDonationType() == DonationType.GOODS && d.getGoodsDetails() != null)
-                .mapToLong(d -> d.getGoodsDetails().getTotalQuantity())
-                .sum();
-        BigDecimal confirmedMoney = moneyRepository.findAll().stream()
-                .filter(m -> m.getConfirmationStatus() == MoneyConfirmationStatus.CONFIRMED && m.getConfirmedAmount() != null)
-                .map(MoneyDonation::getConfirmedAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        long verifiedProviders = providerProfileRepository.countByVerificationStatus(VerificationStatus.VERIFIED);
+        long verifiedNgos = ngoProfileRepository.countByVerificationStatus(VerificationStatus.VERIFIED);
+        long foodServings = donationRepository.sumAllFoodServings();
+        long goodsUnits = donationRepository.sumAllGoodsUnits();
+        BigDecimal confirmedMoney = moneyRepository.sumConfirmedAmountByStatus(MoneyConfirmationStatus.CONFIRMED);
         return new PublicSummaryResponse(verifiedProviders, verifiedNgos, foodServings, goodsUnits, confirmedMoney);
     }
 
@@ -128,6 +118,7 @@ public class ExtendedWorkflowService {
         entity.setGoodsCategory(req.goodsCategory());
         entity.setDescription(StringUtils.hasText(req.description()) ? req.description().trim() : null);
         entity.setRequiredQuantity(req.requiredQuantity());
+        entity.setEstimatedPeople(req.estimatedPeople() != null ? req.estimatedPeople() : req.requiredQuantity());
         entity.setQuantityUnit(req.donationType() == DonationType.FOOD ? "SERVINGS" : req.quantityUnit().trim().toUpperCase());
         entity.setRequiredDate(req.requiredDate());
         entity.setLocation(req.location().trim());
@@ -184,6 +175,14 @@ public class ExtendedWorkflowService {
         if (requirement.getStatus() == RequirementStatus.CLOSED || requirement.getStatus() == RequirementStatus.FULFILLED) {
             throw new BadRequestException("This NGO requirement is already " + requirement.getStatus().name());
         }
+        if (requirement.getRequiredDate().isBefore(IstClock.today())) {
+            throw new BadRequestException("This NGO requirement date has already passed.");
+        }
+        NgoProfile requirementNgo = requirement.getNgo();
+        if (requirementNgo.getVerificationStatus() != VerificationStatus.VERIFIED
+                || requirementNgo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new BadRequestException("The target NGO must be verified and active.");
+        }
 
         ProviderProfile provider = providerService.getProviderEntityByUserId(providerUserId);
         if (provider.getVerificationStatus() != VerificationStatus.VERIFIED
@@ -191,29 +190,56 @@ public class ExtendedWorkflowService {
             throw new ForbiddenActionException(
                     "Your Provider account must be verified by an Admin and active before responding to NGO requirements.");
         }
+
+        DonationType donationType = donationRepository.findDonationTypeById(reqDto.donationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Donation listing not found: " + reqDto.donationId()));
+        FoodDonationDetails foodLock = donationType == DonationType.FOOD
+                ? foodDetailsRepository.findByDonationIdForUpdate(reqDto.donationId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Food details not found."))
+                : null;
+        GoodsDonationDetails goodsLock = donationType == DonationType.GOODS
+                ? goodsDetailsRepository.findByDonationIdForUpdate(reqDto.donationId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."))
+                : null;
         Donation donation = donationRepository.findByIdForUpdate(reqDto.donationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Donation listing not found: " + reqDto.donationId()));
+
         if (!donation.getProvider().getId().equals(provider.getId())) {
             throw new ForbiddenActionException("You can only respond using your own donation listings.");
         }
-        if (donation.getDonationType() != requirement.getDonationType()) {
+        if (donation.getDonationStatus() != DonationStatus.AVAILABLE
+                && donation.getDonationStatus() != DonationStatus.REQUESTED) {
+            throw new BadRequestException("Donation is not open for fulfilment offers (current status: "
+                    + donation.getDonationStatus().name() + ").");
+        }
+        if (donationType != requirement.getDonationType()) {
             throw new BadRequestException("Donation type must match the NGO requirement type.");
         }
         if (donation.getTargetNgo() != null
-                && !donation.getTargetNgo().getId().equals(requirement.getNgo().getId())) {
+                && !donation.getTargetNgo().getId().equals(requirementNgo.getId())) {
             throw new BadRequestException("This donation listing is directed to a different NGO.");
         }
-        if (donation.getDonationType() == DonationType.FOOD) {
-            FoodDonationDetails food = foodDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Food details not found."));
-            if (reqDto.proposedQuantity() > food.getRemainingServings()) {
-                throw new BadRequestException("Proposed servings exceed remaining servings (" + food.getRemainingServings() + ").");
+        boolean duplicate = requestRepository.existsByDonationIdAndNgoIdAndRequestStatusIn(
+                donation.getId(), requirementNgo.getId(),
+                List.of(RequestStatus.PENDING, RequestStatus.REVISION_PROPOSED, RequestStatus.ACCEPTED));
+        if (duplicate) {
+            throw new ConflictException("An active request or offer already exists between this donation and NGO.");
+        }
+
+        if (donationType == DonationType.FOOD) {
+            if (!foodLock.getBestBeforeDatetime().isAfter(IstClock.now())) {
+                throw new BadRequestException("Cannot respond with an expired food listing: best-before deadline has passed.");
+            }
+            if (!donationMapper.isNgoEligibleForFoodDonation(donation, requirementNgo)) {
+                throw new BadRequestException(
+                        "This food listing is outside the NGO's district or transport distance range.");
+            }
+            if (reqDto.proposedQuantity() > foodLock.getRemainingServings()) {
+                throw new BadRequestException("Proposed servings exceed remaining servings (" + foodLock.getRemainingServings() + ").");
             }
         } else {
-            GoodsDonationDetails goods = goodsDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."));
-            if (reqDto.proposedQuantity() > goods.getRemainingQuantity()) {
-                throw new BadRequestException("Proposed quantity exceeds remaining goods (" + goods.getRemainingQuantity() + ").");
+            if (reqDto.proposedQuantity() > goodsLock.getRemainingQuantity()) {
+                throw new BadRequestException("Proposed quantity exceed remaining goods (" + goodsLock.getRemainingQuantity() + ").");
             }
         }
 
@@ -241,7 +267,7 @@ public class ExtendedWorkflowService {
     @Transactional
     public DistributionRecordResponse createDistributionRecord(UUID ngoUserId, CreateDistributionRequest dto) {
         NgoProfile ngo = ngoService.getNgoEntityByUserId(ngoUserId);
-        Delivery delivery = deliveryRepository.findById(dto.deliveryId())
+        Delivery delivery = deliveryRepository.findByIdForUpdate(dto.deliveryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery/handover record not found."));
 
         if (!delivery.getDonationRequest().getNgo().getId().equals(ngo.getId())) {
@@ -252,9 +278,17 @@ public class ExtendedWorkflowService {
             throw new BadRequestException("Beneficiary distribution can only be logged after NGO confirms receipt.");
         }
 
-        int receivedMax = delivery.getQuantityReceived() != null
-                ? delivery.getQuantityReceived()
-                : delivery.getDonationRequest().getRequestedQuantity();
+        int receivedMax;
+        if (delivery.getQuantityReceived() != null) {
+            receivedMax = delivery.getQuantityReceived();
+        } else if (delivery.getQuantitySent() != null) {
+            receivedMax = delivery.getQuantitySent();
+        } else {
+            throw new BadRequestException("Please confirm received handover quantity before recording beneficiary distributions.");
+        }
+        if (receivedMax <= 0) {
+            throw new BadRequestException("No received units are available to distribute for this batch (0 received).");
+        }
         int alreadyDistributed = distributionRepository.findByDeliveryId(delivery.getId()).stream()
                 .mapToInt(DistributionRecord::getDistributedQuantity)
                 .sum();
@@ -302,8 +336,15 @@ public class ExtendedWorkflowService {
                     "Your Provider account must be verified by an Admin and active before recording money donations.");
         }
         NgoProfile ngo = ngoService.getNgoEntityById(dto.ngoId());
+        if (ngo.getVerificationStatus() != VerificationStatus.VERIFIED
+                || ngo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new BadRequestException("Money donations can only be logged for verified, active trusts/NGOs.");
+        }
         if (!ngo.isAcceptsMoneyDonations()) {
             throw new BadRequestException("This trust has not enabled direct money donations.");
+        }
+        if (dto.contributionDate().isAfter(IstClock.today())) {
+            throw new BadRequestException("Contribution date cannot be in the future.");
         }
 
         MoneyDonation m = new MoneyDonation();
@@ -332,8 +373,16 @@ public class ExtendedWorkflowService {
         if (!m.getNgo().getId().equals(ngo.getId())) {
             throw new ForbiddenActionException("You are not authorised to confirm/dispute another NGO's money record.");
         }
+        if (m.getConfirmationStatus() != MoneyConfirmationStatus.REPORTED) {
+            throw new BadRequestException("This contribution record has already been marked as "
+                    + m.getConfirmationStatus().name() + " and cannot be modified again.");
+        }
         if (decision != MoneyConfirmationStatus.CONFIRMED && decision != MoneyConfirmationStatus.DISPUTED) {
             throw new BadRequestException("Decision must be CONFIRMED or DISPUTED.");
+        }
+        if (decision == MoneyConfirmationStatus.CONFIRMED
+                && (dto.confirmedAmount() == null || dto.confirmedAmount().compareTo(BigDecimal.ONE) < 0)) {
+            throw new BadRequestException("Confirmed amount must be at least 1.00 when confirming receipt.");
         }
         m.setConfirmationStatus(decision);
         m.setConfirmedAmount(decision == MoneyConfirmationStatus.CONFIRMED ? dto.confirmedAmount() : BigDecimal.ZERO);

@@ -175,9 +175,7 @@ export const AdminOrganisationProfilePage: React.FC = () => {
             </>
           )}
 
-          {ownerUser &&
-            organisation.organisationStatus === 'ACTIVE' &&
-            organisation.verificationStatus === 'APPROVED' && (
+          {ownerUser && organisation.organisationStatus === 'ACTIVE' && (
               <button
                 type="button"
                 onClick={() => {

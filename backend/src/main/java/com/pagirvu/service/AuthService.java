@@ -92,10 +92,14 @@ public class AuthService {
         profile.setUser(user);
         profile.setProviderClassification(classification);
         profile.setVerificationStatus(VerificationStatus.PENDING);
+        boolean shouldQueue = !Boolean.FALSE.equals(request.submitForReview());
 
         String notice;
         if (classification == ProviderClassification.EVENT_BASED) {
             EventOrganiserDetailsRequest eventReq = request.eventOrganiserDetails();
+            if (eventReq.eventDate().isBefore(IstClock.today())) {
+                throw new BadRequestException("Event date cannot be in the past.");
+            }
             District eventDistrict = districtService.resolveDistrict(
                     eventReq.districtId() != null ? eventReq.districtId() : request.districtId(),
                     StringUtils.hasText(eventReq.districtName()) ? eventReq.districtName() : request.districtName()
@@ -114,6 +118,9 @@ public class AuthService {
             profile.setLatitude(request.latitude());
             profile.setLongitude(request.longitude());
             profile.setDescription(request.description());
+            if (shouldQueue) {
+                profile.setSubmittedForReviewAt(IstClock.now());
+            }
 
             ProviderProfile savedProfile = providerProfileRepository.save(profile);
 
@@ -134,7 +141,10 @@ public class AuthService {
                     "Registered Event-Based provider pending identity verification.");
         } else {
             District district = districtService.resolveDistrict(request.districtId(), request.districtName());
-        CoordinateUtils.validatePair(request.latitude(), request.longitude());
+            if (request.eventOrganiserDetails() != null
+                    && request.eventOrganiserDetails().eventDate().isBefore(IstClock.today())) {
+                throw new BadRequestException("Event date cannot be in the past.");
+            }
             profile.setIndividualOrganizer(false);
             profile.setProviderName(request.providerName().trim());
             profile.setDistrict(district);
@@ -145,6 +155,9 @@ public class AuthService {
             profile.setRegistrationNumber(StringUtils.hasText(request.registrationNumber()) ? request.registrationNumber().trim() : null);
             profile.setContactEmail(StringUtils.hasText(request.contactEmail()) ? request.contactEmail().trim().toLowerCase() : email);
             profile.setContactPhone(StringUtils.hasText(request.contactPhone()) ? request.contactPhone().trim() : request.phoneNumber().trim());
+            if (shouldQueue) {
+                profile.setSubmittedForReviewAt(IstClock.now());
+            }
 
             if (classification == ProviderClassification.GOODS_ONLY) {
                 profile.setOffersFood(false);
@@ -213,6 +226,9 @@ public class AuthService {
         }
         ngo.setAcceptsMoneyDonations(acceptsMoney);
         ngo.setVerificationStatus(VerificationStatus.PENDING);
+        if (!Boolean.FALSE.equals(request.submitForReview())) {
+            ngo.setSubmittedForReviewAt(IstClock.now());
+        }
 
         NgoProfile savedNgo = ngoProfileRepository.save(ngo);
 
@@ -306,6 +322,7 @@ public class AuthService {
         }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+        refreshTokenRepository.revokeAllByUserId(user.getId());
         auditLogService.logAction(user, "USER_PASSWORD_CHANGED", "USER",
                 user.getId().toString(), "User updated account password.");
     }

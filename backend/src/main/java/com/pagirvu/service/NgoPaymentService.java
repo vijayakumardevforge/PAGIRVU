@@ -4,11 +4,15 @@ import com.pagirvu.dto.request.NgoPaymentDetailsRequest;
 import com.pagirvu.dto.response.NgoPaymentDetailsResponse;
 import com.pagirvu.entity.NgoPaymentDetails;
 import com.pagirvu.entity.NgoProfile;
+import com.pagirvu.entity.ProviderProfile;
+import com.pagirvu.enums.AccountStatus;
 import com.pagirvu.enums.UserRole;
+import com.pagirvu.enums.VerificationStatus;
 import com.pagirvu.exception.ForbiddenActionException;
 import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.ProfileMapper;
 import com.pagirvu.repository.NgoPaymentDetailsRepository;
+import com.pagirvu.repository.ProviderProfileRepository;
 import com.pagirvu.security.AuthenticatedUser;
 import com.pagirvu.storage.PrivateFileStorageService;
 import com.pagirvu.util.AesEncryptionUtil;
@@ -23,6 +27,7 @@ import java.util.UUID;
 public class NgoPaymentService {
 
     private final NgoPaymentDetailsRepository paymentDetailsRepository;
+    private final ProviderProfileRepository providerProfileRepository;
     private final NgoService ngoService;
     private final AuditLogService auditLogService;
     private final PrivateFileStorageService storageService;
@@ -31,6 +36,7 @@ public class NgoPaymentService {
 
     public NgoPaymentService(
             NgoPaymentDetailsRepository paymentDetailsRepository,
+            ProviderProfileRepository providerProfileRepository,
             NgoService ngoService,
             AuditLogService auditLogService,
             PrivateFileStorageService storageService,
@@ -38,6 +44,7 @@ public class NgoPaymentService {
             ProfileMapper profileMapper
     ) {
         this.paymentDetailsRepository = paymentDetailsRepository;
+        this.providerProfileRepository = providerProfileRepository;
         this.ngoService = ngoService;
         this.auditLogService = auditLogService;
         this.storageService = storageService;
@@ -85,11 +92,15 @@ public class NgoPaymentService {
         NgoPaymentDetails details = paymentDetailsRepository.findByNgoId(ngo.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Please save bank & UPI payment details before uploading a QR image."));
 
+        String oldQrRef = details.getQrImageReference();
         PrivateFileStorageService.StoredFileResult stored = storageService.storePaymentQr(ngo.getId(), file);
         details.setQrImageReference(stored.fileReference());
         details.setQrOriginalFilename(stored.originalFilename());
 
         NgoPaymentDetails saved = paymentDetailsRepository.save(details);
+        if (oldQrRef != null && !oldQrRef.isBlank() && !oldQrRef.equals(stored.fileReference())) {
+            storageService.deleteStoredFile(oldQrRef);
+        }
         auditLogService.logAction(ngo.getUser(), "NGO_PAYMENT_QR_UPDATED", "NGO_PAYMENT_DETAILS",
                 saved.getId().toString(), "Uploaded NGO UPI QR code image.");
 
@@ -121,7 +132,22 @@ public class NgoPaymentService {
     }
 
     private void verifyAuthorizedPaymentViewer(UUID ngoId, AuthenticatedUser viewer) {
-        if (viewer.getRole() == UserRole.ADMIN || viewer.getRole() == UserRole.PROVIDER) {
+        if (viewer.getRole() == UserRole.ADMIN) {
+            return;
+        }
+        if (viewer.getRole() == UserRole.PROVIDER) {
+            ProviderProfile provider = providerProfileRepository.findByUserId(viewer.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Provider profile not found."));
+            if (provider.getVerificationStatus() != VerificationStatus.VERIFIED
+                    || provider.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+                throw new ForbiddenActionException(
+                        "Your Provider / Donor account must be verified by an Admin and active before viewing NGO bank or UPI details.");
+            }
+            NgoProfile ngo = ngoService.getNgoEntityById(ngoId);
+            if (ngo.getVerificationStatus() != VerificationStatus.VERIFIED
+                    || ngo.getUser().getAccountStatus() != AccountStatus.ACTIVE) {
+                throw new ForbiddenActionException("Payment details are only available for verified, active Trusts / NGOs.");
+            }
             return;
         }
         if (viewer.getRole() == UserRole.NGO) {

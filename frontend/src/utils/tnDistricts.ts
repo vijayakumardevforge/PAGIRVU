@@ -114,8 +114,33 @@ export function resolveTamilNaduDistrict(input?: string | null): TamilNaduDistri
   );
   if (exact) return exact;
 
-  for (const d of TAMIL_NADU_DISTRICTS) {
-    if (trimmed.toLowerCase().includes(d.toLowerCase())) {
+  const segments = trimmed
+    .split(/[,|]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .reverse();
+  const districtsLongestFirst = [...TAMIL_NADU_DISTRICTS].sort((a, b) => b.length - a.length);
+
+  for (const segment of segments) {
+    const segExact = TAMIL_NADU_DISTRICTS.find(
+      (d) => d.toLowerCase() === segment.toLowerCase(),
+    );
+    if (segExact) return segExact;
+
+    for (const d of districtsLongestFirst) {
+      const escaped = d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp(`\\b${escaped}\\b`, 'i').test(segment)) {
+        return d;
+      }
+    }
+    for (const [pattern, district] of ALIASES) {
+      if (pattern.test(segment)) return district;
+    }
+  }
+
+  for (const d of districtsLongestFirst) {
+    const escaped = d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`\\b${escaped}\\b`, 'i').test(trimmed)) {
       return d;
     }
   }

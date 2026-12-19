@@ -118,6 +118,8 @@ class DonationRequestUnitTest {
     @Test
     void preventsDuplicateActiveRequestBySameNgo() {
         when(ngoService.getNgoEntityByUserId(ngoUserId)).thenReturn(ngo);
+        when(donationRepository.findDonationTypeById(foodDonation.getId())).thenReturn(Optional.of(DonationType.FOOD));
+        when(foodDetailsRepository.findByDonationIdForUpdate(foodDonation.getId())).thenReturn(Optional.of(foodDetails));
         when(donationRepository.findByIdForUpdate(foodDonation.getId())).thenReturn(Optional.of(foodDonation));
         when(requestRepository.existsByDonationIdAndNgoIdAndRequestStatusIn(
                 eq(foodDonation.getId()), eq(ngo.getId()), anyCollection()
@@ -139,8 +141,11 @@ class DonationRequestUnitTest {
         excessiveReq.setRequestedQuantity(75); // > 50 remaining
         excessiveReq.setRequestStatus(RequestStatus.PENDING);
 
-        when(requestRepository.findByIdForUpdate(excessiveReq.getId())).thenReturn(Optional.of(excessiveReq));
+        when(requestRepository.findDonationIdByRequestId(excessiveReq.getId())).thenReturn(Optional.of(foodDonation.getId()));
+        when(donationRepository.findDonationTypeById(foodDonation.getId())).thenReturn(Optional.of(DonationType.FOOD));
         when(foodDetailsRepository.findByDonationIdForUpdate(foodDonation.getId())).thenReturn(Optional.of(foodDetails));
+        when(donationRepository.findByIdForUpdate(foodDonation.getId())).thenReturn(Optional.of(foodDonation));
+        when(requestRepository.findByIdForUpdate(excessiveReq.getId())).thenReturn(Optional.of(excessiveReq));
 
         assertThatThrownBy(() -> requestService.acceptRequest(
                 excessiveReq.getId(), providerUserId, new RespondDonationRequestDto("Trying", null)
@@ -160,8 +165,11 @@ class DonationRequestUnitTest {
         validReq.setRequestedQuantity(30);
         validReq.setRequestStatus(RequestStatus.PENDING);
 
-        when(requestRepository.findByIdForUpdate(validReq.getId())).thenReturn(Optional.of(validReq));
+        when(requestRepository.findDonationIdByRequestId(validReq.getId())).thenReturn(Optional.of(foodDonation.getId()));
+        when(donationRepository.findDonationTypeById(foodDonation.getId())).thenReturn(Optional.of(DonationType.FOOD));
         when(foodDetailsRepository.findByDonationIdForUpdate(foodDonation.getId())).thenReturn(Optional.of(foodDetails));
+        when(donationRepository.findByIdForUpdate(foodDonation.getId())).thenReturn(Optional.of(foodDonation));
+        when(requestRepository.findByIdForUpdate(validReq.getId())).thenReturn(Optional.of(validReq));
         when(donationRepository.save(any(Donation.class))).thenAnswer(inv -> inv.getArgument(0));
         when(requestRepository.save(any(DonationRequest.class))).thenAnswer(inv -> inv.getArgument(0));
         when(deliveryRepository.findFirstByDonationRequestIdOrderByUpdatedAtDesc(validReq.getId())).thenReturn(Optional.empty());

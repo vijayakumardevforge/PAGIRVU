@@ -49,6 +49,9 @@ public interface DonationRequestRepository extends JpaRepository<DonationRequest
         return counts;
     }
 
+    @Query("SELECT r.donation.id FROM DonationRequest r WHERE r.id = :id")
+    Optional<UUID> findDonationIdByRequestId(@Param("id") UUID id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM DonationRequest r JOIN FETCH r.donation d JOIN FETCH d.provider WHERE r.id = :id")
     Optional<DonationRequest> findByIdForUpdate(@Param("id") UUID id);

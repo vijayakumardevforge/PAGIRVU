@@ -163,6 +163,9 @@ public class ProviderService {
 
         if (request.eventOrganiserDetails() != null) {
             EventOrganiserDetailsRequest evReq = request.eventOrganiserDetails();
+            if (evReq.eventDate().isBefore(IstClock.today())) {
+                throw new BadRequestException("Event date cannot be in the past.");
+            }
             if (eventDetails == null) {
                 eventDetails = new EventProviderDetails();
                 eventDetails.setProvider(saved);
@@ -203,6 +206,8 @@ public class ProviderService {
             UUID currentUserId,
             DocumentType documentType,
             String customDocumentLabel,
+            UUID replaceDocumentId,
+            boolean submitForReview,
             MultipartFile file
     ) {
         if (documentType == null) {
@@ -215,6 +220,16 @@ public class ProviderService {
         ProviderProfile provider = getProviderEntityByUserId(currentUserId);
         PrivateFileStorageService.StoredFileResult stored = storageService.storeVerificationDocument(provider.getId(), file);
 
+        if (replaceDocumentId != null) {
+            VerificationDocument existing = verificationDocumentRepository.findById(replaceDocumentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Document to replace not found."));
+            if (existing.getProvider() == null || !existing.getProvider().getId().equals(provider.getId())) {
+                throw new ForbiddenActionException("You can only replace your own provider verification documents.");
+            }
+            existing.setVerificationStatus(VerificationStatus.SUPERSEDED);
+            verificationDocumentRepository.save(existing);
+        }
+
         VerificationDocument doc = new VerificationDocument();
         doc.setProvider(provider);
         doc.setDocumentType(documentType);
@@ -226,10 +241,10 @@ public class ProviderService {
         doc.setVerificationStatus(VerificationStatus.PENDING);
         VerificationDocument savedDoc = verificationDocumentRepository.save(doc);
 
-        if (provider.getVerificationStatus() == VerificationStatus.VERIFIED
+        if (submitForReview
+                || provider.getVerificationStatus() == VerificationStatus.VERIFIED
                 || provider.getVerificationStatus() == VerificationStatus.REJECTED
-                || provider.getVerificationStatus() == VerificationStatus.UNDER_REVIEW
-                || provider.getVerificationStatus() == VerificationStatus.PENDING) {
+                || provider.getVerificationStatus() == VerificationStatus.UNDER_REVIEW) {
             provider.setVerificationStatus(VerificationStatus.PENDING);
             provider.setRejectionReason(null);
             provider.setReviewedBy(null);
@@ -243,6 +258,31 @@ public class ProviderService {
                 "Uploaded private verification document of type " + documentType.name() + " (status remains PENDING).");
 
         return profileMapper.toDocumentResponse(savedDoc);
+    }
+
+    @Transactional
+    public ProviderProfileResponse submitForReview(UUID currentUserId) {
+        ProviderProfile provider = getProviderEntityByUserId(currentUserId);
+        List<VerificationDocument> docs = verificationDocumentRepository.findByProviderIdOrderByUploadedAtDesc(provider.getId());
+        boolean hasActive = docs.stream().anyMatch(d ->
+                d.getVerificationStatus() != VerificationStatus.REJECTED
+                        && d.getVerificationStatus() != VerificationStatus.SUPERSEDED);
+        if (!hasActive) {
+            throw new BadRequestException(
+                    "Please upload at least one active supporting verification document before submitting for Admin review.");
+        }
+        provider.setVerificationStatus(VerificationStatus.PENDING);
+        provider.setRejectionReason(null);
+        provider.setReviewedBy(null);
+        provider.setReviewedAt(null);
+        provider.setSubmittedForReviewAt(IstClock.now());
+        ProviderProfile saved = providerProfileRepository.save(provider);
+
+        auditLogService.logAction(provider.getUser(), "PROVIDER_SUBMITTED_FOR_REVIEW", "PROVIDER_PROFILE",
+                saved.getId().toString(), "Provider submitted profile & documents to Admin Pending Verification Queue.");
+
+        EventProviderDetails ev = eventProviderDetailsRepository.findByProviderId(saved.getId()).orElse(null);
+        return profileMapper.toProviderResponse(saved, ev);
     }
 
     @Transactional(readOnly = true)

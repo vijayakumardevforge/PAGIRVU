@@ -64,6 +64,13 @@ export const NgoRequestsPage: React.FC = () => {
             const canDecideProviderResponse =
               r.initiatedBy === 'PROVIDER' && r.status === 'PENDING';
             const canDecideRevision = r.status === 'REVISION_PROPOSED';
+            const hasFoodHandoverStarted = state.foodHandovers.some(
+              (h) => h.foodDonationRequestId === r.id,
+            );
+            const canCancelRequest =
+              r.status === 'PENDING' ||
+              r.status === 'REVISION_PROPOSED' ||
+              (r.status === 'ACCEPTED' && !hasFoodHandoverStarted);
 
             return (
               <div
@@ -166,7 +173,7 @@ export const NgoRequestsPage: React.FC = () => {
                   )}
 
                   {canDecideRevision && (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         disabled={offerBlocked}
@@ -192,6 +199,22 @@ export const NgoRequestsPage: React.FC = () => {
                       </button>
                     </div>
                   )}
+
+                  {canCancelRequest && !canDecideProviderResponse && !canDecideRevision && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'CANCEL'),
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+                      >
+                        <X className="h-3.5 w-3.5" /> Cancel Request
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -205,6 +228,13 @@ export const NgoRequestsPage: React.FC = () => {
             const canDecideProviderResponse =
               r.initiatedBy === 'PROVIDER' && r.status === 'PENDING';
             const canDecideRevision = r.status === 'REVISION_PROPOSED';
+            const hasGoodsHandoverStarted = state.goodsHandovers.some(
+              (h) => h.goodsDonationRequestId === r.id,
+            );
+            const canCancelRequest =
+              r.status === 'PENDING' ||
+              r.status === 'REVISION_PROPOSED' ||
+              (r.status === 'ACCEPTED' && !hasGoodsHandoverStarted);
 
             return (
               <div
@@ -256,7 +286,7 @@ export const NgoRequestsPage: React.FC = () => {
                   )}
 
                   {canDecideRevision && (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() =>
@@ -278,6 +308,22 @@ export const NgoRequestsPage: React.FC = () => {
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
                       >
                         <X className="h-3.5 w-3.5" /> Reject
+                      </button>
+                    </div>
+                  )}
+
+                  {canCancelRequest && !canDecideProviderResponse && !canDecideRevision && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void runAsyncAction(() =>
+                            pagirvuApiService.decideRequest(r.id, 'NGO', 'CANCEL'),
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
+                      >
+                        <X className="h-3.5 w-3.5" /> Cancel Request
                       </button>
                     </div>
                   )}

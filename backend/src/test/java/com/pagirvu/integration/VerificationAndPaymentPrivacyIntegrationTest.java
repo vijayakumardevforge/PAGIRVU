@@ -166,12 +166,14 @@ class VerificationAndPaymentPrivacyIntegrationTest extends BaseIntegrationTest {
     void encryptsNgoBankAccountAtRestIsolatesPerNgoAndRestrictsAccess() throws Exception {
         String annaiEmail = uniqueEmail("annai_trust");
         String secondNgoEmail = uniqueEmail("kovai_trust");
-        String donorProviderToken = registerRegularProvider(uniqueEmail("donor_prov"), "Chennai", 13.0, 80.2)
+        String unverifiedProvToken = registerRegularProvider(uniqueEmail("unverified_donor"), "Chennai", 13.0, 80.2)
+                .get("accessToken").asText();
+        String donorProviderToken = registerVerifiedProvider(uniqueEmail("donor_prov"), "Chennai", 13.0, 80.2)
                 .get("accessToken").asText();
 
-        String annaiToken = registerNgo(annaiEmail, "Annai Charitable Trust", "Chennai", 12.9249, 80.1000)
+        String annaiToken = registerVerifiedNgo(annaiEmail, "Annai Charitable Trust", "Chennai", 12.9249, 80.1000)
                 .get("accessToken").asText();
-        String secondNgoToken = registerNgo(secondNgoEmail, "Kovai Care Trust", "Coimbatore", 11.0168, 76.9558)
+        String secondNgoToken = registerVerifiedNgo(secondNgoEmail, "Kovai Care Trust", "Coimbatore", 11.0168, 76.9558)
                 .get("accessToken").asText();
 
         String annaiId = objectMapper.readTree(mockMvc.perform(get("/api/v1/ngos/me")
@@ -230,12 +232,23 @@ class VerificationAndPaymentPrivacyIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.upiId").value("kovaicare@indianbk"));
 
-        // Access control: unauthenticated -> 401; competing NGO -> 403; authorized Provider -> 200
+        // Access control: unauthenticated -> 401; competing NGO -> 403; unverified Provider -> 403; verified Provider -> 200
         mockMvc.perform(get("/api/v1/ngos/" + annaiId + "/payment-details"))
                 .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/v1/ngos/" + annaiId + "/payment-details")
                         .header("Authorization", "Bearer " + secondNgoToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v1/ngos/" + annaiId + "/payment-details")
+                        .header("Authorization", "Bearer " + unverifiedProvToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v1/ngos"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/v1/ngos")
+                        .header("Authorization", "Bearer " + unverifiedProvToken))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/v1/ngos/" + annaiId + "/payment-details")
@@ -266,6 +279,11 @@ class VerificationAndPaymentPrivacyIntegrationTest extends BaseIntegrationTest {
         String provDocId = objectMapper.readTree(provDocRes.getResponse().getContentAsString())
                 .get("id").asText();
 
+        String provId = objectMapper.readTree(mockMvc.perform(get("/api/v1/providers/me")
+                        .header("Authorization", "Bearer " + provToken))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+
         String ngoToken = registerNgo(uniqueEmail("persist_ngo"), "Kaveri Trust", "Tiruchirappalli", 10.7905, 78.7047)
                 .get("accessToken").asText();
         MockMultipartFile ngoPdf = new MockMultipartFile(
@@ -284,6 +302,16 @@ class VerificationAndPaymentPrivacyIntegrationTest extends BaseIntegrationTest {
                         .header("Authorization", "Bearer " + ngoToken))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        String approveAdminJwt = adminToken();
+        mockMvc.perform(post("/api/v1/admin/verifications/" + provId + "/approve")
+                        .header("Authorization", "Bearer " + approveAdminJwt))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/admin/ngos/" + ngoId + "/review")
+                        .header("Authorization", "Bearer " + approveAdminJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("verificationStatus", "VERIFIED"))))
+                .andExpect(status().isOk());
 
         mockMvc.perform(put("/api/v1/ngos/me/payment-details")
                         .header("Authorization", "Bearer " + ngoToken)

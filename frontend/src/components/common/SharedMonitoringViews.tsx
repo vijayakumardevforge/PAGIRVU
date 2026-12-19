@@ -116,14 +116,42 @@ export const SharedReportsPanel: React.FC = () => {
   const { addToast } = useToast();
 
   const trendData = useMemo(() => {
-    const foodTotal = state.foodDonations.reduce((s, f) => s + f.totalQuantity, 0);
-    const goodsTotal = state.goodsDonations.reduce((s, g) => s + g.totalQuantity, 0);
-    return [
-      { label: 'Week 1', foodServings: 120, goodsUnits: 95 },
-      { label: 'Week 2', foodServings: 185, goodsUnits: 140 },
-      { label: 'Week 3', foodServings: 260, goodsUnits: 210 },
-      { label: 'Current', foodServings: foodTotal, goodsUnits: goodsTotal },
-    ];
+    const byMonth = new Map<
+      string,
+      { label: string; sortKey: string; foodServings: number; goodsUnits: number }
+    >();
+    const addPoint = (createdAt: string, kind: 'FOOD' | 'GOODS', qty: number) => {
+      const d = new Date(createdAt);
+      if (Number.isNaN(d.getTime())) return;
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+      }).formatToParts(d);
+      const yr = parts.find((p) => p.type === 'year')?.value ?? '2026';
+      const mo = parts.find((p) => p.type === 'month')?.value ?? '01';
+      const sortKey = `${yr}-${mo}`;
+      const label = d.toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        month: 'short',
+        year: '2-digit',
+      });
+      const prev = byMonth.get(sortKey) ?? { label, sortKey, foodServings: 0, goodsUnits: 0 };
+      if (kind === 'FOOD') prev.foodServings += qty;
+      else prev.goodsUnits += qty;
+      byMonth.set(sortKey, prev);
+    };
+    state.foodDonations.forEach((f) => addPoint(f.createdAt, 'FOOD', f.totalQuantity));
+    state.goodsDonations.forEach((g) => addPoint(g.createdAt, 'GOODS', g.totalQuantity));
+    const sorted = Array.from(byMonth.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    if (sorted.length === 0) {
+      return [{ label: 'Current', foodServings: 0, goodsUnits: 0 }];
+    }
+    return sorted.map(({ label, foodServings, goodsUnits }) => ({
+      label,
+      foodServings,
+      goodsUnits,
+    }));
   }, [state.foodDonations, state.goodsDonations]);
 
   const moneyChartData = useMemo(() => {
@@ -176,6 +204,39 @@ export const SharedReportsPanel: React.FC = () => {
   const totalFoodDistributed = state.foodDistributions.reduce((s, d) => s + d.distributedQuantity, 0);
   const totalGoodsDistributed = state.goodsDistributions.reduce((s, d) => s + d.distributedQuantity, 0);
 
+  const handleExportCsv = () => {
+    const escapeCsv = (val: unknown) => {
+      const s = String(val ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const rows: string[][] = [
+      ['Metric / Section', 'Value / Category', 'Details'],
+      ['Food Distributed (Confirmed)', String(totalFoodDistributed), 'Servings distributed across trusts'],
+      ['Goods Distributed (Confirmed)', String(totalGoodsDistributed), 'Units distributed across trusts'],
+      ['Donor-Reported Money (INR)', String(totalReportedMoney), `${state.moneyDonations.length} records`],
+      ['NGO-Confirmed Money (INR)', String(totalConfirmedMoney), `Disputed INR: ${totalDisputedMoney}`],
+      ['Total Verified Organisations', String(state.organisations.filter((o) => o.verificationStatus === 'APPROVED').length), 'Active verified Trusts & Providers'],
+      [],
+      ['Donation Trend Period', 'Food Servings', 'Goods Units'],
+      ...trendData.map((d) => [d.label, String(d.foodServings), String(d.goodsUnits)]),
+    ];
+    const csvContent = rows.map((r) => r.map(escapeCsv).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pagirvu-monitoring-summary-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    addToast({
+      type: 'success',
+      title: 'Summary CSV Exported',
+      description: 'Downloaded live Pagirvu monitoring summary report.',
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
@@ -189,17 +250,11 @@ export const SharedReportsPanel: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() =>
-            addToast({
-              type: 'info',
-              title: 'Summary Ready',
-              description: 'Report metrics reflect live confirmed records from your workspace.',
-            })
-          }
+          onClick={handleExportCsv}
           className="inline-flex items-center gap-2 rounded-lg border border-[#D8DFDA] bg-white px-3.5 py-2 text-[13px] font-medium text-[#182329] hover:bg-[#F7F8F6] transition-colors"
         >
           <Download className="h-4 w-4 text-[#64716D]" />
-          Export Summary
+          Export Summary CSV
         </button>
       </div>
 

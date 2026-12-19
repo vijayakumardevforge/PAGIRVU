@@ -62,16 +62,32 @@ public class ProviderController {
         return ResponseEntity.ok(donationQueryService.getMyDonations(SecurityUtils.getCurrentUserId(), type, pageable));
     }
 
+    @PostMapping("/me/submit-for-review")
+    @PreAuthorize("hasRole('PROVIDER')")
+    @Operation(summary = "Explicitly submit provider profile & documents to Admin Pending Verification Queue")
+    public ResponseEntity<ProviderProfileResponse> submitForReview() {
+        return ResponseEntity.ok(providerService.submitForReview(SecurityUtils.getCurrentUserId()));
+    }
+
     @PostMapping(value = "/me/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('PROVIDER')")
     @Operation(summary = "Upload private identity or organisation verification document (JPG, PNG, PDF)")
     public ResponseEntity<VerificationDocumentResponse> uploadDocument(
             @RequestParam("documentType") DocumentType documentType,
             @RequestParam(value = "customDocumentLabel", required = false) String customDocumentLabel,
+            @RequestParam(value = "replaceDocumentId", required = false) UUID replaceDocumentId,
+            @RequestParam(value = "submitForReview", required = false, defaultValue = "true") boolean submitForReview,
             @RequestPart("file") MultipartFile file
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                providerService.uploadDocument(SecurityUtils.getCurrentUserId(), documentType, customDocumentLabel, file)
+                providerService.uploadDocument(
+                        SecurityUtils.getCurrentUserId(),
+                        documentType,
+                        customDocumentLabel,
+                        replaceDocumentId,
+                        submitForReview,
+                        file
+                )
         );
     }
 

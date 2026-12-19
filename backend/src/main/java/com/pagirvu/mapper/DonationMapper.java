@@ -240,6 +240,7 @@ public class DonationMapper {
                 req.getGoodsCategory(),
                 req.getDescription(),
                 req.getRequiredQuantity(),
+                req.getEstimatedPeople() != null ? req.getEstimatedPeople() : req.getRequiredQuantity(),
                 req.getQuantityUnit(),
                 req.getRequiredDate(),
                 req.getLocation(),

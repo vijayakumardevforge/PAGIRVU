@@ -15,19 +15,34 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class VisitorIpLogService {
 
     private static final Duration CACHE_COOLDOWN = Duration.ofMinutes(2);
     private static final int MAX_CACHE_SIZE = 4096;
+    private static final int MAX_DISTINCT_DEVICES_PER_IP_WINDOW = 15;
 
     private final VisitorIpLogRepository visitorIpLogRepository;
     private final TransactionTemplate transactionTemplate;
-    private final Map<String, Instant> recentPairs = new ConcurrentHashMap<>();
+    private final Map<String, Instant> recentPairs = Collections.synchronizedMap(
+            new LinkedHashMap<>(256, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Instant> eldest) {
+                    return size() > MAX_CACHE_SIZE;
+                }
+            });
+    private final Map<String, IpBurstWindow> ipBurstWindows = Collections.synchronizedMap(
+            new LinkedHashMap<>(128, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, IpBurstWindow> eldest) {
+                    return size() > MAX_CACHE_SIZE;
+                }
+            });
 
     public VisitorIpLogService(
             VisitorIpLogRepository visitorIpLogRepository,
@@ -50,6 +65,9 @@ public class VisitorIpLogService {
         Instant nowInstant = Instant.now();
         Instant lastSeen = recentPairs.get(cacheKey);
         if (lastSeen != null && Duration.between(lastSeen, nowInstant).compareTo(CACHE_COOLDOWN) < 0) {
+            return;
+        }
+        if (isIpBurstExceeded(ipAddress, nowInstant)) {
             return;
         }
 
@@ -86,17 +104,28 @@ public class VisitorIpLogService {
                 log.setVisitCount(1L);
                 visitorIpLogRepository.saveAndFlush(log);
             });
-            rememberPair(cacheKey, nowInstant);
+            recentPairs.put(cacheKey, nowInstant);
         } catch (DataIntegrityViolationException concurrentInsert) {
             // Concurrent visit with the exact same (ip_address, device_name): deduplicate cleanly without failing.
-            rememberPair(cacheKey, nowInstant);
+            recentPairs.put(cacheKey, nowInstant);
         }
     }
 
-    private void rememberPair(String cacheKey, Instant now) {
-        if (recentPairs.size() >= MAX_CACHE_SIZE) {
-            recentPairs.clear();
+    private boolean isIpBurstExceeded(String ipAddress, Instant now) {
+        synchronized (ipBurstWindows) {
+            IpBurstWindow win = ipBurstWindows.get(ipAddress);
+            if (win == null || Duration.between(win.windowStart, now).compareTo(CACHE_COOLDOWN) >= 0) {
+                ipBurstWindows.put(ipAddress, new IpBurstWindow(now, 1));
+                return false;
+            }
+            if (win.count >= MAX_DISTINCT_DEVICES_PER_IP_WINDOW) {
+                return true;
+            }
+            ipBurstWindows.put(ipAddress, new IpBurstWindow(win.windowStart, win.count + 1));
+            return false;
         }
-        recentPairs.put(cacheKey, now);
+    }
+
+    private record IpBurstWindow(Instant windowStart, int count) {
     }
 }

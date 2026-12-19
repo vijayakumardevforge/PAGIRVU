@@ -87,11 +87,30 @@ export interface RegisterOrganisationPayload {
   upiId?: string;
   upiQrFile?: File | null;
   officialDonationInstructions?: string;
+  submitForReview?: boolean;
   documents: {
     documentType: DocumentType;
     customDocumentLabel?: string;
     file: File;
   }[];
+}
+
+export class PartialRegistrationUploadError extends Error {
+  readonly redirectPath: string;
+
+  constructor(message: string, redirectPath: string) {
+    super(message);
+    this.name = 'PartialRegistrationUploadError';
+    this.redirectPath = redirectPath;
+  }
+}
+
+function toIstIsoString(input: string): string {
+  const trimmed = input.trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+    return `${trimmed.length === 16 ? `${trimmed}:00` : trimmed}+05:30`;
+  }
+  return new Date(trimmed).toISOString();
 }
 
 export const pagirvuApiService = {
@@ -197,6 +216,7 @@ export const pagirvuApiService = {
         individualOrganizer: isEvent,
         districtName: payload.city.trim(),
         identityDeclarationAccepted: isEvent ? true : undefined,
+        submitForReview: payload.submitForReview ?? true,
         ...(typeof payload.latitude === 'number' && typeof payload.longitude === 'number'
           ? { latitude: payload.latitude, longitude: payload.longitude }
           : {}),
@@ -242,6 +262,7 @@ export const pagirvuApiService = {
           : {}),
         registrationDetails: payload.registrationNumber.trim(),
         acceptsMoneyDonations: Boolean(payload.acceptsMoneyDonations),
+        submitForReview: payload.submitForReview ?? true,
         paymentDetails:
           payload.acceptsMoneyDonations && payload.bankName
             ? {
@@ -290,6 +311,7 @@ export const pagirvuApiService = {
       if (doc.customDocumentLabel) {
         fd.append('customDocumentLabel', doc.customDocumentLabel);
       }
+      fd.append('submitForReview', String(payload.submitForReview ?? true));
       fd.append('file', doc.file);
       const endpoint =
         payload.organisationType === 'NGO' ? '/ngos/me/documents' : '/providers/me/documents';
@@ -302,7 +324,17 @@ export const pagirvuApiService = {
     }
 
     if (uploadTasks.length > 0) {
-      await Promise.all(uploadTasks);
+      try {
+        await Promise.all(uploadTasks);
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'File upload failed.';
+        const profilePath =
+          payload.organisationType === 'PROVIDER' ? '/provider/profile' : '/ngo/profile';
+        throw new PartialRegistrationUploadError(
+          `Your account was created, but an attachment failed to upload (${detail}). Upload it from Organisation Profile to complete verification.`,
+          profilePath,
+        );
+      }
     }
 
     return {
@@ -425,16 +457,30 @@ export const pagirvuApiService = {
     documentType: DocumentType,
     file: File,
     customDocumentLabel?: string,
+    replaceDocumentId?: string,
+    submitForReview = true,
   ): Promise<string> {
     const fd = new FormData();
     fd.append('documentType', documentType);
     if (customDocumentLabel) {
       fd.append('customDocumentLabel', customDocumentLabel);
     }
+    if (replaceDocumentId) {
+      fd.append('replaceDocumentId', replaceDocumentId);
+    }
+    fd.append('submitForReview', String(submitForReview));
     fd.append('file', file);
     const endpoint = orgType === 'NGO' ? '/ngos/me/documents' : '/providers/me/documents';
     await apiRequest(endpoint, { method: 'POST', body: fd });
-    return 'Verification document uploaded securely (status remains Pending).';
+    return replaceDocumentId
+      ? 'Previous document marked superseded and replacement uploaded (status Pending).'
+      : 'Verification document uploaded securely (status remains Pending).';
+  },
+
+  async submitForReview(orgType: OrganisationType): Promise<string> {
+    const endpoint = orgType === 'NGO' ? '/ngos/me/submit-for-review' : '/providers/me/submit-for-review';
+    await apiRequest(endpoint, { method: 'POST' });
+    return 'Application submitted to Admin Verification Queue.';
   },
 
   async adminVerifyDecision(
@@ -559,9 +605,9 @@ export const pagirvuApiService = {
         otherServingDescription:
           data.servingArrangement === 'OTHER' ? data.servingArrangementOther?.trim() : undefined,
         servingsCount: Number(data.estimatedServings),
-        preparationDatetime: new Date(data.preparationDatetime).toISOString(),
-        bestBeforeDatetime: new Date(data.lastConsumptionDatetime).toISOString(),
-        availableUntil: data.deliveryTime ? new Date(data.deliveryTime).toISOString() : undefined,
+        preparationDatetime: toIstIsoString(data.preparationDatetime),
+        bestBeforeDatetime: toIstIsoString(data.lastConsumptionDatetime),
+        availableUntil: data.deliveryTime ? toIstIsoString(data.deliveryTime) : undefined,
         unservedHumanConsumableConfirmed: data.safetyDeclarationAccepted,
         districtName: data.district.trim(),
         pickupAddress: data.location.trim(),
@@ -611,15 +657,20 @@ export const pagirvuApiService = {
         servingMethod: updates.servingArrangement
           ? mapServingMethodToBackend(updates.servingArrangement)
           : undefined,
-        otherServingDescription: updates.servingArrangementOther,
+        otherServingDescription:
+          updates.servingArrangement === 'OTHER'
+            ? updates.servingArrangementOther
+            : updates.servingArrangement
+              ? ''
+              : undefined,
         preparationDatetime: updates.preparationDatetime
-          ? new Date(updates.preparationDatetime).toISOString()
+          ? toIstIsoString(updates.preparationDatetime)
           : undefined,
         bestBeforeDatetime: updates.lastConsumptionDatetime
-          ? new Date(updates.lastConsumptionDatetime).toISOString()
+          ? toIstIsoString(updates.lastConsumptionDatetime)
           : undefined,
         availableUntil: updates.deliveryTime
-          ? new Date(updates.deliveryTime).toISOString()
+          ? toIstIsoString(updates.deliveryTime)
           : undefined,
         pickupAddress: updates.location?.trim() || undefined,
         ...(updates.clearCoordinates
@@ -699,6 +750,7 @@ export const pagirvuApiService = {
     goodsCategory?: GoodsCategory;
     description?: string;
     requiredQuantity: number;
+    estimatedPeople?: number;
     quantityUnit: string;
     requiredDate: string;
     location: string;

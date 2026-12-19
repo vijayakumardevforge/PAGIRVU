@@ -29,6 +29,7 @@ import {
   validateAddressOrLocation,
   validateEmailFormat,
   validateOrganisationName,
+  validatePasswordStrength,
   validatePersonName,
   validatePhoneFormat,
   validateRegistrationNumber,
@@ -36,7 +37,7 @@ import {
 } from '../../utils/validation';
 
 export const OrganisationProfilePage: React.FC = () => {
-  const { currentUser, currentOrganisation, state, runAsyncAction, refreshWorkspace } = useDemoApp();
+  const { currentUser, currentOrganisation, state, runAsyncAction } = useDemoApp();
   const { addToast } = useToast();
   const [previewDoc, setPreviewDoc] = useState<VerificationDocument | null>(null);
   const [confirmSensitiveSave, setConfirmSensitiveSave] = useState(false);
@@ -55,7 +56,11 @@ export const OrganisationProfilePage: React.FC = () => {
   const [offersGoods, setOffersGoods] = useState(currentOrganisation?.offersGoods ?? false);
   const [providerClassification, setProviderClassification] = useState<
     ProviderClassification | ''
-  >(currentOrganisation?.providerClassification ?? '');
+  >(
+    currentOrganisation?.providerClassification === 'GOODS_ONLY'
+      ? ''
+      : (currentOrganisation?.providerClassification ?? ''),
+  );
 
   const [contactEmail, setContactEmail] = useState(currentOrganisation?.contactEmail ?? '');
   const [contactPhone, setContactPhone] = useState(currentOrganisation?.contactPhone ?? '');
@@ -85,7 +90,11 @@ export const OrganisationProfilePage: React.FC = () => {
     setLongitude(currentOrganisation.longitude ?? null);
     setOffersFood(currentOrganisation.offersFood);
     setOffersGoods(currentOrganisation.offersGoods);
-    setProviderClassification(currentOrganisation.providerClassification ?? '');
+    setProviderClassification(
+      currentOrganisation.providerClassification === 'GOODS_ONLY'
+        ? ''
+        : (currentOrganisation.providerClassification ?? ''),
+    );
     setContactEmail(currentOrganisation.contactEmail);
     setContactPhone(currentOrganisation.contactPhone);
     setContactPerson(currentOrganisation.contactPerson);
@@ -144,13 +153,18 @@ export const OrganisationProfilePage: React.FC = () => {
     (d) => d.reviewStatus !== 'SUPERSEDED' && d.reviewStatus !== 'REJECTED',
   );
 
+  const effectiveClassification: ProviderClassification | null =
+    currentOrganisation.organisationType === 'PROVIDER'
+      ? providerClassification || 'GOODS_ONLY'
+      : null;
+
   const sensitiveChanged =
     currentOrganisation.name !== name.trim() ||
     currentOrganisation.registrationNumber !== registrationNumber.trim() ||
     currentOrganisation.address !== address.trim() ||
     currentOrganisation.offersFood !== offersFood ||
     currentOrganisation.offersGoods !== offersGoods ||
-    (currentOrganisation.providerClassification ?? '') !== providerClassification;
+    currentOrganisation.providerClassification !== effectiveClassification;
 
   const hadSavedCoords =
     currentOrganisation.latitude != null && currentOrganisation.longitude != null;
@@ -169,10 +183,7 @@ export const OrganisationProfilePage: React.FC = () => {
         clearCoordinates: shouldClearCoords,
         offersFood,
         offersGoods,
-        providerClassification:
-          currentOrganisation.organisationType === 'PROVIDER'
-            ? providerClassification || null
-            : null,
+        providerClassification: effectiveClassification,
         contactEmail,
         contactPhone,
         contactPerson,
@@ -234,6 +245,27 @@ export const OrganisationProfilePage: React.FC = () => {
       });
       return;
     }
+    if (currentOrganisation.organisationType === 'PROVIDER' && !offersFood && !offersGoods) {
+      addToast({
+        type: 'error',
+        title: 'Capability Required',
+        description: 'Select at least one donation capability (Offers Food or Offers Goods).',
+      });
+      return;
+    }
+    if (
+      currentOrganisation.organisationType === 'PROVIDER' &&
+      effectiveClassification === 'GOODS_ONLY' &&
+      offersFood
+    ) {
+      addToast({
+        type: 'error',
+        title: 'Classification Mismatch',
+        description:
+          'Select REGULAR, EVENT_BASED, or BOTH classification when Offers Food is enabled.',
+      });
+      return;
+    }
     if (currentOrganisation.verificationStatus === 'APPROVED' && sensitiveChanged) {
       setConfirmSensitiveSave(true);
     } else {
@@ -253,6 +285,8 @@ export const OrganisationProfilePage: React.FC = () => {
           docType,
           uploaded.rawFile ?? file,
           docType === 'OTHER' ? customDocLabel : undefined,
+          replaceDocId || undefined,
+          true,
         ),
       );
       setReplaceDocId('');
@@ -262,21 +296,19 @@ export const OrganisationProfilePage: React.FC = () => {
   };
 
   const handleSubmitForReview = () => {
-    void refreshWorkspace();
-    addToast({
-      type: 'info',
-      title: 'Verification status synchronized',
-      description: 'Uploaded documents are queued for Admin review.',
-    });
+    void runAsyncAction(() =>
+      pagirvuApiService.submitForReview(currentOrganisation.organisationType),
+    );
   };
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 8) {
+    const pwdErr = validatePasswordStrength(newPassword, 'New password');
+    if (pwdErr) {
       addToast({
         type: 'error',
-        title: 'Password too short',
-        description: 'New password must be at least 8 characters long.',
+        title: 'Invalid Password',
+        description: pwdErr,
       });
       return;
     }
@@ -591,7 +623,15 @@ export const OrganisationProfilePage: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={offersFood}
-                        onChange={(e) => setOffersFood(e.target.checked)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setOffersFood(checked);
+                          if (checked && !providerClassification) {
+                            setProviderClassification('REGULAR');
+                          } else if (!checked && offersGoods) {
+                            setProviderClassification('');
+                          }
+                        }}
                         className="h-4 w-4 rounded border-[#D8DFDA] text-[#126B43] focus:ring-[#126B43]"
                       />
                       Offers Food
@@ -600,7 +640,14 @@ export const OrganisationProfilePage: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={offersGoods}
-                        onChange={(e) => setOffersGoods(e.target.checked)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setOffersGoods(checked);
+                          if (!checked && !offersFood) {
+                            setOffersFood(true);
+                            if (!providerClassification) setProviderClassification('REGULAR');
+                          }
+                        }}
                         className="h-4 w-4 rounded border-[#D8DFDA] text-[#126B43] focus:ring-[#126B43]"
                       />
                       Offers Goods
@@ -613,9 +660,14 @@ export const OrganisationProfilePage: React.FC = () => {
                   </label>
                   <select
                     value={providerClassification}
-                    onChange={(e) =>
-                      setProviderClassification(e.target.value as ProviderClassification | '')
-                    }
+                    onChange={(e) => {
+                      const next = e.target.value as ProviderClassification | '';
+                      setProviderClassification(next);
+                      if (next === '') {
+                        setOffersFood(false);
+                        setOffersGoods(true);
+                      }
+                    }}
                     className="pg-select mt-1"
                   >
                     <option value="">Optional (Goods-only)</option>

@@ -62,6 +62,21 @@ public class PrivateFileStorageService {
         return writeBytes("verification-docs/" + ownerId, filename, "image/png", pngBytes);
     }
 
+    public void deleteStoredFile(String relativeReference) {
+        if (relativeReference == null || relativeReference.isBlank()) {
+            return;
+        }
+        storedPrivateFileRepository.deleteById(relativeReference);
+        try {
+            Path resolved = rootLocation.resolve(relativeReference).normalize();
+            if (resolved.startsWith(rootLocation)) {
+                Files.deleteIfExists(resolved);
+            }
+        } catch (IOException ex) {
+            // Best-effort cleanup of local mirror
+        }
+    }
+
     public Resource loadAsResource(String relativeReference) {
         if (relativeReference == null || relativeReference.isBlank()) {
             throw new ResourceNotFoundException("Stored file reference is missing.");

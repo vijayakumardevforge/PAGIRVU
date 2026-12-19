@@ -70,6 +70,8 @@ public record ProviderRegistrationRequest(
         @Valid
         EventOrganiserDetailsRequest eventOrganiserDetails,
 
-        Boolean identityDeclarationAccepted
+        Boolean identityDeclarationAccepted,
+
+        Boolean submitForReview
 ) {
 }

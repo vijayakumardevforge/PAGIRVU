@@ -168,7 +168,11 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
               {estimate.isSameDistrict
                 ? 'Both the food provider and the Trust/NGO are located in the same Tamil Nadu district. Same-district food donations are coordinated first to ensure food freshness.'
                 : allowCrossDistrict && maxTransportDistanceKm
-                  ? `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}. Because ${estimate.ngoDistrict} (${estimate.distanceKm ?? '?'} km) is within this limit, your trust is eligible to coordinate.`
+                  ? estimate.distanceKm !== null && estimate.distanceKm <= maxTransportDistanceKm
+                    ? `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}. Because ${estimate.ngoDistrict} (${estimate.distanceKm} km) is within this limit, coordination is eligible.`
+                    : estimate.distanceKm !== null
+                      ? `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}, whereas ${estimate.ngoDistrict} is ${estimate.distanceKm} km away (outside the configured transport radius).`
+                      : `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}, and exact distance could not be computed without district coordinates.`
                   : 'This food listing is set to same-district coordination only to avoid long-distance perishability delays.'}
             </p>
             {hasExact && (

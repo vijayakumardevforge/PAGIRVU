@@ -45,7 +45,7 @@ public class NgoController {
     @GetMapping
     @Operation(summary = "List verified NGOs / Trusts available for directed donations")
     public ResponseEntity<List<NgoProfileResponse>> listVerifiedNgos() {
-        return ResponseEntity.ok(ngoService.listVerifiedNgos());
+        return ResponseEntity.ok(ngoService.listVerifiedNgos(SecurityUtils.getCurrentPrincipal()));
     }
 
     @GetMapping("/me")
@@ -94,16 +94,32 @@ public class NgoController {
         return ResponseEntity.ok(requestService.getMyNgoRequests(SecurityUtils.getCurrentUserId(), pageable));
     }
 
+    @PostMapping("/me/submit-for-review")
+    @PreAuthorize("hasRole('NGO')")
+    @Operation(summary = "Explicitly submit NGO profile & documents to Admin Pending Verification Queue")
+    public ResponseEntity<NgoProfileResponse> submitForReview() {
+        return ResponseEntity.ok(ngoService.submitForReview(SecurityUtils.getCurrentUserId()));
+    }
+
     @PostMapping(value = "/me/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('NGO')")
     @Operation(summary = "Upload private NGO/Trust verification document (JPG, PNG, PDF)")
     public ResponseEntity<VerificationDocumentResponse> uploadNgoDocument(
             @RequestParam("documentType") DocumentType documentType,
             @RequestParam(value = "customDocumentLabel", required = false) String customDocumentLabel,
+            @RequestParam(value = "replaceDocumentId", required = false) UUID replaceDocumentId,
+            @RequestParam(value = "submitForReview", required = false, defaultValue = "true") boolean submitForReview,
             @RequestPart("file") MultipartFile file
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                ngoService.uploadDocument(SecurityUtils.getCurrentUserId(), documentType, customDocumentLabel, file)
+                ngoService.uploadDocument(
+                        SecurityUtils.getCurrentUserId(),
+                        documentType,
+                        customDocumentLabel,
+                        replaceDocumentId,
+                        submitForReview,
+                        file
+                )
         );
     }
 

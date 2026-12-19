@@ -7,7 +7,10 @@ import {
   AddressCheckBanner,
   LocationPickerMap,
 } from '../../components/maps/PagirvuMapComponents';
-import { pagirvuApiService } from '../../services/api/pagirvuApiService';
+import {
+  pagirvuApiService,
+  PartialRegistrationUploadError,
+} from '../../services/api/pagirvuApiService';
 import {
   DocumentType,
   OrganisationType,
@@ -33,11 +36,13 @@ import {
   validateEmailFormat,
   validateEventName,
   validateOrganisationName,
+  validatePasswordStrength,
   validatePersonName,
   validatePhoneFormat,
   validateRegistrationNumber,
   validateTrustPaymentDetails,
 } from '../../utils/validation';
+import { getIstDateStr } from '../../utils/serverTime';
 
 interface IdentityDocUploadSlotProps {
   label: string;
@@ -242,7 +247,11 @@ export const RegisterPage: React.FC = () => {
         validateEmailFormat(loginEmail, 'Email Address'),
         validatePhoneFormat(userPhone, 'Mobile Number'),
         validateEventName(eventName),
-        !eventDate.trim() ? 'Event Date is required.' : null,
+        !eventDate.trim()
+          ? 'Event Date is required.'
+          : eventDate.trim() < getIstDateStr()
+            ? 'Event Date cannot be in the past.'
+            : null,
         validateAddressOrLocation(eventLocation, 'Event Location'),
         !city.trim() ? 'Please select a Tamil Nadu District.' : null,
       ];
@@ -342,8 +351,9 @@ export const RegisterPage: React.FC = () => {
         return false;
       }
     }
-    if (password.length < 8) {
-      setError('Account password must be at least 8 characters long.');
+    const pwdErr = validatePasswordStrength(password, 'Account password');
+    if (pwdErr) {
+      setError(pwdErr);
       scrollToFirstInvalidField();
       return false;
     }
@@ -388,53 +398,62 @@ export const RegisterPage: React.FC = () => {
     }
 
     setSubmitting(true);
+    let partialRedirectPath: string | null = null;
     const ok = await runAsyncAction(async () => {
-      const result = await pagirvuApiService.registerOrganisation({
-        organisationType,
-        orgName: isEventIndividual ? `${fullName.trim()} — ${eventName.trim()}` : orgName,
-        registrationNumber: isEventIndividual ? 'INDIVIDUAL-EVENT' : registrationNumber,
-        address: isEventIndividual ? eventLocation : address,
-        city,
-        latitude,
-        longitude,
-        contactEmail: isEventIndividual ? loginEmail : contactEmail,
-        contactPhone: isEventIndividual ? userPhone : contactPhone,
-        contactPerson: fullName,
-        fullName,
-        loginEmail,
-        userPhone,
-        password,
-        offersFood,
-        offersGoods,
-        providerClassification:
-          organisationType === 'PROVIDER' ? providerClassification || 'GOODS_ONLY' : null,
-        isEventIndividual,
-        eventName: isEventIndividual ? eventName : undefined,
-        eventDate: isEventIndividual ? eventDate : undefined,
-        eventLocation: isEventIndividual ? eventLocation : undefined,
-        ...(organisationType === 'NGO'
-          ? {
-              acceptsMoneyDonations,
-              ...(acceptsMoneyDonations
-                ? {
-                    bankName: trustPayment.bankName,
-                    branchName: trustPayment.branchName,
-                    accountHolderName: trustPayment.accountHolderName,
-                    accountNumber: trustPayment.accountNumber,
-                    ifscCode: trustPayment.ifscCode,
-                    upiId: trustPayment.upiId,
-                    upiQrFile: trustPayment.upiQrFile,
-                    officialDonationInstructions: trustPayment.officialDonationInstructions,
-                  }
-                : {}),
-            }
-          : {}),
-        documents: docsToUpload,
-      });
-      return result.message;
+      try {
+        const result = await pagirvuApiService.registerOrganisation({
+          organisationType,
+          orgName: isEventIndividual ? `${fullName.trim()} — ${eventName.trim()}` : orgName,
+          registrationNumber: isEventIndividual ? 'INDIVIDUAL-EVENT' : registrationNumber,
+          address: isEventIndividual ? eventLocation : address,
+          city,
+          latitude,
+          longitude,
+          contactEmail: isEventIndividual ? loginEmail : contactEmail,
+          contactPhone: isEventIndividual ? userPhone : contactPhone,
+          contactPerson: fullName,
+          fullName,
+          loginEmail,
+          userPhone,
+          password,
+          offersFood,
+          offersGoods,
+          providerClassification:
+            organisationType === 'PROVIDER' ? providerClassification || 'GOODS_ONLY' : null,
+          isEventIndividual,
+          eventName: isEventIndividual ? eventName : undefined,
+          eventDate: isEventIndividual ? eventDate : undefined,
+          eventLocation: isEventIndividual ? eventLocation : undefined,
+          submitForReview: submitImmediately,
+          ...(organisationType === 'NGO'
+            ? {
+                acceptsMoneyDonations,
+                ...(acceptsMoneyDonations
+                  ? {
+                      bankName: trustPayment.bankName,
+                      branchName: trustPayment.branchName,
+                      accountHolderName: trustPayment.accountHolderName,
+                      accountNumber: trustPayment.accountNumber,
+                      ifscCode: trustPayment.ifscCode,
+                      upiId: trustPayment.upiId,
+                      upiQrFile: trustPayment.upiQrFile,
+                      officialDonationInstructions: trustPayment.officialDonationInstructions,
+                    }
+                  : {}),
+              }
+            : {}),
+          documents: docsToUpload,
+        });
+        return result.message;
+      } catch (err) {
+        if (err instanceof PartialRegistrationUploadError) {
+          partialRedirectPath = err.redirectPath;
+        }
+        throw err;
+      }
     });
     setSubmitting(false);
-    if (ok) {
+    if (ok || partialRedirectPath) {
       setFullName('');
       setLoginEmail('');
       setUserPhone('');
@@ -448,7 +467,9 @@ export const RegisterPage: React.FC = () => {
       setLatitude(null);
       setLongitude(null);
       setAddressAutoDetected(false);
-      navigate(organisationType === 'PROVIDER' ? '/provider' : '/ngo');
+      navigate(
+        partialRedirectPath ?? (organisationType === 'PROVIDER' ? '/provider' : '/ngo'),
+      );
     }
   };
 
@@ -562,7 +583,15 @@ export const RegisterPage: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={offersFood}
-                        onChange={(e) => setOffersFood(e.target.checked)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setOffersFood(checked);
+                          if (checked && !providerClassification) {
+                            setProviderClassification('REGULAR');
+                          } else if (!checked && offersGoods) {
+                            setProviderClassification('');
+                          }
+                        }}
                         className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                       />
                       Offers Prepared Food (Surplus / Planned)
@@ -571,7 +600,14 @@ export const RegisterPage: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={offersGoods}
-                        onChange={(e) => setOffersGoods(e.target.checked)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setOffersGoods(checked);
+                          if (!checked && !offersFood) {
+                            setOffersFood(true);
+                            if (!providerClassification) setProviderClassification('REGULAR');
+                          }
+                        }}
                         className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                       />
                       Offers Essential Goods &amp; Gifts
@@ -585,9 +621,14 @@ export const RegisterPage: React.FC = () => {
                   </label>
                   <select
                     value={providerClassification}
-                    onChange={(e) =>
-                      setProviderClassification(e.target.value as ProviderClassification | '')
-                    }
+                    onChange={(e) => {
+                      const next = e.target.value as ProviderClassification | '';
+                      setProviderClassification(next);
+                      if (next === '') {
+                        setOffersFood(false);
+                        setOffersGoods(true);
+                      }
+                    }}
                     className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm sm:max-w-xs"
                   >
                     <option value="">Not applicable (Goods-only)</option>
@@ -717,16 +758,22 @@ export const RegisterPage: React.FC = () => {
                     </label>
                     <input
                       type="date"
-                      aria-invalid={showStep1Errors && !eventDate.trim()}
+                      min={getIstDateStr()}
+                      aria-invalid={showStep1Errors && (!eventDate.trim() || eventDate.trim() < getIstDateStr())}
                       value={eventDate}
                       onChange={(e) => setEventDate(e.target.value)}
                       className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(
-                        showStep1Errors && !eventDate.trim(),
+                        showStep1Errors && (!eventDate.trim() || eventDate.trim() < getIstDateStr()),
                       )}`}
                     />
                     {showStep1Errors && !eventDate.trim() && (
                       <p className="mt-1 text-[11px] font-medium text-rose-700">
                         Event Date is required.
+                      </p>
+                    )}
+                    {showStep1Errors && eventDate.trim() && eventDate.trim() < getIstDateStr() && (
+                      <p className="mt-1 text-[11px] font-medium text-rose-700">
+                        Event Date cannot be in the past.
                       </p>
                     )}
                   </div>

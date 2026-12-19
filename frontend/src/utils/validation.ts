@@ -8,9 +8,9 @@ export const REGEX_PATTERNS = {
   // Multi-word address: >= 10 chars, >= 5 letters, contains whitespace separator, no 5 repeated chars
   addressOrLocation:
     /^(?=(?:.*[A-Za-z]){5,})(?!.*(.)\1{4,})(?=.*\s)[A-Za-z0-9\s.,#/&()'":\u2013\u2014-]{10,500}$/,
-  // Human name: 3–150 chars, starts with letter, >= 3 letters, no digits, no 4 repeated chars
+  // Human name: 2–150 chars, Unicode letters (including Tamil) + spaces/.'-, >= 2 letters, no 4 repeated chars
   personName:
-    /^(?=(?:.*[A-Za-z]){3,})(?!.*(.)\1{3,})[A-Za-z][A-Za-z\s.'-]{2,149}$/,
+    /^(?=(?:.*\p{L}){2,})(?!.*(.)\1{3,})\p{L}[\p{L}\s.'-]{1,149}$/u,
   // Event name: 4–150 chars, >= 3 letters, no 5 repeated chars
   eventName:
     /^(?=(?:.*[A-Za-z]){3,})(?!.*(.)\1{4,})[A-Za-z0-9][A-Za-z0-9\s.,'&()/\u2013\u2014-]{3,149}$/,
@@ -20,7 +20,7 @@ export const REGEX_PATTERNS = {
   // Matches backend NgoPaymentDetailsRequest
   bankAccountNumber: /^[0-9]{6,22}$/,
   ifscCode: /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/,
-  upiId: /^[A-Za-z0-9._-]{2,100}@[A-Za-z]{2,50}$/,
+  upiId: /^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9]{2,50}$/,
   bankOrBranchName: /^(?=(?:.*[A-Za-z]){2,})[A-Za-z0-9][A-Za-z0-9\s.,'&()/-]{2,149}$/,
   customDocLabel: /^(?=(?:.*[A-Za-z]){3,})[A-Za-z0-9][A-Za-z0-9\s.,'&()/-]{3,120}$/,
 } as const;
@@ -72,7 +72,17 @@ export function validatePersonName(value: string, label: string): string | null 
     return `${label} is required.`;
   }
   if (!REGEX_PATTERNS.personName.test(trimmed)) {
-    return `Enter a valid ${label} (letters only, at least 3 characters, e.g., Selvamani D.).`;
+    return `Enter a valid ${label} (letters only, at least 2 characters, e.g., Selvamani D.).`;
+  }
+  return null;
+}
+
+export function validatePasswordStrength(value: string, label = 'Password'): string | null {
+  if (!value || value.trim().length === 0) {
+    return `${label} cannot be blank or spaces only.`;
+  }
+  if (value.trim().length < 8 || value.length < 8) {
+    return `${label} must be at least 8 non-space characters long.`;
   }
   return null;
 }

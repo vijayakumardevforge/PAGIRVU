@@ -17,4 +17,5 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
     Page<ProviderProfile> findByVerificationStatusIn(Collection<VerificationStatus> statuses, Pageable pageable);
     Page<ProviderProfile> findByProviderClassificationAndVerificationStatusIn(
             ProviderClassification classification, Collection<VerificationStatus> statuses, Pageable pageable);
+    long countByVerificationStatus(VerificationStatus status);
 }

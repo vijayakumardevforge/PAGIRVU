@@ -214,8 +214,7 @@ export const AdminDirectoryPage: React.FC<{
                             <Eye className="h-3.5 w-3.5" />
                             Quick View
                           </button>
-                          {org.organisationStatus === 'ACTIVE' &&
-                          org.verificationStatus === 'APPROVED' ? (
+                          {org.organisationStatus === 'ACTIVE' ? (
                             <button
                               type="button"
                               onClick={() => {

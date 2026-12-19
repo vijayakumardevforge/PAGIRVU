@@ -189,6 +189,7 @@ export interface BackendRequirementDto {
   goodsCategory?: GoodsRequirement['category'] | null;
   description?: string | null;
   requiredQuantity: number;
+  estimatedPeople?: number | null;
   quantityUnit: string;
   requiredDate: string;
   location: string;
@@ -375,8 +376,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
       id: p.id,
       name: p.providerName,
       organisationType: 'PROVIDER',
-      providerClassification:
-        p.providerClassification === 'GOODS_ONLY' ? 'REGULAR' : p.providerClassification,
+      providerClassification: p.providerClassification,
       offersFood: p.offersFood,
       offersGoods: p.offersGoods,
       registrationNumber: p.registrationNumber ?? '',
@@ -463,7 +463,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
     email: u.email,
     phone: u.phoneNumber,
     role: u.role,
-    accountStatus: u.accountStatus === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE',
+    accountStatus: u.accountStatus,
     mustChangePassword: false,
     createdAt: u.createdAt,
     updatedAt: u.createdAt,
@@ -512,6 +512,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
         foodType: f.foodType,
         mealCategory: f.mealCategory,
         totalQuantity: f.servingsCount,
+        remainingServings: f.remainingServings,
         quantityUnit: 'SERVINGS',
         estimatedServings: f.servingsCount,
         preparationDatetime: f.preparationDatetime,
@@ -549,6 +550,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
         description: d.description,
         condition: g.itemCondition === 'NEW' ? 'NEW' : 'USED',
         totalQuantity: g.totalQuantity,
+        remainingQuantity: g.remainingQuantity,
         quantityUnit: g.quantityUnit,
         availabilityDate: g.availabilityDate,
         location: d.pickupAddress,
@@ -570,7 +572,7 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
       requiredDate: r.requiredDate,
       requiredQuantity: r.requiredQuantity,
       quantityUnit: 'SERVINGS',
-      estimatedPeople: r.requiredQuantity,
+      estimatedPeople: r.estimatedPeople ?? r.requiredQuantity,
       location: r.location,
       notes: r.notes ?? '',
       status: r.status,
@@ -627,7 +629,12 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
   }));
 
   const foodHandovers: FoodHandoverConfirmation[] = sync.deliveries
-    .filter((d) => d.donationType === 'FOOD' && (d.quantitySent != null || d.deliveryStatus !== 'SCHEDULED'))
+    .filter(
+      (d) =>
+        d.donationType === 'FOOD' &&
+        d.deliveryStatus !== 'CANCELLED' &&
+        (d.quantitySent != null || d.deliveryStatus !== 'SCHEDULED'),
+    )
     .map((d) => ({
       id: d.id,
       foodDonationRequestId: d.donationRequestId,
@@ -644,7 +651,12 @@ export function mapWorkspaceToFrontendState(sync: BackendWorkspaceSyncDto): Pagi
     }));
 
   const goodsHandovers: GoodsHandoverConfirmation[] = sync.deliveries
-    .filter((d) => d.donationType === 'GOODS' && (d.quantitySent != null || d.deliveryStatus !== 'SCHEDULED'))
+    .filter(
+      (d) =>
+        d.donationType === 'GOODS' &&
+        d.deliveryStatus !== 'CANCELLED' &&
+        (d.quantitySent != null || d.deliveryStatus !== 'SCHEDULED'),
+    )
     .map((d) => ({
       id: d.id,
       goodsDonationRequestId: d.donationRequestId,

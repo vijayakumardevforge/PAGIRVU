@@ -274,7 +274,10 @@ export const NgoDistributionRecordsPage: React.FC = () => {
       .map((r) => r.id),
   );
   const confirmedFood = state.foodHandovers.filter(
-    (h) => myFoodReqIds.has(h.foodDonationRequestId) && h.quantityReceived !== null,
+    (h) =>
+      myFoodReqIds.has(h.foodDonationRequestId) &&
+      h.quantityReceived !== null &&
+      h.quantityReceived > 0,
   );
 
   const myGoodsReqIds = new Set(
@@ -283,7 +286,10 @@ export const NgoDistributionRecordsPage: React.FC = () => {
       .map((r) => r.id),
   );
   const confirmedGoods = state.goodsHandovers.filter(
-    (h) => myGoodsReqIds.has(h.goodsDonationRequestId) && h.quantityReceived !== null,
+    (h) =>
+      myGoodsReqIds.has(h.goodsDonationRequestId) &&
+      h.quantityReceived !== null &&
+      h.quantityReceived > 0,
   );
 
   const handleSave = async (e: React.FormEvent) => {

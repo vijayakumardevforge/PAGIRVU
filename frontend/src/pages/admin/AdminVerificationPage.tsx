@@ -298,7 +298,7 @@ export const AdminVerificationPage: React.FC = () => {
                       </>
                     )}
 
-                    {org.organisationStatus === 'ACTIVE' && org.verificationStatus === 'APPROVED' && (
+                    {org.organisationStatus === 'ACTIVE' && (
                       <button
                         type="button"
                         onClick={() => {

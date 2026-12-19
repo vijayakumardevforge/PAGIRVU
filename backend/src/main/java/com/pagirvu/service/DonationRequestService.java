@@ -22,7 +22,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -83,6 +85,18 @@ public class DonationRequestService {
             throw new ForbiddenActionException(
                     "Your Trust / NGO account must be verified by an Admin and active before requesting donations.");
         }
+        DonationType donationType = donationRepository.findDonationTypeById(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
+
+        FoodDonationDetails foodDetails = null;
+        GoodsDonationDetails goodsDetails = null;
+        if (donationType == DonationType.FOOD) {
+            foodDetails = foodDetailsRepository.findByDonationIdForUpdate(donationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Food details not found for donation."));
+        } else {
+            goodsDetails = goodsDetailsRepository.findByDonationIdForUpdate(donationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Goods details not found for donation."));
+        }
         Donation donation = donationRepository.findByIdForUpdate(donationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
 
@@ -96,20 +110,19 @@ public class DonationRequestService {
         }
 
         boolean duplicate = requestRepository.existsByDonationIdAndNgoIdAndRequestStatusIn(
-                donationId, ngo.getId(), List.of(RequestStatus.PENDING, RequestStatus.ACCEPTED)
+                donationId, ngo.getId(),
+                List.of(RequestStatus.PENDING, RequestStatus.REVISION_PROPOSED, RequestStatus.ACCEPTED)
         );
         if (duplicate) {
             throw new ConflictException("Your NGO already has an active request for this donation.");
         }
 
-        if (donation.getDonationType() == DonationType.FOOD) {
+        if (donationType == DonationType.FOOD) {
             if (!donationMapper.isNgoEligibleForFoodDonation(donation, ngo)) {
                 throw new BadRequestException(
                         "This food donation is limited to the donor's district or exceeds the donor's transport distance range.");
             }
             FoodDonationService.validateFoodUnitNotKgOrLiters(dto.quantityUnit());
-            FoodDonationDetails foodDetails = foodDetailsRepository.findByDonationIdForUpdate(donationId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Food details not found for donation."));
             if (!foodDetails.getBestBeforeDatetime().isAfter(IstClock.now())) {
                 throw new BadRequestException("Cannot request expired food: best-before deadline has passed.");
             }
@@ -118,11 +131,9 @@ public class DonationRequestService {
                         + ") exceed available remaining servings (" + foodDetails.getRemainingServings() + ").");
             }
         } else {
-            GoodsDonationDetails goodsDetails = goodsDetailsRepository.findByDonationIdForUpdate(donationId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Goods details not found for donation."));
             if (dto.requestedQuantity() > goodsDetails.getRemainingQuantity()) {
                 throw new BadRequestException("Requested quantity (" + dto.requestedQuantity()
-                        + ") exceeds remaining available goods (" + goodsDetails.getRemainingQuantity() + ").");
+                        + ") exceed remaining available goods (" + goodsDetails.getRemainingQuantity() + ").");
             }
         }
 
@@ -154,42 +165,57 @@ public class DonationRequestService {
 
     @Transactional
     public DonationRequestResponse acceptRequest(UUID requestId, UUID providerUserId, RespondDonationRequestDto dto) {
+        UUID donationId = requestRepository.findDonationIdByRequestId(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + requestId));
+        DonationType donationType = donationRepository.findDonationTypeById(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
+
+        FoodDonationDetails foodLock = donationType == DonationType.FOOD
+                ? foodDetailsRepository.findByDonationIdForUpdate(donationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Food details not found."))
+                : null;
+        GoodsDonationDetails goodsLock = donationType == DonationType.GOODS
+                ? goodsDetailsRepository.findByDonationIdForUpdate(donationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."))
+                : null;
+        Donation donation = donationRepository.findByIdForUpdate(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
         DonationRequest req = requestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + requestId));
-        Donation donation = req.getDonation();
 
         if (!donation.getProvider().getUser().getId().equals(providerUserId)) {
             throw new ForbiddenActionException("You are not authorised to accept requests for another provider's donation.");
+        }
+        if (donation.getDonationStatus() == DonationStatus.CANCELLED
+                || donation.getDonationStatus() == DonationStatus.EXPIRED
+                || donation.getDonationStatus() == DonationStatus.COMPLETED) {
+            throw new BadRequestException("Cannot accept request: donation is " + donation.getDonationStatus().name() + ".");
         }
         if (req.getRequestStatus() != RequestStatus.PENDING) {
             throw new BadRequestException("Only PENDING requests can be accepted (current status: "
                     + req.getRequestStatus().name() + ").");
         }
 
-        if (donation.getDonationType() == DonationType.FOOD) {
-            FoodDonationDetails food = foodDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Food details not found."));
-            if (!food.getBestBeforeDatetime().isAfter(IstClock.now())) {
+        if (donationType == DonationType.FOOD) {
+            if (!foodLock.getBestBeforeDatetime().isAfter(IstClock.now())) {
                 throw new BadRequestException("Cannot accept request: food donation has passed its best-before deadline.");
             }
-            if (req.getRequestedQuantity() > food.getRemainingServings()) {
+            if (req.getRequestedQuantity() > foodLock.getRemainingServings()) {
                 throw new ConflictException("Cannot accept request: requested servings (" + req.getRequestedQuantity()
-                        + ") exceed remaining servings (" + food.getRemainingServings() + ").");
+                        + ") exceed remaining servings (" + foodLock.getRemainingServings() + ").");
             }
-            int remaining = food.getRemainingServings() - req.getRequestedQuantity();
-            food.setRemainingServings(remaining);
-            foodDetailsRepository.save(food);
+            int remaining = foodLock.getRemainingServings() - req.getRequestedQuantity();
+            foodLock.setRemainingServings(remaining);
+            foodDetailsRepository.save(foodLock);
             donation.setDonationStatus(remaining == 0 ? DonationStatus.ACCEPTED : DonationStatus.AVAILABLE);
         } else {
-            GoodsDonationDetails goods = goodsDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."));
-            if (req.getRequestedQuantity() > goods.getRemainingQuantity()) {
+            if (req.getRequestedQuantity() > goodsLock.getRemainingQuantity()) {
                 throw new ConflictException("Cannot accept request: requested quantity (" + req.getRequestedQuantity()
-                        + ") exceed remaining quantity (" + goods.getRemainingQuantity() + ").");
+                        + ") exceed remaining quantity (" + goodsLock.getRemainingQuantity() + ").");
             }
-            int remaining = goods.getRemainingQuantity() - req.getRequestedQuantity();
-            goods.setRemainingQuantity(remaining);
-            goodsDetailsRepository.save(goods);
+            int remaining = goodsLock.getRemainingQuantity() - req.getRequestedQuantity();
+            goodsLock.setRemainingQuantity(remaining);
+            goodsDetailsRepository.save(goodsLock);
             donation.setDonationStatus(remaining == 0 ? DonationStatus.ACCEPTED : DonationStatus.AVAILABLE);
         }
 
@@ -249,20 +275,41 @@ public class DonationRequestService {
 
     @Transactional
     public DonationRequestResponse proposeRevision(UUID requestId, UUID providerUserId, ProposeRevisionRequest dto) {
+        UUID donationId = requestRepository.findDonationIdByRequestId(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + requestId));
+        DonationType donationType = donationRepository.findDonationTypeById(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
+
+        FoodDonationDetails foodLock = donationType == DonationType.FOOD
+                ? foodDetailsRepository.findByDonationIdForUpdate(donationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Food details not found."))
+                : null;
+        GoodsDonationDetails goodsLock = donationType == DonationType.GOODS
+                ? goodsDetailsRepository.findByDonationIdForUpdate(donationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."))
+                : null;
+        Donation donation = donationRepository.findByIdForUpdate(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
         DonationRequest req = requestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + requestId));
-        Donation donation = req.getDonation();
+
         if (!donation.getProvider().getUser().getId().equals(providerUserId)) {
             throw new ForbiddenActionException("You are not authorised to propose revisions for another provider's donation.");
+        }
+        if (donation.getDonationStatus() == DonationStatus.CANCELLED
+                || donation.getDonationStatus() == DonationStatus.EXPIRED
+                || donation.getDonationStatus() == DonationStatus.COMPLETED) {
+            throw new BadRequestException("Cannot propose revision: donation is " + donation.getDonationStatus().name() + ".");
         }
         if (req.getRequestStatus() != RequestStatus.PENDING) {
             throw new BadRequestException("Quantity revision can only be proposed for PENDING requests.");
         }
-        int remaining = donation.getDonationType() == DonationType.FOOD
-                ? foodDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Food details not found.")).getRemainingServings()
-                : goodsDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Goods details not found.")).getRemainingQuantity();
+        if (donationType == DonationType.FOOD && !foodLock.getBestBeforeDatetime().isAfter(IstClock.now())) {
+            throw new BadRequestException("Cannot propose revision: food donation has passed its best-before deadline.");
+        }
+        int remaining = donationType == DonationType.FOOD
+                ? foodLock.getRemainingServings()
+                : goodsLock.getRemainingQuantity();
         if (dto.revisedQuantity() > remaining) {
             throw new ConflictException("Revised quantity exceeds remaining available quantity (" + remaining + ").");
         }
@@ -280,10 +327,31 @@ public class DonationRequestService {
 
     @Transactional
     public DonationRequestResponse ngoAcceptProposal(UUID requestId, UUID ngoUserId, RespondDonationRequestDto dto) {
+        UUID donationId = requestRepository.findDonationIdByRequestId(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + requestId));
+        DonationType donationType = donationRepository.findDonationTypeById(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
+
+        FoodDonationDetails foodLock = donationType == DonationType.FOOD
+                ? foodDetailsRepository.findByDonationIdForUpdate(donationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Food details not found."))
+                : null;
+        GoodsDonationDetails goodsLock = donationType == DonationType.GOODS
+                ? goodsDetailsRepository.findByDonationIdForUpdate(donationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."))
+                : null;
+        Donation donation = donationRepository.findByIdForUpdate(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
         DonationRequest req = requestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + requestId));
+
         if (!req.getNgo().getUser().getId().equals(ngoUserId)) {
             throw new ForbiddenActionException("You are not authorised to accept this proposal.");
+        }
+        if (donation.getDonationStatus() == DonationStatus.CANCELLED
+                || donation.getDonationStatus() == DonationStatus.EXPIRED
+                || donation.getDonationStatus() == DonationStatus.COMPLETED) {
+            throw new BadRequestException("Cannot accept proposal: donation is " + donation.getDonationStatus().name() + ".");
         }
         if (req.getRequestStatus() != RequestStatus.REVISION_PROPOSED
                 && !(req.getRequestStatus() == RequestStatus.PENDING && "PROVIDER".equals(req.getInitiatedBy()))) {
@@ -292,8 +360,7 @@ public class DonationRequestService {
 
         int finalQty = req.getRevisedQuantity() != null ? req.getRevisedQuantity() : req.getRequestedQuantity();
         req.setRequestedQuantity(finalQty);
-        Donation donation = req.getDonation();
-        allocateQuantityOnAccept(donation, finalQty);
+        allocateQuantityOnAccept(donation, foodLock, goodsLock, finalQty);
 
         req.setRequestStatus(RequestStatus.ACCEPTED);
         req.setRespondedAt(IstClock.now());
@@ -340,10 +407,13 @@ public class DonationRequestService {
         return donationMapper.toRequestResponse(saved, null);
     }
 
-    private void allocateQuantityOnAccept(Donation donation, int qty) {
+    private void allocateQuantityOnAccept(
+            Donation donation,
+            FoodDonationDetails food,
+            GoodsDonationDetails goods,
+            int qty
+    ) {
         if (donation.getDonationType() == DonationType.FOOD) {
-            FoodDonationDetails food = foodDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Food details not found."));
             if (!food.getBestBeforeDatetime().isAfter(IstClock.now())) {
                 throw new BadRequestException("Cannot accept request: food donation has passed its best-before deadline.");
             }
@@ -356,8 +426,6 @@ public class DonationRequestService {
             foodDetailsRepository.save(food);
             donation.setDonationStatus(remaining == 0 ? DonationStatus.ACCEPTED : DonationStatus.AVAILABLE);
         } else {
-            GoodsDonationDetails goods = goodsDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."));
             if (qty > goods.getRemainingQuantity()) {
                 throw new ConflictException("Cannot accept request: requested quantity (" + qty
                         + ") exceed remaining quantity (" + goods.getRemainingQuantity() + ").");
@@ -371,6 +439,21 @@ public class DonationRequestService {
 
     @Transactional
     public DonationRequestResponse cancelRequest(UUID requestId, UUID ngoUserId) {
+        UUID donationId = requestRepository.findDonationIdByRequestId(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + requestId));
+        DonationType donationType = donationRepository.findDonationTypeById(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
+
+        FoodDonationDetails foodLock = donationType == DonationType.FOOD
+                ? foodDetailsRepository.findByDonationIdForUpdate(donationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Food details not found."))
+                : null;
+        GoodsDonationDetails goodsLock = donationType == DonationType.GOODS
+                ? goodsDetailsRepository.findByDonationIdForUpdate(donationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."))
+                : null;
+        Donation donation = donationRepository.findByIdForUpdate(donationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Donation not found: " + donationId));
         DonationRequest req = requestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Donation request not found: " + requestId));
 
@@ -383,32 +466,33 @@ public class DonationRequestService {
             throw new BadRequestException("Cannot cancel request in status " + req.getRequestStatus().name());
         }
 
-        Donation donation = req.getDonation();
-        Delivery delivery = deliveryRepository.findFirstByDonationRequestIdOrderByUpdatedAtDesc(req.getId()).orElse(null);
+        List<Delivery> allDeliveries = deliveryRepository.findByDonationRequestIdOrderByUpdatedAtDesc(req.getId());
+        Delivery latestDelivery = allDeliveries.isEmpty() ? null : allDeliveries.get(0);
 
         if (req.getRequestStatus() == RequestStatus.ACCEPTED) {
-            if (delivery != null && (delivery.getDeliveryStatus() == DeliveryStatus.PICKED_UP
-                    || delivery.getDeliveryStatus() == DeliveryStatus.IN_TRANSIT
-                    || delivery.getDeliveryStatus() == DeliveryStatus.DELIVERED
-                    || delivery.getDeliveryStatus() == DeliveryStatus.COMPLETED)) {
-                throw new BadRequestException("Cannot cancel after pickup or delivery has started.");
+            boolean anyStartedOrDispatched = allDeliveries.stream().anyMatch(d ->
+                    d.getDeliveryStatus() == DeliveryStatus.PICKED_UP
+                            || d.getDeliveryStatus() == DeliveryStatus.IN_TRANSIT
+                            || d.getDeliveryStatus() == DeliveryStatus.DELIVERED
+                            || d.getDeliveryStatus() == DeliveryStatus.COMPLETED
+                            || (d.getQuantitySent() != null && d.getDeliveryStatus() != DeliveryStatus.CANCELLED));
+            if (anyStartedOrDispatched) {
+                throw new BadRequestException("Cannot cancel after pickup, dispatch, or delivery has started.");
             }
-            if (donation.getDonationType() == DonationType.FOOD) {
-                FoodDonationDetails food = foodDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Food details not found."));
-                food.setRemainingServings(Math.min(food.getServingsCount(),
-                        food.getRemainingServings() + req.getRequestedQuantity()));
-                foodDetailsRepository.save(food);
+            if (donationType == DonationType.FOOD) {
+                foodLock.setRemainingServings(Math.min(foodLock.getServingsCount(),
+                        foodLock.getRemainingServings() + req.getRequestedQuantity()));
+                foodDetailsRepository.save(foodLock);
             } else {
-                GoodsDonationDetails goods = goodsDetailsRepository.findByDonationIdForUpdate(donation.getId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Goods details not found."));
-                goods.setRemainingQuantity(Math.min(goods.getTotalQuantity(),
-                        goods.getRemainingQuantity() + req.getRequestedQuantity()));
-                goodsDetailsRepository.save(goods);
+                goodsLock.setRemainingQuantity(Math.min(goodsLock.getTotalQuantity(),
+                        goodsLock.getRemainingQuantity() + req.getRequestedQuantity()));
+                goodsDetailsRepository.save(goodsLock);
             }
-            if (delivery != null) {
-                delivery.setDeliveryStatus(DeliveryStatus.CANCELLED);
-                deliveryRepository.save(delivery);
+            for (Delivery d : allDeliveries) {
+                if (d.getDeliveryStatus() != DeliveryStatus.CANCELLED) {
+                    d.setDeliveryStatus(DeliveryStatus.CANCELLED);
+                    deliveryRepository.save(d);
+                }
             }
         }
 
@@ -420,7 +504,7 @@ public class DonationRequestService {
         auditLogService.logAction(req.getNgo().getUser(), "DONATION_REQUEST_CANCELLED", "DONATION_REQUEST",
                 saved.getId().toString(), "NGO cancelled donation request.");
 
-        return donationMapper.toRequestResponse(saved, delivery);
+        return donationMapper.toRequestResponse(saved, latestDelivery);
     }
 
     @Transactional(readOnly = true)
@@ -446,20 +530,29 @@ public class DonationRequestService {
         }
 
         Page<DonationRequest> page = requestRepository.findByDonationIdOrderByRequestedAtDesc(donationId, pageable);
-        return PagedResponse.fromPage(page, req -> {
-            Delivery delivery = deliveryRepository.findFirstByDonationRequestIdOrderByUpdatedAtDesc(req.getId()).orElse(null);
-            return donationMapper.toRequestResponse(req, delivery);
-        });
+        Map<UUID, Delivery> latestByReqId = buildLatestDeliveryMap(page.getContent());
+        return PagedResponse.fromPage(page, req ->
+                donationMapper.toRequestResponse(req, latestByReqId.get(req.getId())));
     }
 
     @Transactional(readOnly = true)
     public PagedResponse<DonationRequestResponse> getMyNgoRequests(UUID ngoUserId, Pageable pageable) {
         NgoProfile ngo = ngoService.getNgoEntityByUserId(ngoUserId);
         Page<DonationRequest> page = requestRepository.findByNgoIdOrderByRequestedAtDesc(ngo.getId(), pageable);
-        return PagedResponse.fromPage(page, req -> {
-            Delivery delivery = deliveryRepository.findFirstByDonationRequestIdOrderByUpdatedAtDesc(req.getId()).orElse(null);
-            return donationMapper.toRequestResponse(req, delivery);
-        });
+        Map<UUID, Delivery> latestByReqId = buildLatestDeliveryMap(page.getContent());
+        return PagedResponse.fromPage(page, req ->
+                donationMapper.toRequestResponse(req, latestByReqId.get(req.getId())));
+    }
+
+    private Map<UUID, Delivery> buildLatestDeliveryMap(List<DonationRequest> reqs) {
+        List<UUID> reqIds = reqs.stream().map(DonationRequest::getId).toList();
+        Map<UUID, Delivery> map = new HashMap<>();
+        if (!reqIds.isEmpty()) {
+            for (Delivery d : deliveryRepository.findByDonationRequestIdInOrderByUpdatedAtDesc(reqIds)) {
+                map.putIfAbsent(d.getDonationRequest().getId(), d);
+            }
+        }
+        return map;
     }
 
     private void restoreAvailableIfNoActiveRequests(Donation donation) {

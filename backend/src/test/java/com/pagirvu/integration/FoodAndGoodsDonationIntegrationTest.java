@@ -2,6 +2,7 @@ package com.pagirvu.integration;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
@@ -369,7 +370,14 @@ class FoodAndGoodsDonationIntegrationTest extends BaseIntegrationTest {
                         .content(objectMapper.writeValueAsString(foodPayload)))
                 .andExpect(status().isForbidden());
 
-        // Once Admin verifies the NGO, the donation becomes visible and accessible
+        // Once Admin verifies the NGO (after NGO uploads a supporting document), the donation becomes visible and accessible
+        MockMultipartFile ngoDoc = new MockMultipartFile("file", "trust.png", "image/png", TEST_PNG_BYTES);
+        mockMvc.perform(multipart("/api/v1/ngos/me/documents")
+                        .file(ngoDoc)
+                        .param("documentType", "TRUST_NGO_REGISTRATION")
+                        .header("Authorization", "Bearer " + pendingNgoToken))
+                .andExpect(status().isCreated());
+
         String pendingNgoId = objectMapper.readTree(
                 mockMvc.perform(get("/api/v1/ngos/me")
                                 .header("Authorization", "Bearer " + pendingNgoToken))

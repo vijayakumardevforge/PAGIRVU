@@ -8,7 +8,7 @@ export type VerificationStatus = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJE
 
 export type OrganisationStatus = 'ACTIVE' | 'SUSPENDED' | 'INACTIVE';
 
-export type AccountStatus = 'ACTIVE' | 'INACTIVE';
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'INACTIVE';
 
 export type DocumentType =
   | 'ORG_REGISTRATION'
@@ -174,6 +174,7 @@ export interface FoodDonation {
   foodType: FoodType;
   mealCategory: MealCategory;
   totalQuantity: number;
+  remainingServings?: number;
   quantityUnit: FoodUnit;
   estimatedServings: number;
   preparationDatetime: string;
@@ -257,6 +258,7 @@ export interface GoodsDonation {
   description: string;
   condition: GoodsCondition;
   totalQuantity: number;
+  remainingQuantity?: number;
   quantityUnit: GoodsUnit;
   availabilityDate: string;
   location: string;

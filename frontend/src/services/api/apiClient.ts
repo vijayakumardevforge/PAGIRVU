@@ -72,17 +72,32 @@ async function parseErrorMessage(response: Response): Promise<string> {
 
 let refreshPromise: Promise<string | null> | null = null;
 
-async function attemptTokenRefresh(): Promise<string | null> {
+async function attemptTokenRefresh(failedAccessToken?: string): Promise<string | null> {
+  const current = getAuthSession();
+  if (
+    failedAccessToken &&
+    current?.accessToken &&
+    current.accessToken !== failedAccessToken
+  ) {
+    return current.accessToken;
+  }
   if (refreshPromise) return refreshPromise;
-  const session = getAuthSession();
-  if (!session?.refreshToken) return null;
+  if (!current?.refreshToken) return null;
 
   refreshPromise = (async () => {
     try {
+      const latest = getAuthSession();
+      if (
+        failedAccessToken &&
+        latest?.accessToken &&
+        latest.accessToken !== failedAccessToken
+      ) {
+        return latest.accessToken;
+      }
       const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: session.refreshToken }),
+        body: JSON.stringify({ refreshToken: latest?.refreshToken ?? current.refreshToken }),
       });
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) {
@@ -133,7 +148,7 @@ export async function apiRequest<T>(
     !path.startsWith('/auth/refresh') &&
     session?.refreshToken
   ) {
-    const newToken = await attemptTokenRefresh();
+    const newToken = await attemptTokenRefresh(session.accessToken);
     if (newToken) {
       headers.set('Authorization', `Bearer ${newToken}`);
       res = await fetch(`${API_BASE_URL}${path}`, { ...rest, headers });
@@ -168,7 +183,7 @@ async function fetchProtectedResponse(apiPathOrRelative: string): Promise<Respon
   let res = await fetch(`${API_BASE_URL}${normalizedPath}`, { headers });
 
   if (res.status === 401 && session?.refreshToken) {
-    const newToken = await attemptTokenRefresh();
+    const newToken = await attemptTokenRefresh(session.accessToken);
     if (newToken) {
       headers.set('Authorization', `Bearer ${newToken}`);
       res = await fetch(`${API_BASE_URL}${normalizedPath}`, { headers });
