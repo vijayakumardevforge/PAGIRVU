@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { useDemoApp } from '../../context/DemoAppContext';
@@ -23,6 +23,20 @@ const NAV_LINKS = [
 export const PublicLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { currentUser } = useDemoApp();
+  const location = useLocation();
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F8F6] text-[#182329]">
@@ -79,63 +93,75 @@ export const PublicLayout: React.FC = () => {
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle navigation menu"
-            className="rounded-lg p-2 text-[#64716D] hover:bg-[#F1F5F3] md:hidden"
+            aria-expanded={mobileOpen}
+            className="rounded-lg p-2 text-[#64716D] hover:bg-[#F1F5F3] active:scale-95 transition-all duration-150 md:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
-        {mobileOpen && (
-          <div className="border-t border-[#E5E9E6] bg-white px-4 py-4 md:hidden">
-            <div className="flex flex-col gap-3">
-              {NAV_LINKS.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  end={link.to === '/'}
-                  onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) =>
-                    `rounded-lg px-3 py-2 text-sm font-medium ${
-                      isActive
-                        ? 'bg-forest-50 text-forest-900'
-                        : 'text-[#46524E] hover:bg-[#F7F8F6]'
-                    }`
-                  }
-                >
-                  {link.label}
-                </NavLink>
-              ))}
-              <div className="mt-2 flex flex-col gap-2 border-t border-[#F1F5F3] pt-3">
-                {currentUser ? (
-                  <Link
-                    to={ROLE_HOME[currentUser.role]}
+        <div
+          aria-hidden={!mobileOpen}
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${
+            mobileOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="border-t border-[#E5E9E6] bg-white px-4 py-4">
+              <div className="flex flex-col gap-3">
+                {NAV_LINKS.map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    end={link.to === '/'}
+                    tabIndex={mobileOpen ? 0 : -1}
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-lg bg-[#126B43] px-4 py-2.5 text-center text-sm font-medium text-white"
+                    className={({ isActive }) =>
+                      `rounded-lg px-3 py-2 text-sm font-medium transition-colors active:scale-[0.98] ${
+                        isActive
+                          ? 'bg-forest-50 text-forest-900'
+                          : 'text-[#46524E] hover:bg-[#F7F8F6]'
+                      }`
+                    }
                   >
-                    Open Dashboard
-                  </Link>
-                ) : (
-                  <>
+                    {link.label}
+                  </NavLink>
+                ))}
+                <div className="mt-2 flex flex-col gap-2 border-t border-[#F1F5F3] pt-3">
+                  {currentUser ? (
                     <Link
-                      to="/login"
+                      to={ROLE_HOME[currentUser.role]}
+                      tabIndex={mobileOpen ? 0 : -1}
                       onClick={() => setMobileOpen(false)}
-                      className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-center text-sm font-medium text-navy-900"
+                      className="rounded-lg bg-[#126B43] px-4 py-2.5 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
                     >
-                      Login
+                      Open Dashboard
                     </Link>
-                    <Link
-                      to="/register"
-                      onClick={() => setMobileOpen(false)}
-                      className="rounded-lg bg-[#126B43] px-4 py-2 text-center text-sm font-medium text-white"
-                    >
-                      Register Organisation
-                    </Link>
-                  </>
-                )}
+                  ) : (
+                    <>
+                      <Link
+                        to="/login"
+                        tabIndex={mobileOpen ? 0 : -1}
+                        onClick={() => setMobileOpen(false)}
+                        className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-center text-sm font-medium text-navy-900 active:scale-[0.99] transition-transform"
+                      >
+                        Login
+                      </Link>
+                      <Link
+                        to="/register"
+                        tabIndex={mobileOpen ? 0 : -1}
+                        onClick={() => setMobileOpen(false)}
+                        className="rounded-lg bg-[#126B43] px-4 py-2 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
+                      >
+                        Register Organisation
+                      </Link>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        )}
+        </div>
       </header>
 
       <main className="flex-1">

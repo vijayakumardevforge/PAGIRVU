@@ -131,6 +131,7 @@ export const DashboardLayout: React.FC = () => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
+  const drawerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(getServerNow().getTime()), 30_000);
@@ -143,6 +144,21 @@ export const DashboardLayout: React.FC = () => {
     setAccountMenuOpen(false);
     setSearchFocused(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const handleViewportChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMobileNavOpen(false);
+    };
+    mediaQuery.addEventListener('change', handleViewportChange);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      mediaQuery.removeEventListener('change', handleViewportChange);
+    };
+  }, [mobileNavOpen]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -797,7 +813,7 @@ export const DashboardLayout: React.FC = () => {
     navigate('/login');
   };
 
-  const renderSidebarContent = (compact: boolean) => (
+  const renderSidebarContent = (compact: boolean, gradientPrefix: string) => (
     <div className="relative flex h-full flex-col overflow-hidden bg-[#073B35] text-[#F1F5F3]">
       {/* Subtle Bottom Wave Accent matching design reference */}
       <svg
@@ -807,23 +823,23 @@ export const DashboardLayout: React.FC = () => {
         className="pointer-events-none select-none absolute inset-x-0 bottom-0 z-0 h-44 w-full"
       >
         <defs>
-          <linearGradient id="pgSidebarWaveA" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={`pgSidebarWaveA-${gradientPrefix}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#1D7A50" stopOpacity="0.34" />
             <stop offset="55%" stopColor="#2E9461" stopOpacity="0.24" />
             <stop offset="100%" stopColor="#073B35" stopOpacity="0.05" />
           </linearGradient>
-          <linearGradient id="pgSidebarWaveB" x1="0" y1="1" x2="1" y2="0">
+          <linearGradient id={`pgSidebarWaveB-${gradientPrefix}`} x1="0" y1="1" x2="1" y2="0">
             <stop offset="0%" stopColor="#174E43" stopOpacity="0.55" />
             <stop offset="100%" stopColor="#45A96E" stopOpacity="0.16" />
           </linearGradient>
         </defs>
         <path
           d="M0,112 C48,88 94,132 146,110 C192,90 226,64 260,72 L260,180 L0,180 Z"
-          fill="url(#pgSidebarWaveA)"
+          fill={`url(#pgSidebarWaveA-${gradientPrefix})`}
         />
         <path
           d="M0,136 C56,154 114,92 178,108 C218,118 242,106 260,94 L260,180 L0,180 Z"
-          fill="url(#pgSidebarWaveB)"
+          fill={`url(#pgSidebarWaveB-${gradientPrefix})`}
         />
       </svg>
 
@@ -834,12 +850,13 @@ export const DashboardLayout: React.FC = () => {
         }`}
       >
         <BrandLogo to={navConfig.homePath} dark compact={compact} />
-        {mobileNavOpen && !compact && (
+        {!compact && (
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
+            tabIndex={mobileNavOpen ? 0 : -1}
             aria-label="Close navigation menu"
-            className="rounded-lg p-1.5 text-[#D8E5DF] hover:bg-[#174E43] hover:text-white lg:hidden"
+            className="rounded-lg p-1.5 text-[#D8E5DF] hover:bg-[#174E43] hover:text-white active:scale-95 transition-all duration-150 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
@@ -878,8 +895,9 @@ export const DashboardLayout: React.FC = () => {
                     to={item.to}
                     end={item.end}
                     title={compact ? item.label : undefined}
+                    onClick={() => setMobileNavOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center rounded-lg text-[14px] transition-colors ${
+                      `flex items-center rounded-lg text-[14px] transition-all duration-150 active:scale-[0.98] ${
                         compact ? 'justify-center p-2.5' : 'justify-between gap-2.5 px-3 py-2.5'
                       } ${
                         isActive
@@ -931,8 +949,9 @@ export const DashboardLayout: React.FC = () => {
               key={item.to}
               to={item.to}
               title={compact ? item.label : undefined}
+              onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) =>
-                `flex items-center rounded-lg text-[14px] transition-colors ${
+                `flex items-center rounded-lg text-[14px] transition-all duration-150 active:scale-[0.98] ${
                   compact ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
                 } ${
                   isActive
@@ -971,22 +990,48 @@ export const DashboardLayout: React.FC = () => {
           sidebarCollapsed ? 'lg:w-[76px]' : 'lg:w-[260px]'
         }`}
       >
-        {renderSidebarContent(sidebarCollapsed)}
+        {renderSidebarContent(sidebarCollapsed, 'desktop')}
       </aside>
 
-      {/* Mobile & Tablet Drawer */}
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-[#182329]/50 backdrop-blur-[1px]"
-            onClick={() => setMobileNavOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 flex w-[270px] max-w-[85vw] flex-col shadow-xl">
-            {renderSidebarContent(false)}
-          </aside>
-        </div>
-      )}
+      {/* Mobile & Tablet Drawer (always mounted on <lg for smooth GPU slide & backdrop fade) */}
+      <div
+        aria-hidden={!mobileNavOpen}
+        className={`fixed inset-0 z-50 flex lg:hidden transition-[visibility] duration-300 ${
+          mobileNavOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
+        }`}
+      >
+        <div
+          className={`fixed inset-0 bg-[#182329]/50 backdrop-blur-[2px] transition-opacity duration-300 ease-out ${
+            mobileNavOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+        <aside
+          onTouchStart={(e) => {
+            const touch = e.touches[0];
+            if (touch) {
+              drawerTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+            }
+          }}
+          onTouchEnd={(e) => {
+            const start = drawerTouchStartRef.current;
+            drawerTouchStartRef.current = null;
+            const touch = e.changedTouches[0];
+            if (!start || !touch) return;
+            const dx = touch.clientX - start.x;
+            const dy = Math.abs(touch.clientY - start.y);
+            if (dx < -52 && Math.abs(dx) > dy * 1.2) {
+              setMobileNavOpen(false);
+            }
+          }}
+          className={`relative z-10 flex h-full w-[270px] max-w-[85vw] flex-col shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+            mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          {renderSidebarContent(false, 'mobile')}
+        </aside>
+      </div>
 
       {/* Main Content Area */}
       <div
@@ -1003,7 +1048,8 @@ export const DashboardLayout: React.FC = () => {
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
                 aria-label="Open navigation menu"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E9E6] bg-white text-[#182329] hover:bg-[#F7F8F6] lg:hidden"
+                aria-expanded={mobileNavOpen}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E9E6] bg-white text-[#182329] hover:bg-[#F7F8F6] active:scale-95 transition-all duration-150 lg:hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -1022,13 +1068,13 @@ export const DashboardLayout: React.FC = () => {
                 <div className="text-[16px] sm:text-[18px] font-bold text-[#182329] truncate leading-tight">
                   {currentPageLabel}
                 </div>
-                <div className="flex items-center gap-1.5 text-[12px] text-[#64716D] truncate">
-                  <Link to={navConfig.homePath} className="hover:text-[#126B43]">
+                <div className="flex items-center gap-1.5 text-[11px] sm:text-[12px] text-[#64716D] overflow-hidden whitespace-nowrap">
+                  <Link to={navConfig.homePath} className="hover:text-[#126B43] shrink-0">
                     Pagirvu
                   </Link>
-                  <span>›</span>
-                  <span>{ROLE_LABELS[role]}</span>
-                  <span>›</span>
+                  <span className="shrink-0">›</span>
+                  <span className="shrink-0">{ROLE_LABELS[role]}</span>
+                  <span className="shrink-0">›</span>
                   <span className="font-medium text-[#182329] truncate">{currentPageLabel}</span>
                 </div>
               </div>
@@ -1135,7 +1181,7 @@ export const DashboardLayout: React.FC = () => {
                 </button>
 
                 {notificationsOpen && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-[10px] border border-[#E5E9E6] bg-white p-2 shadow-[0_10px_28px_rgba(24,35,41,0.12)] z-40">
+                  <div className="max-sm:fixed max-sm:inset-x-3 max-sm:top-[64px] max-sm:w-auto max-sm:animate-[pgMobileSheetIn_180ms_ease-out] sm:absolute sm:right-0 sm:mt-2 sm:w-80 rounded-[10px] border border-[#E5E9E6] bg-white p-2 shadow-[0_10px_28px_rgba(24,35,41,0.12)] z-40">
                     <div className="flex items-center justify-between border-b border-[#E5E9E6] px-2.5 py-2">
                       <span className="text-[13px] font-semibold text-[#182329]">
                         Actionable Notifications
@@ -1200,7 +1246,7 @@ export const DashboardLayout: React.FC = () => {
                 </button>
 
                 {accountMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-64 rounded-[10px] border border-[#E5E9E6] bg-white p-2 shadow-[0_10px_28px_rgba(24,35,41,0.12)] z-40">
+                  <div className="absolute right-0 mt-2 w-64 max-sm:w-[min(17rem,calc(100vw-1.5rem))] max-sm:animate-[pgMobileSheetIn_180ms_ease-out] rounded-[10px] border border-[#E5E9E6] bg-white p-2 shadow-[0_10px_28px_rgba(24,35,41,0.12)] z-40">
                     <div className="border-b border-[#E5E9E6] px-2.5 py-2">
                       <div className="text-[13px] font-semibold text-[#182329]">
                         {currentUser?.fullName}
@@ -1305,7 +1351,7 @@ export const DashboardLayout: React.FC = () => {
             />
           </div>
 
-          <main className="relative z-10 mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+          <main className="relative z-10 mx-auto w-full max-w-[1440px] px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
             <Outlet />
           </main>
         </div>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
 interface ModalProps {
@@ -26,30 +26,39 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   maxWidth = 'lg',
 }) => {
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-3 sm:p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
-        className={`w-full ${WIDTH_MAP[maxWidth]} max-h-[90vh] overflow-y-auto rounded-[10px] border border-[#E5E9E6] bg-white shadow-xl`}
+        className={`w-full ${WIDTH_MAP[maxWidth]} max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain rounded-[10px] border border-[#E5E9E6] bg-white shadow-xl max-sm:animate-[pgMobileSheetIn_220ms_cubic-bezier(0.22,1,0.36,1)]`}
       >
-        <div className="flex items-start justify-between border-b border-[#E5E9E6] px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-navy-900">{title}</h2>
+        <div className="flex items-start justify-between border-b border-[#E5E9E6] px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="min-w-0 pr-2">
+            <h2 className="text-base sm:text-lg font-semibold text-navy-900">{title}</h2>
             {subtitle && <p className="mt-0.5 text-xs text-[#64716D]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-[#7E8985] hover:bg-[#F1F5F3] hover:text-[#64716D]"
+            className="rounded-lg p-1.5 text-[#7E8985] hover:bg-[#F1F5F3] hover:text-[#64716D] shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="p-4 sm:p-6">{children}</div>
       </div>
     </div>
   );

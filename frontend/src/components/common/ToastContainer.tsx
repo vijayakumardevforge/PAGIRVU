@@ -41,7 +41,7 @@ export const ToastContainer: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0 pointer-events-none"
+      className="fixed inset-x-3 bottom-3 z-[60] flex flex-col gap-2.5 pointer-events-none sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-full sm:max-w-sm"
     >
       {toasts.map((toast) => {
         const cfg = TOAST_STYLES[toast.type] || TOAST_STYLES.info;

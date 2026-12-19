@@ -17,7 +17,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-2">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[26px] font-bold tracking-tight text-[#182329] leading-tight">
+          <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[#182329] leading-tight">
             {title}
           </h1>
           {badge}
