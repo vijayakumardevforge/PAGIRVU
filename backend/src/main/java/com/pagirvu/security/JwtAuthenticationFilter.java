@@ -29,6 +29,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String method = request.getMethod();
+        String uri = request.getRequestURI();
+        if ("OPTIONS".equalsIgnoreCase(method)) {
+            return true;
+        }
+        return ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method))
+                && ("/".equals(uri) || uri.startsWith("/api/v1/public/") || uri.startsWith("/api/v1/districts"));
+    }
+
+    @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
