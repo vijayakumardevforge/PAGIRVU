@@ -8,16 +8,18 @@ import { DocumentPreviewModal } from '../../components/dialogs/DocumentPreviewMo
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { OrgDetailModal } from '../../components/dialogs/OrgDetailModal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { Organisation, OrganisationStatus, VerificationDocument } from '../../types';
 import {
-  DOCUMENT_TYPE_LABELS,
   formatDateTime,
+  getDocumentTypeLabel,
   getVerificationStatusLabel,
 } from '../../utils/format';
 
 export const AdminVerificationPage: React.FC = () => {
   const { state, currentUser, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<
     'PENDING_QUEUE' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'DRAFTS'
@@ -130,18 +132,42 @@ export const AdminVerificationPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Organisation Verification & Status Management"
-        description="Only applications submitted for review appear in the Pending Queue. Admin may review private documents, approve/reject, or suspend/reactivate organisations."
+        title={tr(
+          'Organisation Verification & Status Management',
+          'நிறுவன Verification & Status மேலாண்மை',
+        )}
+        description={tr(
+          'Only applications submitted for review appear in the Pending Queue. Admin may review private documents, approve/reject, or suspend/reactivate organisations.',
+          'ஆய்வுக்கு சமர்ப்பிக்கப்பட்ட விண்ணப்பங்கள் மட்டுமே Pending வரிசையில் தோன்றும். Admin தனிப்பட்ட ஆவணங்களைப் பரிசோதித்து, அங்கீகரிக்க/நிராகரிக்க அல்லது நிறுவனங்களை இடைநிறுத்த/மீண்டும் செயல்படுத்த முடியும்.',
+        )}
       />
 
       <div className="flex flex-wrap gap-2">
         {[
-          { key: 'PENDING_QUEUE', label: `Submitted Pending (${pendingQueue.length})` },
-          { key: 'UNDER_REVIEW', label: `Under Review (${underReviewList.length})` },
-          { key: 'APPROVED', label: `Approved / Verified (${approvedList.length})` },
-          { key: 'REJECTED', label: `Rejected (${rejectedList.length})` },
-          { key: 'SUSPENDED', label: `Suspended / Inactive (${suspendedList.length})` },
-          { key: 'DRAFTS', label: `Unsubmitted Drafts (${drafts.length})` },
+          {
+            key: 'PENDING_QUEUE',
+            label: `${tr('Submitted Pending', 'சமர்ப்பிக்கப்பட்ட Pending')} (${pendingQueue.length})`,
+          },
+          {
+            key: 'UNDER_REVIEW',
+            label: `${tr('Under Review', 'ஆய்வில்')} (${underReviewList.length})`,
+          },
+          {
+            key: 'APPROVED',
+            label: `${tr('Approved / Verified', 'அங்கீகரிக்கப்பட்டவை')} (${approvedList.length})`,
+          },
+          {
+            key: 'REJECTED',
+            label: `${tr('Rejected', 'நிராகரிக்கப்பட்டவை')} (${rejectedList.length})`,
+          },
+          {
+            key: 'SUSPENDED',
+            label: `${tr('Suspended / Inactive', 'இடைநிறுத்தப்பட்டவை')} (${suspendedList.length})`,
+          },
+          {
+            key: 'DRAFTS',
+            label: `${tr('Unsubmitted Drafts', 'சமர்ப்பிக்கப்படாத வரைவுகள்')} (${drafts.length})`,
+          },
         ].map((item) => (
           <button
             key={item.key}
@@ -160,17 +186,22 @@ export const AdminVerificationPage: React.FC = () => {
 
       {tab === 'DRAFTS' && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
-          <strong>Submission Rule Enforced:</strong> Organisations listed here registered an account
-          but have not yet called <code>POST /api/v1/organisations/me/submit-for-review</code> with
-          supporting documents, so they remain excluded from the Admin Pending Queue.
+          <strong>{tr('Submission Rule Enforced:', 'சமர்ப்பிப்பு விதி:')}</strong>{' '}
+          {tr(
+            'Organisations listed here registered an account but have not yet submitted supporting documents for review, so they remain excluded from the Admin Pending Queue.',
+            'இங்கு பட்டியலிடப்பட்டுள்ள நிறுவனங்கள் கணக்குப் பதிவு செய்துள்ளன, ஆனால் ஆய்வுக்கு ஆதரவு ஆவணங்களை இன்னும் சமர்ப்பிக்கவில்லை; எனவே அவை Admin Pending வரிசையில் சேர்க்கப்படவில்லை.',
+          )}
         </div>
       )}
 
       {currentList.length === 0 ? (
         <EmptyState
           icon={FileText}
-          title="No organisations in this view"
-          description="Switch tabs above or register/submit a new application to verify."
+          title={tr('No organisations in this view', 'இந்தப் பிரிவில் நிறுவனங்கள் இல்லை')}
+          description={tr(
+            'Switch tabs above or register/submit a new application to verify.',
+            'மேலே உள்ள தாவல்களை மாற்றவும் அல்லது சரிபார்க்க புதிய விண்ணப்பத்தைப் பதிவு செய்யவும்.',
+          )}
         />
       ) : (
         <div className="space-y-4">
@@ -191,32 +222,43 @@ export const AdminVerificationPage: React.FC = () => {
                         label={getVerificationStatusLabel(
                           org.verificationStatus,
                           org.isIndividualOrganizer,
+                          language,
                         )}
                       />
                       <StatusBadge status={org.organisationStatus} />
                       <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#46524E]">
-                        {org.isIndividualOrganizer ? 'EVENT-BASED INDIVIDUAL' : org.organisationType}
+                        {org.isIndividualOrganizer
+                          ? tr('EVENT-BASED INDIVIDUAL', 'நிகழ்வு தனிநபர்')
+                          : org.organisationType === 'NGO'
+                            ? 'Trust / NGO'
+                            : 'Provider'}
                       </span>
                     </div>
                     <p className="text-xs text-[#64716D]">
                       {org.isIndividualOrganizer
-                        ? `Event: ${org.eventName || '—'} (${org.eventDate || '—'})`
-                        : `Reg: ${org.registrationNumber}`}{' '}
-                      • Contact: {org.contactPerson} ({org.contactEmail}) • District: {org.city}
+                        ? `${tr('Event', 'நிகழ்வு')}: ${org.eventName || '—'} (${org.eventDate || '—'})`
+                        : `${tr('Reg', 'பதிவு எண்')}: ${org.registrationNumber}`}{' '}
+                      • {tr('Contact', 'தொடர்பு')}: {org.contactPerson} ({org.contactEmail}) •{' '}
+                      {tr('District', 'மாவட்டம்')}: {org.city}
                     </p>
                     <p className="text-xs text-[#64716D]">
-                      Submitted for Review:{' '}
-                      <strong>{formatDateTime(org.submittedForReviewAt)}</strong> • Documents:{' '}
-                      <strong>{activeDocs.length} active</strong> ({docs.length} total incl. history)
+                      {tr('Submitted for Review:', 'ஆய்வுக்கு சமர்ப்பித்த நேரம்:')}{' '}
+                      <strong>{formatDateTime(org.submittedForReviewAt)}</strong> •{' '}
+                      {tr('Documents:', 'ஆவணங்கள்:')}{' '}
+                      <strong>
+                        {activeDocs.length} {tr('active', 'செயலில்')}
+                      </strong>{' '}
+                      ({docs.length} {tr('total incl. history', 'மொத்தம்')})
                     </p>
                     {org.rejectionReason && (
                       <p className="mt-1 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800 border border-rose-200">
-                        <strong>Rejection Reason:</strong> {org.rejectionReason}
+                        <strong>{tr('Rejection Reason:', 'நிராகரிப்பு காரணம்:')}</strong>{' '}
+                        {org.rejectionReason}
                       </p>
                     )}
                     {org.statusNote && (
                       <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 border border-amber-200">
-                        <strong>Status Note:</strong> {org.statusNote}
+                        <strong>{tr('Status Note:', 'Status குறிப்பு:')}</strong> {org.statusNote}
                       </p>
                     )}
 
@@ -231,7 +273,7 @@ export const AdminVerificationPage: React.FC = () => {
                             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-[#F1F5F3]"
                           >
                             <Eye className="h-3.5 w-3.5 text-forest-800" />
-                            {DOCUMENT_TYPE_LABELS[d.documentType]}
+                            {getDocumentTypeLabel(d.documentType, language)}
                             <StatusBadge status={d.reviewStatus} />
                           </button>
                         ))}
@@ -244,14 +286,14 @@ export const AdminVerificationPage: React.FC = () => {
                       to={`/admin/organisations/${org.id}`}
                       className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-xs font-semibold text-[#126B43] hover:bg-[#F7F8F6]"
                     >
-                      Open Profile Page
+                      {tr('Open Profile Page', 'Profile பக்கம் திற')}
                     </Link>
                     <button
                       type="button"
                       onClick={() => setInspectOrg(org)}
                       className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                     >
-                      Full Details
+                      {tr('Full Details', 'முழு விவரம்')}
                     </button>
 
                     {(tab === 'PENDING_QUEUE' || tab === 'UNDER_REVIEW') && (
@@ -273,7 +315,7 @@ export const AdminVerificationPage: React.FC = () => {
                             className="inline-flex items-center gap-1 rounded-lg border border-[#C8DFF5] bg-[#E3EFFB] px-3 py-2 text-xs font-semibold text-[#285D99] hover:bg-[#D4E6F9]"
                           >
                             <Clock className="h-3.5 w-3.5" />
-                            Mark Under Review
+                            {tr('Mark Under Review', 'ஆய்வில் எனக் குறி')}
                           </button>
                         )}
                         <button
@@ -282,7 +324,9 @@ export const AdminVerificationPage: React.FC = () => {
                           className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          {org.isIndividualOrganizer ? 'Verify' : 'Approve'}
+                          {org.isIndividualOrganizer
+                            ? tr('Verify', 'சரிபார்')
+                            : tr('Approve', 'அங்கீகரி')}
                         </button>
                         <button
                           type="button"
@@ -293,7 +337,7 @@ export const AdminVerificationPage: React.FC = () => {
                           className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700"
                         >
                           <XCircle className="h-3.5 w-3.5" />
-                          Reject
+                          {tr('Reject', 'நிராகரி')}
                         </button>
                       </>
                     )}
@@ -308,7 +352,7 @@ export const AdminVerificationPage: React.FC = () => {
                         className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950 hover:bg-amber-100"
                       >
                         <ShieldAlert className="h-3.5 w-3.5" />
-                        Suspend
+                        {tr('Suspend', 'இடைநிறுத்து')}
                       </button>
                     )}
 
@@ -321,7 +365,7 @@ export const AdminVerificationPage: React.FC = () => {
                         }}
                         className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900 hover:bg-emerald-100"
                       >
-                        Reactivate
+                        {tr('Reactivate', 'மீண்டும் செயல்படுத்து')}
                       </button>
                     )}
                   </div>
@@ -368,29 +412,43 @@ export const AdminVerificationPage: React.FC = () => {
             );
           }
         }}
-        title="Approve Organisation?"
-        message={`Approve ${approveTarget?.name}? This enables full Food, Goods, and Money workflows for this organisation.`}
-        confirmLabel="Confirm Approval"
+        title={tr('Approve Organisation?', 'நிறுவனத்தை அங்கீகரிக்கவா?')}
+        message={tr(
+          `Approve ${approveTarget?.name}? This enables full Food, Goods, and Money workflows for this organisation.`,
+          `${approveTarget?.name} நிறுவனத்தை அங்கீகரிக்கவா? இது உணவு, பொருட்கள் மற்றும் நிதி செயல்பாடுகளை முழுமையாகத் திறக்கும்.`,
+        )}
+        confirmLabel={tr('Confirm Approval', 'அங்கீகாரத்தை உறுதிசெய்')}
         tone="primary"
       />
 
       <Modal
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
-        title={`Reject Application – ${rejectTarget?.name}`}
-        subtitle="Provide a clear reason so the organisation can fix details and resubmit."
+        title={tr(
+          `Reject Application – ${rejectTarget?.name}`,
+          `விண்ணப்பத்தை நிராகரி – ${rejectTarget?.name}`,
+        )}
+        subtitle={tr(
+          'Provide a clear reason so the organisation can fix details and resubmit.',
+          'நிறுவனம் விவரங்களைச் சரிசெய்து மீண்டும் சமர்ப்பிக்க தெளிவான காரணத்தை அளிக்கவும்.',
+        )}
         maxWidth="md"
       >
         <form onSubmit={handleRejectSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Rejection Reason *</label>
+            <label className="block text-xs font-medium text-[#46524E]">
+              {tr('Rejection Reason *', 'நிராகரிப்பு காரணம் *')}
+            </label>
             <textarea
               rows={3}
               required
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-              placeholder="Explain missing or invalid verification details..."
+              placeholder={tr(
+                'Explain missing or invalid verification details...',
+                'விடுபட்ட அல்லது தவறான Verification விவரங்களை விளக்கவும்...',
+              )}
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -399,13 +457,13 @@ export const AdminVerificationPage: React.FC = () => {
               onClick={() => setRejectTarget(null)}
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
             >
-              Reject &amp; Notify
+              {tr('Reject & Notify', 'நிராகரி & அறிவி')}
             </button>
           </div>
         </form>
@@ -414,25 +472,36 @@ export const AdminVerificationPage: React.FC = () => {
       <Modal
         open={Boolean(statusTarget)}
         onClose={() => setStatusTarget(null)}
-        title={`Update Organisation Status to ${statusTarget?.nextStatus}`}
-        subtitle={`${statusTarget?.org.name} (preserves verification_status: ${statusTarget?.org.verificationStatus})`}
+        title={tr(
+          `Update Organisation Status to ${statusTarget?.nextStatus}`,
+          `நிறுவன Status-ஐ ${statusTarget?.nextStatus} ஆக மாற்று`,
+        )}
+        subtitle={`${statusTarget?.org.name} (${tr('preserves Verification Status:', 'Verification Status பாதுகாக்கப்படும்:')} ${statusTarget?.org.verificationStatus})`}
         maxWidth="md"
       >
         <form onSubmit={handleStatusSubmit} className="space-y-4">
           <p className="text-xs text-[#64716D]">
             {statusTarget?.nextStatus === 'SUSPENDED'
-              ? 'Suspending invalidates active sessions immediately while keeping prior verification approval intact.'
-              : 'Reactivating restores operational access if verification is APPROVED.'}
+              ? tr(
+                  'Suspending invalidates active sessions immediately while keeping prior verification approval intact.',
+                  'இடைநிறுத்துவது செயல்பாட்டில் உள்ள அமர்வுகளை உடனடியாக நிறுத்தும்; முந்தைய Verification ஒப்புதல் அப்படியே இருக்கும்.',
+                )
+              : tr(
+                  'Reactivating restores operational access if verification is APPROVED.',
+                  'Verification APPROVED ஆக இருந்தால் மீண்டும் செயல்படுத்துவது அணுகலைத் திரும்ப வழங்கும்.',
+                )}
           </p>
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Reason / Status Note *</label>
+            <label className="block text-xs font-medium text-[#46524E]">
+              {tr('Reason / Status Note *', 'காரணம் / Status குறிப்பு *')}
+            </label>
             <textarea
               rows={3}
               required
               value={statusNote}
               onChange={(e) => setStatusNote(e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-              placeholder="Record administrative reason..."
+              placeholder={tr('Record administrative reason...', 'நிர்வாகக் காரணத்தைப் பதிவு செய்யவும்...')}
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -441,13 +510,13 @@ export const AdminVerificationPage: React.FC = () => {
               onClick={() => setStatusTarget(null)}
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-navy-900 px-4 py-2 text-xs font-semibold text-white hover:bg-navy-800"
             >
-              Update Status
+              {tr('Update Status', 'Status புதுப்பி')}
             </button>
           </div>
         </form>

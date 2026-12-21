@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, MapPin, Search } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { TAMIL_NADU_DISTRICTS } from '../../utils/tnDistricts';
 
 interface TamilNaduDistrictSelectProps {
@@ -14,11 +15,13 @@ interface TamilNaduDistrictSelectProps {
 export const TamilNaduDistrictSelect: React.FC<TamilNaduDistrictSelectProps> = ({
   value,
   onChange,
-  placeholder = 'Select Tamil Nadu District...',
+  placeholder,
   disabled = false,
   id,
   className = '',
 }) => {
+  const { tr } = useLanguage();
+  const resolvedPlaceholder = placeholder ?? tr('Select Tamil Nadu District...', 'தமிழ்நாடு மாவட்டத்தைத் தேர்ந்தெடுக்கவும்...');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -70,7 +73,7 @@ export const TamilNaduDistrictSelect: React.FC<TamilNaduDistrictSelectProps> = (
         <span className="flex min-w-0 items-center gap-2">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#64716D]" />
           <span className={`truncate ${value ? 'text-[#182329]' : 'text-[#85918D]'}`}>
-            {value || placeholder}
+            {value || resolvedPlaceholder}
           </span>
         </span>
         <ChevronDown
@@ -100,7 +103,7 @@ export const TamilNaduDistrictSelect: React.FC<TamilNaduDistrictSelectProps> = (
                     handleSelect(filtered[0]);
                   }
                 }}
-                placeholder="Search Tamil Nadu district..."
+                placeholder={tr('Search Tamil Nadu district...', 'தமிழ்நாடு மாவட்டம் தேடுக...')}
                 className="w-full rounded-md border border-[#D8DFDA] bg-white py-1.5 pl-8 pr-2.5 text-xs text-[#182329] placeholder:text-[#85918D] focus:border-[#126B43] focus:outline-none"
               />
             </div>
@@ -109,7 +112,7 @@ export const TamilNaduDistrictSelect: React.FC<TamilNaduDistrictSelectProps> = (
           <ul className="max-h-56 overflow-y-auto py-1 text-xs">
             {filtered.length === 0 ? (
               <li className="px-3 py-2.5 text-center text-[#64716D]">
-                No matching Tamil Nadu district found.
+                {tr('No matching Tamil Nadu district found.', 'பொருத்தமான மாவட்டம் கிடைக்கவில்லை.')}
               </li>
             ) : (
               filtered.map((district) => {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Building2, Eye, EyeOff, Lock, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { UserRole } from '../../types';
 
@@ -22,6 +23,7 @@ function resolvePostLoginPath(role: UserRole, from?: string): string {
 
 export const LoginPage: React.FC = () => {
   const { currentUser, isInitializing, runAsyncAction, refreshWorkspace } = useDemoApp();
+  const { tr } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const fromPath = (location.state as { from?: string } | null)?.from;
@@ -42,7 +44,7 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setFormError('');
     if (!email.trim() || !password.trim()) {
-      setFormError('Email and password are required.');
+      setFormError(tr('Email and password are required.', 'Email மற்றும் Password அவசியம்.'));
       return;
     }
 
@@ -52,7 +54,7 @@ export const LoginPage: React.FC = () => {
       async () => {
         const res = await pagirvuApiService.login(email.trim(), password);
         loggedInRole = res.user.role as UserRole;
-        return `Welcome back, ${res.user.fullName}`;
+        return tr(`Welcome back, ${res.user.fullName}`, `நல்வரவு, ${res.user.fullName}`);
       },
       { skipSync: true },
     );
@@ -60,7 +62,12 @@ export const LoginPage: React.FC = () => {
       await refreshWorkspace();
       navigate(resolvePostLoginPath(loggedInRole, fromPath), { replace: true });
     } else {
-      setFormError('Invalid email or password, or account is suspended.');
+      setFormError(
+        tr(
+          'Invalid email or password, or account is suspended.',
+          'Email அல்லது Password தவறு, அல்லது கணக்கு நிறுத்தப்பட்டுள்ளது.',
+        ),
+      );
     }
     setSubmitting(false);
   };
@@ -75,9 +82,14 @@ export const LoginPage: React.FC = () => {
               <Lock className="h-3.5 w-3.5" />
               Pagirvu Portal Login
             </div>
-            <h1 className="mt-2 text-2xl font-bold text-navy-900">Sign In to Pagirvu</h1>
+            <h1 className="mt-2 text-2xl font-bold text-navy-900">
+              {tr('Sign In to Pagirvu', 'Pagirvu-க்குள் Login செய்க')}
+            </h1>
             <p className="mt-1 text-xs text-[#64716D]">
-              Sign in with your registered Pagirvu account.
+              {tr(
+                'Sign in with your registered Pagirvu account.',
+                'பதிவு செய்த Pagirvu கணக்கு மூலம் உள்நுழையவும்.',
+              )}
             </p>
 
             <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -121,7 +133,7 @@ export const LoginPage: React.FC = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-lg border border-[#D8DFDA] px-3.5 py-2.5 pr-10 text-sm focus:border-forest-700 focus:outline-none"
-                    placeholder="Enter your password"
+                    placeholder={tr('Enter your password', 'உங்கள் Password-ஐ உள்ளிடவும்')}
                   />
                   <button
                     type="button"
@@ -139,18 +151,20 @@ export const LoginPage: React.FC = () => {
                 disabled={submitting}
                 className="w-full rounded-lg bg-[#126B43] py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837] transition-colors disabled:opacity-60"
               >
-                {submitting ? 'Signing In...' : 'Sign In'}
+                {submitting ? tr('Signing In...', 'Login ஆகிறது...') : tr('Sign In', 'Login செய்க')}
               </button>
             </form>
 
             <div className="mt-5 border-t border-[#E5E9E6] pt-4 text-xs text-[#64716D]">
-              New Donor / Provider or Trust / NGO?{' '}
+              {tr('New Donor / Provider or Trust / NGO?', 'புதிய Donor / Provider அல்லது Trust / NGO?')}{' '}
               <Link to="/register" className="font-semibold text-forest-800 hover:underline">
-                Register an account
+                {tr('Register an account', 'புதிய கணக்குப் பதிவு')}
               </Link>
               <p className="mt-2 text-[11px] text-[#7E8985]">
-                Public registration creates Provider or NGO accounts with initial Pending status.
-                Administrator accounts are provisioned securely on the server.
+                {tr(
+                  'Public registration creates Provider or NGO accounts with initial Pending status. Administrator accounts are provisioned securely on the server.',
+                  'பொதுப் பதிவு மூலம் Provider அல்லது NGO கணக்குகள் Pending நிலையில் தொடங்கும். Admin கணக்குகள் பாதுகாப்பாக அமைக்கப்படுகின்றன.',
+                )}
               </p>
             </div>
           </div>
@@ -163,7 +177,7 @@ export const LoginPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-[#126B43]" />
                 <h2 className="text-lg font-bold text-navy-900">
-                  Pagirvu Verified Coordination Portals
+                  {tr('Pagirvu Verified Coordination Portals', 'Pagirvu சரிபார்க்கப்பட்ட தளம்')}
                 </h2>
               </div>
             </div>
@@ -172,17 +186,19 @@ export const LoginPage: React.FC = () => {
               <div className="rounded-xl border border-[#E5E9E6] bg-[#F7F8F6]/70 p-4 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
                   <Building2 className="h-4 w-4 text-[#126B43]" />
-                  Donor / Food &amp; Goods Provider
+                  {tr('Donor / Food & Goods Provider', 'Donor / உணவு & பொருள் Provider')}
                 </div>
                 <p className="text-xs text-[#64716D] leading-relaxed">
-                  Corporate kitchens, recurring caterers, goods donors, and individual event
-                  organisers publish food servings or essential goods and manage direct pickups.
+                  {tr(
+                    'Corporate kitchens, recurring caterers, goods donors, and individual event organisers publish food servings or essential goods and manage direct pickups.',
+                    'நிறுவன சமையலறைகள், கேட்டரர்கள், பொருள் நன்கொடையாளர்கள் மற்றும் நிகழ்வு ஏற்பாட்டாளர்கள் உணவு மற்றும் பொருட்களைப் பதிவிட்டு நேரடியாக ஒப்படைக்கலாம்.',
+                  )}
                 </p>
                 <Link
                   to="/register?type=PROVIDER"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#126B43] hover:underline"
                 >
-                  <UserPlus className="h-3.5 w-3.5" /> Register Provider →
+                  <UserPlus className="h-3.5 w-3.5" /> {tr('Register Provider →', 'Provider பதிவு செய்க →')}
                 </Link>
               </div>
 
@@ -192,24 +208,29 @@ export const LoginPage: React.FC = () => {
                   Charitable Trust / NGO
                 </div>
                 <p className="text-xs text-[#64716D] leading-relaxed">
-                  Registered NGOs discover district-prioritised food and goods donations, confirm
-                  handovers, log community distributions, and manage official UPI/bank instructions.
+                  {tr(
+                    'Registered NGOs discover district-prioritised food and goods donations, confirm handovers, log community distributions, and manage official UPI/bank instructions.',
+                    'பதிவு செய்யப்பட்ட NGOs தங்கள் மாவட்டத்தில் உள்ள உணவு மற்றும் பொருட்களைப் பெற்று, ஒப்படைப்பை உறுதி செய்து விநியோகத்தைப் பதிவு செய்யலாம்.',
+                  )}
                 </p>
                 <Link
                   to="/register?type=NGO"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#126B43] hover:underline"
                 >
-                  <UserPlus className="h-3.5 w-3.5" /> Register Trust / NGO →
+                  <UserPlus className="h-3.5 w-3.5" /> {tr('Register Trust / NGO →', 'Trust / NGO பதிவு செய்க →')}
                 </Link>
               </div>
             </div>
 
             <div className="rounded-lg border border-[#E5E9E6] bg-[#FAFDF9] p-4 text-xs text-[#46524E] space-y-1">
-              <p className="font-semibold text-navy-900">Genuine Document Verification Workflow</p>
+              <p className="font-semibold text-navy-900">
+                {tr('Genuine Document Verification Workflow', 'உண்மையான ஆவண Verification செயல்முறை')}
+              </p>
               <p>
-                All newly registered providers and NGOs begin in <strong>Pending</strong> status.
-                Authorised Administrators review private verification documents before approving
-                accounts for full coordination access.
+                {tr(
+                  'All newly registered providers and NGOs begin in Pending status. Authorised Administrators review private verification documents before approving accounts for full coordination access.',
+                  'புதிதாகப் பதிவு செய்யும் Providers மற்றும் NGOs Pending நிலையில் தொடங்கும். Admin உங்கள் ஆவணங்களைச் சரிபார்த்து அனுமதித்த பிறகே அனைத்து வசதிகளும் செயல்படும்.',
+                )}
               </p>
             </div>
           </div>

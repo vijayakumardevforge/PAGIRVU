@@ -5,11 +5,13 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { OrgDetailModal } from '../../components/dialogs/OrgDetailModal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Organisation } from '../../types';
 import { getVerificationStatusLabel } from '../../utils/format';
 
 export const ManagerOrganisationsPage: React.FC = () => {
   const { state } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [searchParams] = useSearchParams();
 
   const [search, setSearch] = useState('');
@@ -36,11 +38,14 @@ export const ManagerOrganisationsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Organisations Overview"
-        description="View all providers and NGOs, their verification status, and activity counts. Private verification documents are blocked for Manager / Owner."
+        title={tr('Organisations Overview', 'நிறுவனங்கள் மேலோட்டம்')}
+        description={tr(
+          'View all providers and NGOs, their verification status, and activity counts. Private verification documents are blocked for Manager / Owner.',
+          'அனைத்து Providers மற்றும் NGOs, அவற்றின் Verification Status மற்றும் செயல்பாடுகளைப் பார்க்கவும். தனிப்பட்ட ஆவணங்கள் Admin-க்கு மட்டுமே.',
+        )}
         badge={
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-900">
-            <Lock className="h-3 w-3" /> Private Docs Restricted
+            <Lock className="h-3 w-3" /> {tr('Private Docs Restricted', 'தனிப்பட்ட ஆவணங்கள் பூட்டப்பட்டுள்ளன')}
           </span>
         }
       />
@@ -52,7 +57,7 @@ export const ManagerOrganisationsPage: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search organisation name or city..."
+            placeholder={tr('Search organisation name or city...', 'நிறுவனப் பெயர் அல்லது மாவட்டம் தேடுக...')}
             className="w-full rounded-lg border border-[#D8DFDA] py-2 pl-9 pr-3 text-sm focus:border-forest-700 focus:outline-none"
           />
         </div>
@@ -61,7 +66,7 @@ export const ManagerOrganisationsPage: React.FC = () => {
           onChange={(e) => setTypeFilter(e.target.value)}
           className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
-          <option value="ALL">All Types</option>
+          <option value="ALL">{tr('All Types', 'அனைத்து வகைகள்')}</option>
           <option value="PROVIDER">Providers</option>
           <option value="NGO">Trusts / NGOs</option>
         </select>
@@ -70,21 +75,21 @@ export const ManagerOrganisationsPage: React.FC = () => {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
-          <option value="ALL">All Verification</option>
-          <option value="APPROVED">Approved / Verified</option>
-          <option value="UNDER_REVIEW">Under Review</option>
-          <option value="PENDING">Pending</option>
-          <option value="REJECTED">Rejected</option>
+          <option value="ALL">{tr('All Verification', 'அனைத்து Verification')}</option>
+          <option value="APPROVED">{tr('Approved / Verified', 'அனுமதிக்கப்பட்டது')}</option>
+          <option value="UNDER_REVIEW">{tr('Under Review', 'ஆய்வில்')}</option>
+          <option value="PENDING">{tr('Pending', 'நிலுவையில்')}</option>
+          <option value="REJECTED">{tr('Rejected', 'நிராகரிக்கப்பட்டது')}</option>
         </select>
         <select
           value={orgStatusFilter}
           onChange={(e) => setOrgStatusFilter(e.target.value)}
           className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
         >
-          <option value="ALL">All Account Status</option>
-          <option value="ACTIVE">Active</option>
-          <option value="SUSPENDED">Suspended</option>
-          <option value="INACTIVE">Inactive</option>
+          <option value="ALL">{tr('All Account Status', 'அனைத்து கணக்கு Status')}</option>
+          <option value="ACTIVE">{tr('Active', 'செயலில்')}</option>
+          <option value="SUSPENDED">{tr('Suspended', 'நிறுத்தப்பட்டது')}</option>
+          <option value="INACTIVE">{tr('Inactive', 'செயலில் இல்லை')}</option>
         </select>
       </div>
 
@@ -93,12 +98,12 @@ export const ManagerOrganisationsPage: React.FC = () => {
           <table className="w-full text-left text-[13px]">
             <thead className="pg-table-head">
               <tr>
-                <th className="px-5 py-3 font-semibold">Organisation</th>
-                <th className="px-5 py-3 font-semibold">Type</th>
+                <th className="px-5 py-3 font-semibold">{tr('Organisation', 'நிறுவனம்')}</th>
+                <th className="px-5 py-3 font-semibold">{tr('Type', 'வகை')}</th>
                 <th className="px-5 py-3 font-semibold">Verification</th>
-                <th className="px-5 py-3 font-semibold">Org Status</th>
-                <th className="px-5 py-3 font-semibold">Activity</th>
-                <th className="px-5 py-3 text-right font-semibold">Details</th>
+                <th className="px-5 py-3 font-semibold">{tr('Org Status', 'நிறுவன Status')}</th>
+                <th className="px-5 py-3 font-semibold">{tr('Activity', 'செயல்பாடு')}</th>
+                <th className="px-5 py-3 text-right font-semibold">{tr('Details', 'விவரம்')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F3]">
@@ -129,6 +134,7 @@ export const ManagerOrganisationsPage: React.FC = () => {
                         label={getVerificationStatusLabel(
                           org.verificationStatus,
                           org.isIndividualOrganizer,
+                          language,
                         )}
                       />
                     </td>
@@ -137,8 +143,8 @@ export const ManagerOrganisationsPage: React.FC = () => {
                     </td>
                     <td className="px-5 py-3.5 text-[12px] text-[#64716D]">
                       {org.organisationType === 'PROVIDER'
-                        ? `${foodOffers} Food • ${goodsOffers} Goods`
-                        : `${ngoReqs} Published Requirements`}
+                        ? tr(`${foodOffers} Food • ${goodsOffers} Goods`, `${foodOffers} உணவு • ${goodsOffers} பொருட்கள்`)
+                        : tr(`${ngoReqs} Published Requirements`, `${ngoReqs} தேவைப் பதிவுகள்`)}
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <button
@@ -147,7 +153,7 @@ export const ManagerOrganisationsPage: React.FC = () => {
                         className="pg-btn-secondary px-3 py-1.5 text-[12px]"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        Inspect
+                        {tr('Inspect', 'விவரம் பார்க்க')}
                       </button>
                     </td>
                   </tr>

@@ -3,10 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useDemoApp } from '../../context/DemoAppContext';
-import { formatCurrency, formatDate, getEffectiveFoodStatus } from '../../utils/format';
+import { useLanguage } from '../../context/LanguageContext';
+import { formatCurrency, formatDate, formatGoodsCategoryLabel, getEffectiveFoodStatus } from '../../utils/format';
 
 export const ManagerDonationsOverviewPage: React.FC = () => {
   const { state } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [searchParams] = useSearchParams();
   const [category, setCategory] = useState<'ALL' | 'FOOD' | 'GOODS' | 'MONEY'>(
     (searchParams.get('cat') as 'ALL' | 'FOOD' | 'GOODS' | 'MONEY') || 'ALL',
@@ -16,11 +18,21 @@ export const ManagerDonationsOverviewPage: React.FC = () => {
   const getOrgName = (id: string) =>
     state.organisations.find((o) => o.id === id)?.name ?? id;
 
+  const catLabels: Record<'ALL' | 'FOOD' | 'GOODS' | 'MONEY', string> = {
+    ALL: tr('All Categories', 'அனைத்தும்'),
+    FOOD: tr('Food', 'உணவு'),
+    GOODS: tr('Goods', 'பொருட்கள்'),
+    MONEY: tr('Money', 'பணம்'),
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Platform Donation Overview"
-        description="Read-only platform summary of Food, Goods, and external Money contribution records."
+        title={tr('Platform Donation Overview', 'தள நன்கொடை மேலோட்டம்')}
+        description={tr(
+          'Read-only platform summary of Food, Goods, and external Money contribution records.',
+          'உணவு, பொருட்கள் மற்றும் பண உதவிப் பதிவுகளின் முழுச் சுருக்கம்.',
+        )}
       />
 
       <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
@@ -36,13 +48,13 @@ export const ManagerDonationsOverviewPage: React.FC = () => {
                   : 'border border-[#E5E9E6] bg-[#F7F8F6] text-[#46524E] hover:bg-[#F1F5F3]'
               }`}
             >
-              {cat === 'ALL' ? 'All Categories' : cat}
+              {catLabels[cat]}
             </button>
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2 text-xs">
           <label htmlFor="mgr-date-filter" className="text-[#64716D]">
-            Filter Date:
+            {tr('Filter Date:', 'தேதி:')}{' '}
           </label>
           <input
             id="mgr-date-filter"
@@ -57,7 +69,7 @@ export const ManagerDonationsOverviewPage: React.FC = () => {
               onClick={() => setDateFilter('')}
               className="text-xs font-medium text-forest-800 hover:underline"
             >
-              Clear
+              {tr('Clear', 'அழி')}
             </button>
           )}
         </div>
@@ -65,16 +77,18 @@ export const ManagerDonationsOverviewPage: React.FC = () => {
 
       {(category === 'ALL' || category === 'FOOD') && (
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
-          <h2 className="mb-3 text-base font-semibold text-navy-900">Food Donations</h2>
+          <h2 className="mb-3 text-base font-semibold text-navy-900">
+            {tr('Food Donations', 'உணவு நன்கொடைகள்')}
+          </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#E5E9E6] text-xs font-semibold uppercase text-[#64716D]">
-                  <th className="py-2 pr-4">Listing</th>
+                  <th className="py-2 pr-4">{tr('Listing', 'உணவுப் பெயர்')}</th>
                   <th className="py-2 pr-4">Provider</th>
-                  <th className="py-2 pr-4">Type</th>
-                  <th className="py-2 pr-4">Quantity</th>
-                  <th className="py-2 pr-4">Available Date</th>
+                  <th className="py-2 pr-4">{tr('Type', 'வகை')}</th>
+                  <th className="py-2 pr-4">{tr('Quantity', 'அளவு')}</th>
+                  <th className="py-2 pr-4">{tr('Available Date', 'கிடைக்கும் தேதி')}</th>
                   <th className="py-2">Status</th>
                 </tr>
               </thead>
@@ -109,16 +123,18 @@ export const ManagerDonationsOverviewPage: React.FC = () => {
 
       {(category === 'ALL' || category === 'GOODS') && (
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
-          <h2 className="mb-3 text-base font-semibold text-navy-900">Goods &amp; Gifts Donations</h2>
+          <h2 className="mb-3 text-base font-semibold text-navy-900">
+            {tr('Goods & Gifts Donations', 'பொருட்கள் & அத்தியாவசிய நன்கொடைகள்')}
+          </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#E5E9E6] text-xs font-semibold uppercase text-[#64716D]">
-                  <th className="py-2 pr-4">Item</th>
+                  <th className="py-2 pr-4">{tr('Item', 'பொருள்')}</th>
                   <th className="py-2 pr-4">Provider</th>
-                  <th className="py-2 pr-4">Category</th>
-                  <th className="py-2 pr-4">Quantity</th>
-                  <th className="py-2 pr-4">Available Date</th>
+                  <th className="py-2 pr-4">{tr('Category', 'வகை')}</th>
+                  <th className="py-2 pr-4">{tr('Quantity', 'அளவு')}</th>
+                  <th className="py-2 pr-4">{tr('Available Date', 'கிடைக்கும் தேதி')}</th>
                   <th className="py-2">Status</th>
                 </tr>
               </thead>
@@ -131,7 +147,9 @@ export const ManagerDonationsOverviewPage: React.FC = () => {
                       <td className="py-3 pr-4 text-xs text-[#64716D]">
                         {getOrgName(g.providerOrganisationId)}
                       </td>
-                      <td className="py-3 pr-4 text-xs text-[#64716D]">{g.category}</td>
+                      <td className="py-3 pr-4 text-xs text-[#64716D]">
+                        {formatGoodsCategoryLabel(g.category, language)}
+                      </td>
                       <td className="py-3 pr-4 text-xs font-medium">
                         {g.totalQuantity} {g.quantityUnit}
                       </td>
@@ -152,7 +170,7 @@ export const ManagerDonationsOverviewPage: React.FC = () => {
       {(category === 'ALL' || category === 'MONEY') && (
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <h2 className="mb-3 text-[16px] font-semibold text-[#182329]">
-            External Direct Money Contribution Records
+            {tr('External Direct Money Contribution Records', 'நேரடி பண நன்கொடைப் பதிவுகள்')}
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
@@ -160,9 +178,9 @@ export const ManagerDonationsOverviewPage: React.FC = () => {
                 <tr>
                   <th className="py-2.5 pl-3 pr-4">Donor</th>
                   <th className="py-2.5 pr-4">NGO</th>
-                  <th className="py-2.5 pr-4">Reported</th>
-                  <th className="py-2.5 pr-4">Confirmed</th>
-                  <th className="py-2.5 pr-4">Date</th>
+                  <th className="py-2.5 pr-4">{tr('Reported', 'அறிவித்த தொகை')}</th>
+                  <th className="py-2.5 pr-4">{tr('Confirmed', 'உறுதி செய்த தொகை')}</th>
+                  <th className="py-2.5 pr-4">{tr('Date', 'தேதி')}</th>
                   <th className="py-2.5 pr-3">Status</th>
                 </tr>
               </thead>

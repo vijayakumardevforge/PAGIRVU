@@ -5,11 +5,13 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FoodDistanceInfoCard } from '../../components/common/FoodDistanceInfoCard';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
-import { getEffectiveFoodStatus } from '../../utils/format';
+import { formatQuantityUnit, getEffectiveFoodStatus } from '../../utils/format';
 
 export const NgoRequestsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [tab, setTab] = useState<'FOOD' | 'GOODS'>('FOOD');
 
   if (!currentUser || !currentOrganisation) return null;
@@ -27,8 +29,11 @@ export const NgoRequestsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Donation Requests & Provider Responses"
-        description="Accept or reject provider responses to your requirements, or accept/reject revised quantity proposals."
+        title={tr('Donation Requests & Provider Responses', 'நன்கொடை கோரிக்கைகள் & Provider பதில்கள்')}
+        description={tr(
+          'Accept or reject provider responses to your requirements, or accept/reject revised quantity proposals.',
+          'உங்கள் தேவைகளுக்கு Provider அளித்த பதில்கள் அல்லது திருத்திய அளவு பரிந்துரைகளை ஏற்கவும் அல்லது நிராகரிக்கவும்.',
+        )}
       />
       <OrgStatusGateBanner />
 
@@ -40,7 +45,7 @@ export const NgoRequestsPage: React.FC = () => {
             tab === 'FOOD' ? 'bg-[#126B43] text-white' : 'border border-[#E5E9E6] bg-white'
           }`}
         >
-          Food Requests ({myFoodReqs.length})
+          {tr('Food Requests', 'உணவு கோரிக்கைகள்')} ({myFoodReqs.length})
         </button>
         <button
           type="button"
@@ -49,7 +54,7 @@ export const NgoRequestsPage: React.FC = () => {
             tab === 'GOODS' ? 'bg-[#126B43] text-white' : 'border border-[#E5E9E6] bg-white'
           }`}
         >
-          Goods Requests ({myGoodsReqs.length})
+          {tr('Goods Requests', 'பொருட்கள் கோரிக்கைகள்')} ({myGoodsReqs.length})
         </button>
       </div>
 
@@ -71,6 +76,7 @@ export const NgoRequestsPage: React.FC = () => {
               r.status === 'PENDING' ||
               r.status === 'REVISION_PROPOSED' ||
               (r.status === 'ACCEPTED' && !hasFoodHandoverStarted);
+            const unitLabel = formatQuantityUnit(offer.quantityUnit, language);
 
             return (
               <div
@@ -84,37 +90,43 @@ export const NgoRequestsPage: React.FC = () => {
                       <StatusBadge status={r.status} />
                       {offerBlocked && <StatusBadge status={effectiveOfferStatus} />}
                       <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#46524E]">
-                        Initiated by: {r.initiatedBy}
+                        {tr('Initiated by:', 'தொடங்கியவர்:')}{' '}
+                        {r.initiatedBy === 'NGO' ? 'Trust / NGO' : 'Provider'}
                       </span>
                     </div>
                     <p className="text-xs text-[#64716D]">
                       Provider: <strong>{getProviderName(offer.providerOrganisationId)}</strong> •{' '}
-                      Proposed: <strong>{r.proposedQuantity} {offer.quantityUnit}</strong>
+                      {tr('Proposed:', 'கோரியது:')} <strong>{r.proposedQuantity} {unitLabel}</strong>
                       {r.revisedQuantity !== null && (
                         <>
                           {' '}
-                          • Provider Proposed Revised Qty:{' '}
+                          • {tr('Provider Proposed Revised Qty:', 'Provider பரிந்துரைத்த திருத்திய அளவு:')}{' '}
                           <strong className="text-amber-700">
-                            {r.revisedQuantity} {offer.quantityUnit}
+                            {r.revisedQuantity} {unitLabel}
                           </strong>
                         </>
                       )}
                       {r.agreedQuantity !== null && (
                         <>
                           {' '}
-                          • Agreed Allocation:{' '}
+                          • {tr('Agreed Allocation:', 'ஒப்புக்கொண்ட அளவு:')}{' '}
                           <strong className="text-emerald-700">
-                            {r.agreedQuantity} {offer.quantityUnit}
+                            {r.agreedQuantity} {unitLabel}
                           </strong>
                         </>
                       )}
                     </p>
                     {r.decisionNote && (
-                      <p className="text-xs text-[#64716D]">Note: {r.decisionNote}</p>
+                      <p className="text-xs text-[#64716D]">
+                        {tr('Note:', 'குறிப்பு:')} {r.decisionNote}
+                      </p>
                     )}
                     {offerBlocked && (canDecideProviderResponse || canDecideRevision) && (
                       <p className="text-xs font-medium text-rose-700">
-                        This food listing is {effectiveOfferStatus.toLowerCase()} — acceptance is disabled.
+                        {tr(
+                          `This food listing is ${effectiveOfferStatus.toLowerCase()} — acceptance is disabled.`,
+                          `இந்த உணவுப் பட்டியல் ${effectiveOfferStatus === 'EXPIRED' ? 'காலாவதியாகிவிட்டது' : 'மூடப்பட்டுவிட்டது'} — ஏற்பது முடக்கப்பட்டுள்ளது.`,
+                        )}
                       </p>
                     )}
                     <div className="pt-2">
@@ -139,7 +151,7 @@ export const NgoRequestsPage: React.FC = () => {
                         ngoLongitude={currentOrganisation.longitude ?? null}
                         allowCrossDistrict={Boolean(offer.allowCrossDistrict)}
                         maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
-                        title="Food Location & Distance Before Accepting"
+                        title={tr('Food Location & Distance Before Accepting', 'ஏற்பதற்கு முன் உணவு இடம் & தூரம்')}
                       />
                     </div>
                   </div>
@@ -156,7 +168,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <Check className="h-3.5 w-3.5" /> Accept Offer
+                        <Check className="h-3.5 w-3.5" /> {tr('Accept Offer', 'வழங்கலை ஏற்றுக்கொள்')}
                       </button>
                       <button
                         type="button"
@@ -167,7 +179,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
                       >
-                        <X className="h-3.5 w-3.5" /> Decline
+                        <X className="h-3.5 w-3.5" /> {tr('Decline', 'மறுத்துவிடு')}
                       </button>
                     </div>
                   )}
@@ -184,7 +196,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <Check className="h-3.5 w-3.5" /> Accept Revised ({r.revisedQuantity})
+                        <Check className="h-3.5 w-3.5" /> {tr('Accept Revised', 'திருத்தியதை ஏற்றுக்கொள்')} ({r.revisedQuantity})
                       </button>
                       <button
                         type="button"
@@ -195,7 +207,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
                       >
-                        <X className="h-3.5 w-3.5" /> Reject Revision
+                        <X className="h-3.5 w-3.5" /> {tr('Reject Revision', 'திருத்தத்தை நிராகரி')}
                       </button>
                     </div>
                   )}
@@ -211,7 +223,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
                       >
-                        <X className="h-3.5 w-3.5" /> Cancel Request
+                        <X className="h-3.5 w-3.5" /> {tr('Cancel Request', 'கோரிக்கையை ரத்து செய்')}
                       </button>
                     </div>
                   )}
@@ -235,6 +247,7 @@ export const NgoRequestsPage: React.FC = () => {
               r.status === 'PENDING' ||
               r.status === 'REVISION_PROPOSED' ||
               (r.status === 'ACCEPTED' && !hasGoodsHandoverStarted);
+            const unitLabel = formatQuantityUnit(offer.quantityUnit, language);
 
             return (
               <div
@@ -247,14 +260,15 @@ export const NgoRequestsPage: React.FC = () => {
                       <span className="text-sm font-bold text-navy-900">{offer.itemName}</span>
                       <StatusBadge status={r.status} />
                       <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#46524E]">
-                        Initiated by: {r.initiatedBy}
+                        {tr('Initiated by:', 'தொடங்கியவர்:')}{' '}
+                        {r.initiatedBy === 'NGO' ? 'Trust / NGO' : 'Provider'}
                       </span>
                     </div>
                     <p className="text-xs text-[#64716D]">
                       Provider: <strong>{getProviderName(offer.providerOrganisationId)}</strong> •{' '}
-                      Proposed: <strong>{r.proposedQuantity} {offer.quantityUnit}</strong>
-                      {r.revisedQuantity !== null && ` • Revised: ${r.revisedQuantity}`}
-                      {r.agreedQuantity !== null && ` • Agreed: ${r.agreedQuantity}`}
+                      {tr('Proposed:', 'கோரியது:')} <strong>{r.proposedQuantity} {unitLabel}</strong>
+                      {r.revisedQuantity !== null && ` • ${tr('Revised:', 'திருத்தியது:')} ${r.revisedQuantity}`}
+                      {r.agreedQuantity !== null && ` • ${tr('Agreed:', 'ஒப்புக்கொண்டது:')} ${r.agreedQuantity}`}
                     </p>
                   </div>
 
@@ -269,7 +283,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white"
                       >
-                        <Check className="h-3.5 w-3.5" /> Accept Offer
+                        <Check className="h-3.5 w-3.5" /> {tr('Accept Offer', 'வழங்கலை ஏற்றுக்கொள்')}
                       </button>
                       <button
                         type="button"
@@ -280,7 +294,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
                       >
-                        <X className="h-3.5 w-3.5" /> Decline
+                        <X className="h-3.5 w-3.5" /> {tr('Decline', 'மறுத்துவிடு')}
                       </button>
                     </div>
                   )}
@@ -296,7 +310,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white"
                       >
-                        <Check className="h-3.5 w-3.5" /> Accept Revised ({r.revisedQuantity})
+                        <Check className="h-3.5 w-3.5" /> {tr('Accept Revised', 'திருத்தியதை ஏற்றுக்கொள்')} ({r.revisedQuantity})
                       </button>
                       <button
                         type="button"
@@ -307,7 +321,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
                       >
-                        <X className="h-3.5 w-3.5" /> Reject
+                        <X className="h-3.5 w-3.5" /> {tr('Reject', 'நிராகரி')}
                       </button>
                     </div>
                   )}
@@ -323,7 +337,7 @@ export const NgoRequestsPage: React.FC = () => {
                         }
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
                       >
-                        <X className="h-3.5 w-3.5" /> Cancel Request
+                        <X className="h-3.5 w-3.5" /> {tr('Cancel Request', 'கோரிக்கையை ரத்து செய்')}
                       </button>
                     </div>
                   )}

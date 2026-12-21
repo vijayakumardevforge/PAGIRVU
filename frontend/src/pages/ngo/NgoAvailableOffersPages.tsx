@@ -11,6 +11,7 @@ import { VerificationLockedCard } from '../../components/common/VerificationLock
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import {
   FoodDonation,
@@ -21,12 +22,15 @@ import {
 import {
   blockInvalidIntegerKeys,
   formatDateTime,
+  formatGoodsCategoryLabel,
   formatGoodsCondition,
+  formatMealCategoryLabel,
+  formatQuantityUnit,
   formatServingArrangement,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
+  getGoodsCategories,
   getGoodsRemainingQuantity,
-  GOODS_CATEGORIES,
   isFoodExpired,
   NumericInputValue,
   parseNumericInput,
@@ -100,47 +104,59 @@ const AlreadyRequestedConfirmModal: React.FC<AlreadyRequestedConfirmModalProps> 
   pendingCount,
   onCancel,
   onConfirm,
-}) => (
-  <Modal
-    open={open}
-    onClose={onCancel}
-    title={`Already Requested ${itemKind === 'food' ? 'Food' : 'Goods'}`}
-    subtitle={itemTitle}
-    maxWidth="md"
-  >
-    <div className="space-y-4">
-      <div className="flex items-start gap-3 rounded-xl border border-[#F6DFB0] bg-[#FFF0D2]/70 p-3.5 text-xs text-[#7B4F08]">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#94600A]" />
-        <div className="space-y-1">
-          <p className="font-semibold text-[#182329]">
-            Already someone requested this {itemKind}.
-          </p>
-          <p>
-            There {pendingCount === 1 ? 'is currently 1 pending request' : `are currently ${pendingCount} pending requests`} with
-            the donor for this listing. You can still submit your request, and the donor will review or
-            split available quantity.
-          </p>
+}) => {
+  const { tr } = useLanguage();
+  return (
+    <Modal
+      open={open}
+      onClose={onCancel}
+      title={
+        itemKind === 'food'
+          ? tr('Already Requested Food', 'ஏற்கனவே கோரப்பட்ட உணவு')
+          : tr('Already Requested Goods', 'ஏற்கனவே கோரப்பட்ட பொருட்கள்')
+      }
+      subtitle={itemTitle}
+      maxWidth="md"
+    >
+      <div className="space-y-4">
+        <div className="flex items-start gap-3 rounded-xl border border-[#F6DFB0] bg-[#FFF0D2]/70 p-3.5 text-xs text-[#7B4F08]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#94600A]" />
+          <div className="space-y-1">
+            <p className="font-semibold text-[#182329]">
+              {itemKind === 'food'
+                ? tr('Already someone requested this food.', 'இந்த உணவை ஏற்கனவே வேறொருவர் கோரியுள்ளார்.')
+                : tr('Already someone requested this goods.', 'இந்தப் பொருட்களை ஏற்கனவே வேறொருவர் கோரியுள்ளார்.')}
+            </p>
+            <p>
+              {tr(
+                `There ${pendingCount === 1 ? 'is currently 1 pending request' : `are currently ${pendingCount} pending requests`} with the donor for this listing. You can still submit your request, and the donor will review or split available quantity.`,
+                `இந்தப் பட்டியலுக்கு Donor-இடம் தற்போது ${pendingCount} நிலுவை கோரிக்கை(கள்) உள்ளன. இருப்பினும் நீங்கள் உங்கள் கோரிக்கையைச் சமர்ப்பிக்கலாம்; Donor கிடைக்கும் அளவைப் பரிசீலிப்பார் அல்லது பிரித்து வழங்குவார்.`,
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
+          >
+            {tr('Cancel', 'ரத்து')}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="rounded-lg bg-[#B45309] px-4 py-2 text-xs font-semibold text-white hover:bg-[#92400E]"
+          >
+            {itemKind === 'food'
+              ? tr('Request Food Anyway', 'இருப்பினும் உணவு கோரு')
+              : tr('Request Goods Anyway', 'இருப்பினும் பொருட்கள் கோரு')}
+          </button>
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="rounded-lg bg-[#B45309] px-4 py-2 text-xs font-semibold text-white hover:bg-[#92400E]"
-        >
-          Request {itemKind === 'food' ? 'Food' : 'Goods'} Anyway
-        </button>
-      </div>
-    </div>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 interface SelfRequestNoticeModalProps {
   notice: {
@@ -157,38 +173,42 @@ const SelfRequestNoticeModal: React.FC<SelfRequestNoticeModalProps> = ({
   notice,
   onClose,
   onNavigate,
-}) => (
-  <Modal open={Boolean(notice)} onClose={onClose} title={notice?.title ?? ''} maxWidth="md">
-    {notice && (
-      <div className="space-y-4">
-        <p className="text-xs leading-relaxed text-[#46524E]">{notice.message}</p>
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
-          >
-            Close
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const path = notice.targetPath;
-              onClose();
-              onNavigate(path);
-            }}
-            className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
-          >
-            {notice.targetLabel}
-          </button>
+}) => {
+  const { tr } = useLanguage();
+  return (
+    <Modal open={Boolean(notice)} onClose={onClose} title={notice?.title ?? ''} maxWidth="md">
+      {notice && (
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-[#46524E]">{notice.message}</p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
+            >
+              {tr('Close', 'மூடு')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const path = notice.targetPath;
+                onClose();
+                onNavigate(path);
+              }}
+              className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
+            >
+              {notice.targetLabel}
+            </button>
+          </div>
         </div>
-      </div>
-    )}
-  </Modal>
-);
+      )}
+    </Modal>
+  );
+};
 
 export const NgoAvailableFoodPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SURPLUS' | 'PLANNED'>('ALL');
@@ -324,20 +344,25 @@ export const NgoAvailableFoodPage: React.FC = () => {
     const meta = getFoodMeta(offer);
     if (meta.myProviderOffer) {
       setSelfReqNotice({
-        title: 'Donor Offer Pending in Incoming Offers',
-        message:
+        title: tr('Donor Offer Pending in Incoming Offers', 'வரும் வழங்கல்களில் Donor வழங்கல் நிலுவையில் உள்ளது'),
+        message: tr(
           'This donor already sent you an offer for this food listing. Open Incoming Offers to accept or decline it directly.',
+          'இந்த Donor ஏற்கனவே இந்த உணவுப் பட்டியலுக்கான வழங்கலை உங்களுக்கு அனுப்பியுள்ளார். நேரடியாக ஏற்க அல்லது மறுக்க வரும் வழங்கல்களைத் திறக்கவும்.',
+        ),
         targetPath: '/ngo/incoming-donations',
-        targetLabel: 'Open Incoming Offers',
+        targetLabel: tr('Open Incoming Offers', 'வரும் வழங்கல்களைத் திற'),
       });
       return;
     }
     if (meta.myActiveReq) {
       setSelfReqNotice({
-        title: 'Already Requested by Your Trust',
-        message: `Your trust already has an active request (${meta.myActiveReq.status}) for "${offer.foodName}".`,
+        title: tr('Already Requested by Your Trust', 'உங்கள் Trust ஏற்கனவே கோரியுள்ளது'),
+        message: tr(
+          `Your trust already has an active request (${meta.myActiveReq.status}) for "${offer.foodName}".`,
+          `உங்கள் Trust ஏற்கனவே "${offer.foodName}"-க்கு செயலில் உள்ள கோரிக்கையை (${meta.myActiveReq.status}) வைத்துள்ளது.`,
+        ),
         targetPath: '/ngo/requests',
-        targetLabel: 'View My Requests',
+        targetLabel: tr('View My Requests', 'எனது கோரிக்கைகளைப் பார்'),
       });
       return;
     }
@@ -383,15 +408,24 @@ export const NgoAvailableFoodPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Available Food Donations"
-        description={`Showing active food offers in ${currentOrganisation.city} and nearby districts within each donor's approved transport km limit.`}
+        title={tr('Available Food Donations', 'கிடைக்கும் உணவு நன்கொடைகள்')}
+        description={tr(
+          `Showing active food offers in ${currentOrganisation.city} and nearby districts within each donor's approved transport km limit.`,
+          `${currentOrganisation.city} மற்றும் ஒவ்வொரு Donor-இன் அனுமதிக்கப்பட்ட km வரம்பிற்குள் உள்ள அருகிலுள்ள மாவட்டங்களில் கிடைக்கும் உணவு வழங்கல்கள்.`,
+        )}
       />
       <OrgStatusGateBanner />
 
       {!canDonate ? (
         <VerificationLockedCard
-          title="Available Food Locked Until Admin Verification"
-          description="For donor privacy and platform safety, active food listings and pickup addresses remain hidden while your Trust / NGO verification status is pending or inactive. Listings unlock automatically once an Admin approves your account."
+          title={tr(
+            'Available Food Locked Until Admin Verification',
+            'Admin Verification வரை கிடைக்கும் உணவு பூட்டப்பட்டுள்ளது',
+          )}
+          description={tr(
+            'For donor privacy and platform safety, active food listings and pickup addresses remain hidden while your Trust / NGO verification status is pending or inactive. Listings unlock automatically once an Admin approves your account.',
+            'Donor தனியுரிமை மற்றும் பாதுகாப்பிற்காக, உங்கள் Trust / NGO Verification நிலை Pending அல்லது செயலிழந்ததாக இருக்கும் வரை உணவுப் பட்டியல்கள் மற்றும் முகவரிகள் மறைக்கப்பட்டிருக்கும். Admin அங்கீகரித்ததும் தானாகத் திறக்கும்.',
+          )}
           profilePath="/ngo/profile"
         />
       ) : (
@@ -404,7 +438,10 @@ export const NgoAvailableFoodPage: React.FC = () => {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search food name, provider, or location..."
+                  placeholder={tr(
+                    'Search food name, provider, or location...',
+                    'உணவு பெயர், Provider அல்லது இடம் மூலம் தேடுக...',
+                  )}
                   className="w-full rounded-lg border border-[#D8DFDA] py-2 pl-9 pr-3 text-sm"
                 />
               </div>
@@ -413,18 +450,23 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 onChange={(e) => setTypeFilter(e.target.value as 'ALL' | 'SURPLUS' | 'PLANNED')}
                 className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
-                <option value="ALL">All Food Types</option>
-                <option value="SURPLUS">Surplus Food</option>
-                <option value="PLANNED">Planned Food</option>
+                <option value="ALL">{tr('All Food Types', 'அனைத்து உணவு வகைகள்')}</option>
+                <option value="SURPLUS">{tr('Surplus Food', 'Surplus உணவு')}</option>
+                <option value="PLANNED">{tr('Planned Food', 'Planned உணவு')}</option>
               </select>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-medium text-[#5B6763]">Request Status:</span>
+              <span className="font-medium text-[#5B6763]">
+                {tr('Request Status:', 'கோரிக்கை Status:')}
+              </span>
               {(
                 [
-                  { key: 'ALL', label: `All (${activeMatchingOffers.length})` },
-                  { key: 'ACTIVE', label: `Active — No Requests Yet (${unrequestedCount})` },
-                  { key: 'REQUESTED', label: `Requested (${requestedCount})` },
+                  { key: 'ALL', label: `${tr('All', 'அனைத்தும்')} (${activeMatchingOffers.length})` },
+                  {
+                    key: 'ACTIVE',
+                    label: `${tr('Active — No Requests Yet', 'செயலில் — இன்னும் கோரப்படாதது')} (${unrequestedCount})`,
+                  },
+                  { key: 'REQUESTED', label: `${tr('Requested', 'கோரப்பட்டவை')} (${requestedCount})` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -449,6 +491,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
           const effectiveStatus = getEffectiveFoodStatus(offer, state.foodDonationRequests);
           const donorOrg = getProviderOrg(offer.providerOrganisationId);
           const reqMeta = getFoodMeta(offer);
+          const unitLabel = formatQuantityUnit(offer.quantityUnit, language);
           return (
             <div
               key={offer.id}
@@ -469,7 +512,9 @@ export const NgoAvailableFoodPage: React.FC = () => {
                     <StatusBadge
                       status="ACTIVE"
                       label={
-                        effectiveStatus === 'PARTIALLY_ALLOCATED' ? 'ACTIVE • PARTIAL' : 'ACTIVE'
+                        effectiveStatus === 'PARTIALLY_ALLOCATED'
+                          ? tr('ACTIVE • PARTIAL', 'செயலில் • பகுதி')
+                          : tr('ACTIVE', 'செயலில்')
                       }
                     />
                     {reqMeta.isRequested && (
@@ -477,10 +522,10 @@ export const NgoAvailableFoodPage: React.FC = () => {
                         status="REQUESTED"
                         label={
                           reqMeta.myProviderOffer
-                            ? 'REQUESTED • OFFER TO YOU'
+                            ? tr('REQUESTED • OFFER TO YOU', 'கோரப்பட்டது • உங்களுக்கு வழங்கல்')
                             : reqMeta.myActiveReq
-                              ? `REQUESTED • YOUR TRUST`
-                              : `REQUESTED (${reqMeta.totalActivePending})`
+                              ? tr('REQUESTED • YOUR TRUST', 'கோரப்பட்டது • உங்கள் Trust')
+                              : `${tr('REQUESTED', 'கோரப்பட்டது')} (${reqMeta.totalActivePending})`
                         }
                       />
                     )}
@@ -490,29 +535,30 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 <p className="text-xs text-[#64716D]">{offer.description}</p>
                 <div className="rounded-lg bg-[#F7F8F6] p-3 text-xs space-y-1">
                   <p>
-                    Remaining Available:{' '}
+                    {tr('Remaining Available:', 'மீதமுள்ள அளவு:')}{' '}
                     <strong className="text-forest-800">
-                      {remaining} {offer.quantityUnit}
+                      {remaining} {unitLabel}
                     </strong>{' '}
-                    (of {offer.totalQuantity} total)
+                    ({tr('of', 'மொத்தம்')} {offer.totalQuantity})
                   </p>
                   <p className="flex items-center gap-1 text-[#64716D]">
-                    <Clock className="h-3.5 w-3.5" /> Prepared:{' '}
+                    <Clock className="h-3.5 w-3.5" /> {tr('Prepared:', 'தயாரித்தது:')}{' '}
                     {formatDateTime(offer.preparationDatetime)}
                   </p>
                   <p className="flex items-center gap-1 text-rose-700 font-medium">
-                    <Clock className="h-3.5 w-3.5" /> Consume By:{' '}
+                    <Clock className="h-3.5 w-3.5" /> {tr('Consume By:', 'நுகர்வு கெடு:')}{' '}
                     {formatDateTime(offer.lastConsumptionDatetime)}
                   </p>
                   <p className="flex items-center gap-1 text-[#64716D]">
                     <MapPin className="h-3.5 w-3.5" /> {offer.location}
                   </p>
                   <p className="text-[#46524E]">
-                    Serving:{' '}
+                    {tr('Serving:', 'பரிமாறும் முறை:')}{' '}
                     <span className="font-medium text-navy-900">
                       {formatServingArrangement(
                         offer.servingArrangement,
                         offer.servingArrangementOther,
+                        language,
                       )}
                     </span>
                   </p>
@@ -532,11 +578,14 @@ export const NgoAvailableFoodPage: React.FC = () => {
                   maxTransportDistanceKm={offer.maxTransportDistanceKm ?? null}
                 />
                 <DirectContactInfoBox
-                  roleLabel="Donor Contact Details"
+                  roleLabel={tr('Donor Contact Details', 'Donor தொடர்பு விவரங்கள்')}
                   contactPerson={donorOrg?.contactPerson}
                   contactPhone={donorOrg?.contactPhone}
                   contactEmail={donorOrg?.contactEmail}
-                  callPrompt="If you want, you can call the donor number directly to collect more details before requesting."
+                  callPrompt={tr(
+                    'If you want, you can call the donor number directly to collect more details before requesting.',
+                    'கோருவதற்கு முன் மேலும் விவரங்களை அறிய Donor எண்ணுக்கு நேரடியாக அழைக்கலாம்.',
+                  )}
                 />
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
@@ -544,7 +593,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
                     onClick={() => setDetailOffer(offer)}
                     className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                   >
-                    <Eye className="h-3.5 w-3.5" /> Details
+                    <Eye className="h-3.5 w-3.5" /> {tr('Details', 'விவரம்')}
                   </button>
                   {canDonate && (
                     <button
@@ -556,7 +605,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
                           : 'bg-[#126B43] hover:bg-[#0E5837]'
                       }`}
                     >
-                      <Send className="h-3.5 w-3.5" /> Request Food
+                      <Send className="h-3.5 w-3.5" /> {tr('Request Food', 'உணவு கோரு')}
                     </button>
                   )}
                 </div>
@@ -568,7 +617,10 @@ export const NgoAvailableFoodPage: React.FC = () => {
 
       {visibleOffers.length === 0 && (
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 text-center text-sm text-[#64716D]">
-          No active food listings are currently available matching your filter.
+          {tr(
+            'No active food listings are currently available matching your filter.',
+            'உங்கள் தேடலுக்குப் பொருந்தும் செயலில் உள்ள உணவுப் பட்டியல்கள் தற்போது இல்லை.',
+          )}
         </div>
       )}
         </>
@@ -586,39 +638,42 @@ export const NgoAvailableFoodPage: React.FC = () => {
             <p className="text-[#64716D]">{detailOffer.description}</p>
             <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F7F8F6] p-4 text-xs">
               <div>
-                <span className="text-[#64716D]">Food Type / Meal</span>
+                <span className="text-[#64716D]">{tr('Food Type / Meal', 'உணவு வகை / வேளை')}</span>
                 <p className="font-semibold">
-                  {detailOffer.foodType} • {detailOffer.mealCategory}
+                  {detailOffer.foodType} • {formatMealCategoryLabel(detailOffer.mealCategory, language)}
                 </p>
               </div>
               <div>
-                <span className="text-[#64716D]">Remaining Quantity</span>
+                <span className="text-[#64716D]">{tr('Remaining Quantity', 'மீதமுள்ள அளவு')}</span>
                 <p className="font-bold text-forest-800">
                   {getFoodRemainingQuantity(detailOffer, state.foodDonationRequests)}{' '}
-                  {detailOffer.quantityUnit}
+                  {formatQuantityUnit(detailOffer.quantityUnit, language)}
                 </p>
               </div>
               <div>
-                <span className="text-[#64716D]">Prepared At</span>
+                <span className="text-[#64716D]">{tr('Prepared At', 'தயாரித்த நேரம்')}</span>
                 <p className="font-medium">{formatDateTime(detailOffer.preparationDatetime)}</p>
               </div>
               <div>
-                <span className="text-[#64716D]">Last Consumption Deadline</span>
+                <span className="text-[#64716D]">
+                  {tr('Last Consumption Deadline', 'இறுதி நுகர்வு கெடு')}
+                </span>
                 <p className="font-medium text-rose-700">
                   {formatDateTime(detailOffer.lastConsumptionDatetime)}
                 </p>
               </div>
               <div className="col-span-2">
-                <span className="text-[#64716D]">Serving Arrangement</span>
+                <span className="text-[#64716D]">{tr('Serving Arrangement', 'பரிமாறும் முறை')}</span>
                 <p className="font-medium text-navy-900">
                   {formatServingArrangement(
                     detailOffer.servingArrangement,
                     detailOffer.servingArrangementOther,
+                    language,
                   )}
                 </p>
               </div>
               <div className="col-span-2">
-                <span className="text-[#64716D]">Dispatch Address</span>
+                <span className="text-[#64716D]">{tr('Dispatch Address', 'அனுப்பும் முகவரி')}</span>
                 <p className="font-medium">{detailOffer.location}</p>
               </div>
             </div>
@@ -646,11 +701,14 @@ export const NgoAvailableFoodPage: React.FC = () => {
               maxTransportDistanceKm={detailOffer.maxTransportDistanceKm ?? null}
             />
             <DirectContactInfoBox
-              roleLabel="Donor Contact Details"
+              roleLabel={tr('Donor Contact Details', 'Donor தொடர்பு விவரங்கள்')}
               contactPerson={getProviderOrg(detailOffer.providerOrganisationId)?.contactPerson}
               contactPhone={getProviderOrg(detailOffer.providerOrganisationId)?.contactPhone}
               contactEmail={getProviderOrg(detailOffer.providerOrganisationId)?.contactEmail}
-              callPrompt="If you want, you can call the donor number directly to collect more details before requesting."
+              callPrompt={tr(
+                'If you want, you can call the donor number directly to collect more details before requesting.',
+                'கோருவதற்கு முன் மேலும் விவரங்களை அறிய Donor எண்ணுக்கு நேரடியாக அழைக்கலாம்.',
+              )}
             />
           </div>
         )}
@@ -659,10 +717,10 @@ export const NgoAvailableFoodPage: React.FC = () => {
       <Modal
         open={Boolean(requestOffer)}
         onClose={() => setRequestOffer(null)}
-        title={`Request Food – ${requestOffer?.foodName}`}
+        title={tr(`Request Food – ${requestOffer?.foodName}`, `உணவு கோரு – ${requestOffer?.foodName}`)}
         subtitle={
           requestOffer
-            ? `Available: ${getFoodRemainingQuantity(requestOffer, state.foodDonationRequests)} ${requestOffer.quantityUnit}`
+            ? `${tr('Available:', 'கிடைப்பது:')} ${getFoodRemainingQuantity(requestOffer, state.foodDonationRequests)} ${formatQuantityUnit(requestOffer.quantityUnit, language)}`
             : undefined
         }
         maxWidth="md"
@@ -671,9 +729,11 @@ export const NgoAvailableFoodPage: React.FC = () => {
           <form onSubmit={handleRequestSubmit} className="space-y-4">
             {getFoodMeta(requestOffer).hasOtherPending && (
               <div className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2]/70 px-3 py-2 text-xs text-[#7B4F08]">
-                <strong>Already Requested:</strong> Another trust currently has{' '}
-                <strong>{getFoodMeta(requestOffer).totalActivePending}</strong> pending request(s)
-                on this food. Your request will be queued for the donor.
+                <strong>{tr('Already Requested:', 'ஏற்கனவே கோரப்பட்டது:')}</strong>{' '}
+                {tr(
+                  `Another trust currently has ${getFoodMeta(requestOffer).totalActivePending} pending request(s) on this food. Your request will be queued for the donor.`,
+                  `இந்த உணவுக்கு மற்றொரு Trust-இன் ${getFoodMeta(requestOffer).totalActivePending} நிலுவை கோரிக்கை(கள்) உள்ளன. உங்கள் கோரிக்கையும் Donor வரிசையில் சேர்க்கப்படும்.`,
+                )}
               </div>
             )}
             <FoodDistanceInfoCard
@@ -698,11 +758,12 @@ export const NgoAvailableFoodPage: React.FC = () => {
               ngoLongitude={currentOrganisation.longitude ?? null}
               allowCrossDistrict={Boolean(requestOffer.allowCrossDistrict)}
               maxTransportDistanceKm={requestOffer.maxTransportDistanceKm ?? null}
-              title="Food Location & Distance Before Requesting"
+              title={tr('Food Location & Distance Before Requesting', 'கோருவதற்கு முன் உணவு இடம் & தூரம்')}
             />
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
-                Requested Quantity ({requestOffer.quantityUnit}) *
+                {tr('Requested Quantity', 'கோரும் அளவு')} (
+                {formatQuantityUnit(requestOffer.quantityUnit, language)}) *
               </label>
               <input
                 type="number"
@@ -725,17 +786,19 @@ export const NgoAvailableFoodPage: React.FC = () => {
             {compatibleMyReqs.length > 0 && (
               <div>
                 <label className="block text-xs font-medium text-[#46524E]">
-                  Link to Existing Requirement (Optional)
+                  {tr('Link to Existing Requirement (Optional)', 'தற்போதைய தேவையுடன் இணை (விருப்பத் தேர்வு)')}
                 </label>
                 <select
                   value={linkedReqId}
                   onChange={(e) => setLinkedReqId(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
                 >
-                  <option value="">Standalone request (no linked requirement)</option>
+                  <option value="">
+                    {tr('Standalone request (no linked requirement)', 'தனிப்பட்ட கோரிக்கை (தேவையுடன் இணைக்கப்படவில்லை)')}
+                  </option>
                   {compatibleMyReqs.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.title} ({r.requiredQuantity} {r.quantityUnit})
+                      {r.title} ({r.requiredQuantity} {formatQuantityUnit(r.quantityUnit, language)})
                     </option>
                   ))}
                 </select>
@@ -743,13 +806,18 @@ export const NgoAvailableFoodPage: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Note for Provider</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Note for Provider', 'Provider-க்கான குறிப்பு')}
+              </label>
               <textarea
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                placeholder="Preferred receiving window or shelter note..."
+                placeholder={tr(
+                  'Preferred receiving window or shelter note...',
+                  'விரும்பும் பெறும் நேரம் அல்லது காப்பகக் குறிப்பு...',
+                )}
               />
             </div>
 
@@ -759,14 +827,14 @@ export const NgoAvailableFoodPage: React.FC = () => {
                 onClick={() => setRequestOffer(null)}
                 className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
               >
-                Cancel
+                {tr('Cancel', 'ரத்து')}
               </button>
               <button
                 type="submit"
                 disabled={isFoodExpired(requestOffer) || requestOffer.status === 'CLOSED'}
                 className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Submit Request
+                {tr('Submit Request', 'கோரிக்கையைச் சமர்ப்பி')}
               </button>
             </div>
           </form>
@@ -798,6 +866,7 @@ export const NgoAvailableFoodPage: React.FC = () => {
 
 export const NgoAvailableGoodsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const navigate = useNavigate();
   const [catFilter, setCatFilter] = useState('ALL');
   const [requestOffer, setRequestOffer] = useState<GoodsDonation | null>(null);
@@ -842,20 +911,28 @@ export const NgoAvailableGoodsPage: React.FC = () => {
     const meta = getGoodsMeta(offer);
     if (meta.myProviderOffer) {
       setSelfReqNotice({
-        title: 'Donor Offer Pending in Incoming Offers',
-        message:
+        title: tr(
+          'Donor Offer Pending in Incoming Offers',
+          'வரும் வழங்கல்களில் Donor வழங்கல் நிலுவையில் உள்ளது',
+        ),
+        message: tr(
           'This donor already sent you an offer for this goods listing. Open Incoming Offers to accept or decline it directly.',
+          'இந்த Donor ஏற்கனவே இந்தப் பொருட்கள் பட்டியலுக்கான வழங்கலை உங்களுக்கு அனுப்பியுள்ளார். நேரடியாக ஏற்க அல்லது மறுக்க வரும் வழங்கல்களைத் திறக்கவும்.',
+        ),
         targetPath: '/ngo/incoming-donations',
-        targetLabel: 'Open Incoming Offers',
+        targetLabel: tr('Open Incoming Offers', 'வரும் வழங்கல்களைத் திற'),
       });
       return;
     }
     if (meta.myActiveReq) {
       setSelfReqNotice({
-        title: 'Already Requested by Your Trust',
-        message: `Your trust already has an active request (${meta.myActiveReq.status}) for "${offer.itemName}".`,
+        title: tr('Already Requested by Your Trust', 'உங்கள் Trust ஏற்கனவே கோரியுள்ளது'),
+        message: tr(
+          `Your trust already has an active request (${meta.myActiveReq.status}) for "${offer.itemName}".`,
+          `உங்கள் Trust ஏற்கனவே "${offer.itemName}"-க்கு செயலில் உள்ள கோரிக்கையை (${meta.myActiveReq.status}) வைத்துள்ளது.`,
+        ),
         targetPath: '/ngo/requests',
-        targetLabel: 'View My Requests',
+        targetLabel: tr('View My Requests', 'எனது கோரிக்கைகளைப் பார்'),
       });
       return;
     }
@@ -911,15 +988,24 @@ export const NgoAvailableGoodsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Available Goods & Gifts"
-        description="Browse essential non-food items offered by approved providers and submit requests."
+        title={tr('Available Goods & Gifts', 'கிடைக்கும் பொருட்கள் & பரிசுகள்')}
+        description={tr(
+          'Browse essential non-food items offered by approved providers and submit requests.',
+          'அங்கீகரிக்கப்பட்ட Providers வழங்கும் அத்தியாவசிய உணவு அல்லாத பொருட்களைப் பார்த்து கோரிக்கைகளைச் சமர்ப்பிக்கவும்.',
+        )}
       />
       <OrgStatusGateBanner />
 
       {!canDonate ? (
         <VerificationLockedCard
-          title="Available Goods Locked Until Admin Verification"
-          description="Active essential goods listings remain hidden while your Trust / NGO verification status is pending or inactive. Listings unlock automatically once an Admin approves your account."
+          title={tr(
+            'Available Goods Locked Until Admin Verification',
+            'Admin Verification வரை கிடைக்கும் பொருட்கள் பூட்டப்பட்டுள்ளன',
+          )}
+          description={tr(
+            'Active essential goods listings remain hidden while your Trust / NGO verification status is pending or inactive. Listings unlock automatically once an Admin approves your account.',
+            'உங்கள் Trust / NGO Verification நிலை Pending அல்லது செயலிழந்ததாக இருக்கும் வரை பொருட்கள் பட்டியல்கள் மறைக்கப்பட்டிருக்கும். Admin அங்கீகரித்ததும் தானாகத் திறக்கும்.',
+          )}
           profilePath="/ngo/profile"
         />
       ) : (
@@ -932,9 +1018,9 @@ export const NgoAvailableGoodsPage: React.FC = () => {
             catFilter === 'ALL' ? 'bg-[#126B43] text-white' : 'border border-[#E5E9E6] bg-white'
           }`}
         >
-          All Categories
+          {tr('All Categories', 'அனைத்து வகைகள்')}
         </button>
-        {GOODS_CATEGORIES.map((c) => (
+        {getGoodsCategories(language).map((c) => (
           <button
             key={c.value}
             type="button"
@@ -955,6 +1041,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
           const remaining = getGoodsRemainingQuantity(offer, state.goodsDonationRequests);
           const donorOrg = getProviderOrg(offer.providerOrganisationId);
           const reqMeta = getGoodsMeta(offer);
+          const unitLabel = formatQuantityUnit(offer.quantityUnit, language);
           return (
             <div
               key={offer.id}
@@ -971,20 +1058,27 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                     {getProviderName(offer.providerOrganisationId)}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    <StatusBadge status="PENDING" label={offer.category} />
+                    <StatusBadge
+                      status="PENDING"
+                      label={formatGoodsCategoryLabel(offer.category, language)}
+                    />
                     <StatusBadge
                       status="ACTIVE"
-                      label={offer.status === 'PARTIALLY_ALLOCATED' ? 'ACTIVE • PARTIAL' : 'ACTIVE'}
+                      label={
+                        offer.status === 'PARTIALLY_ALLOCATED'
+                          ? tr('ACTIVE • PARTIAL', 'செயலில் • பகுதி')
+                          : tr('ACTIVE', 'செயலில்')
+                      }
                     />
                     {reqMeta.isRequested && (
                       <StatusBadge
                         status="REQUESTED"
                         label={
                           reqMeta.myProviderOffer
-                            ? 'REQUESTED • OFFER TO YOU'
+                            ? tr('REQUESTED • OFFER TO YOU', 'கோரப்பட்டது • உங்களுக்கு வழங்கல்')
                             : reqMeta.myActiveReq
-                              ? 'REQUESTED • YOUR TRUST'
-                              : `REQUESTED (${reqMeta.totalActivePending})`
+                              ? tr('REQUESTED • YOUR TRUST', 'கோரப்பட்டது • உங்கள் Trust')
+                              : `${tr('REQUESTED', 'கோரப்பட்டது')} (${reqMeta.totalActivePending})`
                         }
                       />
                     )}
@@ -994,20 +1088,24 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                 <p className="text-xs text-[#64716D]">{offer.description}</p>
                 <div className="rounded-lg bg-[#F7F8F6] p-3 text-xs space-y-1">
                   <p>
-                    Available:{' '}
+                    {tr('Available:', 'கிடைப்பது:')}{' '}
                     <strong className="text-forest-800">
-                      {remaining} {offer.quantityUnit}
+                      {remaining} {unitLabel}
                     </strong>{' '}
-                    • Condition: <strong>{formatGoodsCondition(offer.condition)}</strong>
+                    • {tr('Condition:', 'நிலை:')}{' '}
+                    <strong>{formatGoodsCondition(offer.condition, language)}</strong>
                   </p>
                   <p className="text-[#64716D]">{offer.location}</p>
                 </div>
                 <DirectContactInfoBox
-                  roleLabel="Donor Contact Details"
+                  roleLabel={tr('Donor Contact Details', 'Donor தொடர்பு விவரங்கள்')}
                   contactPerson={donorOrg?.contactPerson}
                   contactPhone={donorOrg?.contactPhone}
                   contactEmail={donorOrg?.contactEmail}
-                  callPrompt="If you want, you can call the donor number directly to collect more details before requesting."
+                  callPrompt={tr(
+                    'If you want, you can call the donor number directly to collect more details before requesting.',
+                    'கோருவதற்கு முன் மேலும் விவரங்களை அறிய Donor எண்ணுக்கு நேரடியாக அழைக்கலாம்.',
+                  )}
                 />
                 {canDonate && (
                   <button
@@ -1019,7 +1117,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                         : 'bg-[#126B43] hover:bg-[#0E5837]'
                     }`}
                   >
-                    <Send className="h-3.5 w-3.5" /> Request Goods
+                    <Send className="h-3.5 w-3.5" /> {tr('Request Goods', 'பொருட்கள் கோரு')}
                   </button>
                 )}
               </div>
@@ -1033,10 +1131,10 @@ export const NgoAvailableGoodsPage: React.FC = () => {
       <Modal
         open={Boolean(requestOffer)}
         onClose={() => setRequestOffer(null)}
-        title={`Request Goods – ${requestOffer?.itemName}`}
+        title={tr(`Request Goods – ${requestOffer?.itemName}`, `பொருட்கள் கோரு – ${requestOffer?.itemName}`)}
         subtitle={
           requestOffer
-            ? `Available: ${getGoodsRemainingQuantity(requestOffer, state.goodsDonationRequests)} ${requestOffer.quantityUnit}`
+            ? `${tr('Available:', 'கிடைப்பது:')} ${getGoodsRemainingQuantity(requestOffer, state.goodsDonationRequests)} ${formatQuantityUnit(requestOffer.quantityUnit, language)}`
             : undefined
         }
         maxWidth="md"
@@ -1045,14 +1143,17 @@ export const NgoAvailableGoodsPage: React.FC = () => {
           <form onSubmit={handleRequestSubmit} className="space-y-4">
             {getGoodsMeta(requestOffer).hasOtherPending && (
               <div className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2]/70 px-3 py-2 text-xs text-[#7B4F08]">
-                <strong>Already Requested:</strong> Another trust currently has{' '}
-                <strong>{getGoodsMeta(requestOffer).totalActivePending}</strong> pending request(s)
-                on these goods. Your request will be queued for the donor.
+                <strong>{tr('Already Requested:', 'ஏற்கனவே கோரப்பட்டது:')}</strong>{' '}
+                {tr(
+                  `Another trust currently has ${getGoodsMeta(requestOffer).totalActivePending} pending request(s) on these goods. Your request will be queued for the donor.`,
+                  `இந்தப் பொருட்களுக்கு மற்றொரு Trust-இன் ${getGoodsMeta(requestOffer).totalActivePending} நிலுவை கோரிக்கை(கள்) உள்ளன. உங்கள் கோரிக்கையும் Donor வரிசையில் சேர்க்கப்படும்.`,
+                )}
               </div>
             )}
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
-                Requested Quantity ({requestOffer.quantityUnit}) *
+                {tr('Requested Quantity', 'கோரும் அளவு')} (
+                {formatQuantityUnit(requestOffer.quantityUnit, language)}) *
               </label>
               <input
                 type="number"
@@ -1075,17 +1176,17 @@ export const NgoAvailableGoodsPage: React.FC = () => {
             {compatibleMyReqs.length > 0 && (
               <div>
                 <label className="block text-xs font-medium text-[#46524E]">
-                  Link to Existing Requirement (Optional)
+                  {tr('Link to Existing Requirement (Optional)', 'தற்போதைய தேவையுடன் இணை (விருப்பத் தேர்வு)')}
                 </label>
                 <select
                   value={linkedReqId}
                   onChange={(e) => setLinkedReqId(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
                 >
-                  <option value="">Standalone request</option>
+                  <option value="">{tr('Standalone request', 'தனிப்பட்ட கோரிக்கை')}</option>
                   {compatibleMyReqs.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.itemName} ({r.requiredQuantity} {r.quantityUnit})
+                      {r.itemName} ({r.requiredQuantity} {formatQuantityUnit(r.quantityUnit, language)})
                     </option>
                   ))}
                 </select>
@@ -1093,7 +1194,7 @@ export const NgoAvailableGoodsPage: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Note</label>
+              <label className="block text-xs font-medium text-[#46524E]">{tr('Note', 'குறிப்பு')}</label>
               <textarea
                 rows={2}
                 value={note}
@@ -1108,14 +1209,14 @@ export const NgoAvailableGoodsPage: React.FC = () => {
                 onClick={() => setRequestOffer(null)}
                 className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
               >
-                Cancel
+                {tr('Cancel', 'ரத்து')}
               </button>
               <button
                 type="submit"
                 disabled={requestOffer.status === 'CLOSED'}
                 className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Submit Request
+                {tr('Submit Request', 'கோரிக்கையைச் சமர்ப்பி')}
               </button>
             </div>
           </form>

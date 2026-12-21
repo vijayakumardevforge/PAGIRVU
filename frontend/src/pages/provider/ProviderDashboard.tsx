@@ -15,9 +15,11 @@ import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner
 import { StatCard } from '../../components/common/StatCard';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   formatCurrency,
   formatDate,
+  formatQuantityUnit,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
   getFoodSentForRequest,
@@ -28,6 +30,7 @@ import {
 
 export const ProviderDashboard: React.FC = () => {
   const { state, currentOrganisation, currentUser } = useDemoApp();
+  const { tr, language } = useLanguage();
   const orgId = currentOrganisation?.id ?? '';
 
   const canParticipate =
@@ -89,7 +92,7 @@ export const ProviderDashboard: React.FC = () => {
         id: r.id,
         category: 'FOOD' as const,
         title: r.title,
-        qtyLabel: `${r.requiredQuantity} ${r.quantityUnit}`,
+        qtyLabel: `${r.requiredQuantity} ${formatQuantityUnit(r.quantityUnit, language)}`,
         location: r.location,
         date: r.requiredDate,
         ngoId: r.ngoOrganisationId,
@@ -100,7 +103,7 @@ export const ProviderDashboard: React.FC = () => {
         id: r.id,
         category: 'GOODS' as const,
         title: r.itemName,
-        qtyLabel: `${r.requiredQuantity} ${r.quantityUnit}`,
+        qtyLabel: `${r.requiredQuantity} ${formatQuantityUnit(r.quantityUnit, language)}`,
         location: r.location,
         date: r.requiredByDate,
         ngoId: r.ngoOrganisationId,
@@ -111,7 +114,7 @@ export const ProviderDashboard: React.FC = () => {
   const totalMoneyReported = myMoney.reduce((sum, m) => sum + m.reportedAmount, 0);
 
   const getOrgName = (id: string) =>
-    state.organisations.find((o) => o.id === id)?.name ?? 'Organisation';
+    state.organisations.find((o) => o.id === id)?.name ?? tr('Organisation', 'நிறுவனம்');
 
   const recentOffers = [
     ...myFood.map((f) => {
@@ -122,7 +125,7 @@ export const ProviderDashboard: React.FC = () => {
         kind: 'FOOD' as const,
         title: f.foodName,
         status: eff,
-        remainingLabel: `${rem} / ${f.totalQuantity} ${f.quantityUnit}`,
+        remainingLabel: `${rem} / ${f.totalQuantity} ${formatQuantityUnit(f.quantityUnit, language)}`,
         dateLabel: f.availabilityDate,
         expired: isFoodExpired(f),
         createdAt: f.createdAt,
@@ -136,7 +139,7 @@ export const ProviderDashboard: React.FC = () => {
         kind: 'GOODS' as const,
         title: g.itemName,
         status: g.status,
-        remainingLabel: `${rem} / ${g.totalQuantity} ${g.quantityUnit}`,
+        remainingLabel: `${rem} / ${g.totalQuantity} ${formatQuantityUnit(g.quantityUnit, language)}`,
         dateLabel: g.availabilityDate,
         expired: false,
         createdAt: g.createdAt,
@@ -152,10 +155,14 @@ export const ProviderDashboard: React.FC = () => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-[26px] font-bold tracking-tight text-[#182329]">
-            Welcome back, {firstName}
+            {tr(`Welcome back, ${firstName}`, `நல்வரவு, ${firstName}`)}
           </h1>
           <p className="mt-0.5 text-[14px] text-[#64716D]">
-            {currentOrganisation?.name ?? 'Donor / Provider'} · Manage Food &amp; Goods offers, NGO requests, and handovers.
+            {currentOrganisation?.name ?? 'Donor / Provider'} ·{' '}
+            {tr(
+              'Manage Food & Goods offers, NGO requests, and handovers.',
+              'உணவு & பொருட்கள் வழங்கல்கள், NGO கோரிக்கைகள் மற்றும் ஒப்படைப்புகளை நிர்வகிக்கவும்.',
+            )}
           </p>
         </div>
 
@@ -164,16 +171,16 @@ export const ProviderDashboard: React.FC = () => {
             <>
               <Link to="/provider/food-donations/new" className="pg-btn-primary">
                 <Plus className="h-4 w-4" />
-                Publish Food
+                {tr('Publish Food', 'உணவு பதிவிடு')}
               </Link>
               <Link to="/provider/goods-donations/new" className="pg-btn-secondary">
                 <Plus className="h-4 w-4 text-[#D97706]" />
-                Publish Goods
+                {tr('Publish Goods', 'பொருள் பதிவிடு')}
               </Link>
             </>
           ) : (
             <Link to="/provider/profile" className="pg-btn-secondary">
-              Complete Verification Profile
+              {tr('Complete Verification Profile', 'Verification Profile-ஐ நிறைவுசெய்')}
             </Link>
           )}
         </div>
@@ -184,33 +191,33 @@ export const ProviderDashboard: React.FC = () => {
       {/* 4 Focused KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Active Offers"
+          title={tr('Active Offers', 'செயலில் உள்ளவை')}
           value={activeFoodCount + activeGoodsCount}
-          subtitle={`${activeFoodCount} Food · ${activeGoodsCount} Goods`}
+          subtitle={`${activeFoodCount} ${tr('Food', 'உணவு')} · ${activeGoodsCount} ${tr('Goods', 'பொருட்கள்')}`}
           icon={UtensilsCrossed}
           tone="forest"
           to="/provider/food-donations"
         />
         <StatCard
-          title="Pending NGO Requests"
+          title={tr('Pending NGO Requests', 'NGO கோரிக்கைகள்')}
           value={pendingIncomingRequests}
-          subtitle="Awaiting accept / revise"
+          subtitle={tr('Awaiting accept / revise', 'ஒப்புதல் / திருத்த நிலுவை')}
           icon={Inbox}
           tone="amber"
           to="/provider/requests"
         />
         <StatCard
-          title="Pending Handovers"
+          title={tr('Pending Handovers', 'நிலுவை ஒப்படைப்புகள்')}
           value={awaitingHandovers}
-          subtitle={`${acceptedFoodReqs.length + acceptedGoodsReqs.length} total accepted`}
+          subtitle={`${acceptedFoodReqs.length + acceptedGoodsReqs.length} ${tr('total accepted', 'ஏற்றுக்கொண்டவை')}`}
           icon={Truck}
           tone="sky"
           to="/provider/handovers"
         />
         <StatCard
-          title="External Money Logged"
+          title={tr('External Money Logged', 'நேரடி நிதி பதிவு')}
           value={formatCurrency(totalMoneyReported)}
-          subtitle={`${myMoney.length} direct bank/UPI record(s)`}
+          subtitle={`${myMoney.length} ${tr('direct bank/UPI record(s)', 'Bank / UPI பதிவுகள்')}`}
           icon={IndianRupee}
           tone="navy"
           to="/provider/money"
@@ -223,9 +230,14 @@ export const ProviderDashboard: React.FC = () => {
         <section className="xl:col-span-7 flex flex-col rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] overflow-hidden">
           <div className="flex items-center justify-between border-b border-[#E5E9E6] px-5 py-4">
             <div>
-              <h2 className="text-[16px] font-semibold text-[#182329]">My Recent Offers</h2>
+              <h2 className="text-[16px] font-semibold text-[#182329]">
+                {tr('My Recent Offers', 'எனது சமீபத்திய வழங்கல்கள்')}
+              </h2>
               <p className="text-[12px] text-[#64716D]">
-                Food and Goods listings published by your organisation
+                {tr(
+                  'Food and Goods listings published by your organisation',
+                  'உங்கள் நிறுவனம் வெளியிட்ட உணவு மற்றும் பொருட்கள் பட்டியல்கள்',
+                )}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -233,31 +245,34 @@ export const ProviderDashboard: React.FC = () => {
                 to="/provider/food-donations"
                 className="text-[12px] font-semibold text-[#126B43] hover:underline"
               >
-                All Food
+                {tr('All Food', 'அனைத்து உணவு')}
               </Link>
               <Link
                 to="/provider/goods-donations"
                 className="text-[12px] font-semibold text-[#D97706] hover:underline"
               >
-                All Goods
+                {tr('All Goods', 'அனைத்து பொருட்கள்')}
               </Link>
             </div>
           </div>
 
           {recentOffers.length === 0 ? (
             <div className="p-6 text-[13px] text-[#64716D]">
-              No Food or Goods offers published yet. Use the publish buttons above once verified.
+              {tr(
+                'No Food or Goods offers published yet. Use the publish buttons above once verified.',
+                'இன்னும் உணவு அல்லது பொருட்கள் வழங்கல்கள் பதிவிடப்படவில்லை. Verification முடிந்ததும் மேலே உள்ள பொத்தான்களைப் பயன்படுத்தவும்.',
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto flex-1">
               <table className="w-full text-left text-[13px]">
                 <thead className="pg-table-head">
                   <tr>
-                    <th className="px-5 py-3 font-semibold">Category &amp; Listing</th>
-                    <th className="px-5 py-3 font-semibold">Remaining</th>
-                    <th className="px-5 py-3 font-semibold">Date</th>
+                    <th className="px-5 py-3 font-semibold">{tr('Category & Listing', 'வகை & பட்டியல்')}</th>
+                    <th className="px-5 py-3 font-semibold">{tr('Remaining', 'மீதம்')}</th>
+                    <th className="px-5 py-3 font-semibold">{tr('Date', 'தேதி')}</th>
                     <th className="px-5 py-3 font-semibold">Status</th>
-                    <th className="px-5 py-3 text-right font-semibold">Open</th>
+                    <th className="px-5 py-3 text-right font-semibold">{tr('Open', 'திற')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F3]">
@@ -272,7 +287,7 @@ export const ProviderDashboard: React.FC = () => {
                                 : 'bg-[#FFF0D2] text-[#94600A]'
                             }`}
                           >
-                            {item.kind}
+                            {item.kind === 'FOOD' ? tr('FOOD', 'உணவு') : tr('GOODS', 'பொருட்கள்')}
                           </span>
                           <span className="font-semibold text-[#182329] truncate max-w-[190px]">
                             {item.title}
@@ -293,7 +308,7 @@ export const ProviderDashboard: React.FC = () => {
                           to={item.to}
                           className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#126B43] hover:underline"
                         >
-                          Manage
+                          {tr('Manage', 'நிர்வகி')}
                           <ChevronRight className="h-3.5 w-3.5" />
                         </Link>
                       </td>
@@ -308,7 +323,9 @@ export const ProviderDashboard: React.FC = () => {
         {/* Right: Quick Action Queue + Open NGO Requirements */}
         <div className="xl:col-span-5 flex flex-col gap-5">
           <section className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3">
-            <h2 className="text-[15px] font-semibold text-[#182329]">Workflow Actions</h2>
+            <h2 className="text-[15px] font-semibold text-[#182329]">
+              {tr('Workflow Actions', 'பணிச்செயல்கள்')}
+            </h2>
             <Link
               to="/provider/requests"
               className="flex items-center justify-between gap-3 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-3.5 py-2.5 hover:border-[#C5D2CB]"
@@ -319,9 +336,11 @@ export const ProviderDashboard: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[13px] font-semibold text-[#182329]">
-                    Incoming NGO Requests ({pendingIncomingRequests})
+                    {tr('Incoming NGO Requests', 'வரும் NGO கோரிக்கைகள்')} ({pendingIncomingRequests})
                   </div>
-                  <div className="text-[11px] text-[#64716D]">Accept, propose revision, or decline</div>
+                  <div className="text-[11px] text-[#64716D]">
+                    {tr('Accept, propose revision, or decline', 'ஏற்கவும், திருத்தம் கூறவும் அல்லது நிராகரிக்கவும்')}
+                  </div>
                 </div>
               </div>
               <ArrowRight className="h-4 w-4 text-[#64716D]" />
@@ -337,9 +356,12 @@ export const ProviderDashboard: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[13px] font-semibold text-[#182329]">
-                    Handover Batches ({awaitingHandovers} awaiting dispatch)
+                    {tr('Handover Batches', 'ஒப்படைப்பு தொகுப்புகள்')} ({awaitingHandovers}{' '}
+                    {tr('awaiting dispatch', 'அனுப்ப காத்திருக்கிறது')})
                   </div>
-                  <div className="text-[11px] text-[#64716D]">Create batch &amp; mark handed over</div>
+                  <div className="text-[11px] text-[#64716D]">
+                    {tr('Create batch & mark handed over', 'தொகுப்பு உருவாக்கி ஒப்படைத்ததாகக் குறி')}
+                  </div>
                 </div>
               </div>
               <ArrowRight className="h-4 w-4 text-[#64716D]" />
@@ -355,9 +377,14 @@ export const ProviderDashboard: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[13px] font-semibold text-[#182329]">
-                    Record Direct Money Support
+                    {tr('Record Direct Money Support', 'நேரடி நிதி உதவியைப் பதிவு செய்')}
                   </div>
-                  <div className="text-[11px] text-[#64716D]">Log bank / UPI reference for NGO verification</div>
+                  <div className="text-[11px] text-[#64716D]">
+                    {tr(
+                      'Log bank / UPI reference for NGO verification',
+                      'NGO சரிபார்ப்புக்கு Bank / UPI குறிப்பைப் பதிவு செய்யவும்',
+                    )}
+                  </div>
                 </div>
               </div>
               <ArrowRight className="h-4 w-4 text-[#64716D]" />
@@ -368,13 +395,15 @@ export const ProviderDashboard: React.FC = () => {
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ClipboardList className="h-4 w-4 text-[#126B43]" />
-                <h2 className="text-[15px] font-semibold text-[#182329]">Open NGO Needs</h2>
+                <h2 className="text-[15px] font-semibold text-[#182329]">
+                  {tr('Open NGO Needs', 'திறந்த NGO தேவைகள்')}
+                </h2>
               </div>
               <Link
                 to="/provider/requirements"
                 className="text-[12px] font-semibold text-[#126B43] hover:underline"
               >
-                View All ({openNgoNeeds.length}) →
+                {tr('View All', 'அனைத்தும்')} ({openNgoNeeds.length}) →
               </Link>
             </div>
             <div className="space-y-2.5">
@@ -405,7 +434,12 @@ export const ProviderDashboard: React.FC = () => {
                 </Link>
               ))}
               {openNgoNeeds.length === 0 && (
-                <p className="text-[12px] text-[#64716D]">No open NGO requirements currently posted.</p>
+                <p className="text-[12px] text-[#64716D]">
+                  {tr(
+                    'No open NGO requirements currently posted.',
+                    'தற்போது திறந்த NGO தேவைகள் எதுவும் பதிவிடப்படவில்லை.',
+                  )}
+                </p>
               )}
             </div>
           </section>

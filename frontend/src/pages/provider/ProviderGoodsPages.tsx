@@ -9,12 +9,15 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { AddressMapHelperButton } from '../../components/maps/AddressMapHelperModal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { GoodsCategory, GoodsCondition, GoodsDonation, GoodsUnit } from '../../types';
 import {
   blockInvalidIntegerKeys,
+  formatGoodsCategoryLabel,
   formatGoodsCondition,
-  GOODS_CATEGORIES,
+  formatQuantityUnit,
+  getGoodsCategories,
   GOODS_UNITS,
   getGoodsAllocatedQuantity,
   getGoodsRemainingQuantity,
@@ -25,6 +28,7 @@ import {
 
 export const ProviderGoodsDonationsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [catFilter, setCatFilter] = useState('ALL');
   const [editItem, setEditItem] = useState<GoodsDonation | null>(null);
   const [closeTarget, setCloseTarget] = useState<GoodsDonation | null>(null);
@@ -61,7 +65,10 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
     const allocated = getGoodsAllocatedQuantity(editItem.id, state.goodsDonationRequests);
     if (typeof editQty !== 'number' || !Number.isFinite(editQty) || editQty < Math.max(1, allocated)) {
       setEditError(
-        `Total quantity must be at least ${Math.max(1, allocated)} ${editItem.quantityUnit}.`,
+        tr(
+          `Total quantity must be at least ${Math.max(1, allocated)} ${formatQuantityUnit(editItem.quantityUnit, language)}.`,
+          `மொத்த அளவு குறைந்தது ${Math.max(1, allocated)} ${formatQuantityUnit(editItem.quantityUnit, language)} இருக்க வேண்டும்.`,
+        ),
       );
       return;
     }
@@ -78,15 +85,18 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="My Goods & Gifts Donations"
-        description="Publish and manage essential non-food items such as blankets, books, clothes, and stationery."
+        title={tr('My Goods & Gifts Donations', 'எனது பொருட்கள் & பரிசு நன்கொடைகள்')}
+        description={tr(
+          'Publish and manage essential non-food items such as blankets, books, clothes, and stationery.',
+          'போர்வைகள், புத்தகங்கள், உடைகள் மற்றும் எழுதுபொருட்கள் போன்ற அத்தியாவசிய உணவு அல்லாத பொருட்களை வெளியிட்டு நிர்வகிக்கவும்.',
+        )}
         actions={
           canDonate && currentOrganisation.offersGoods ? (
             <Link
               to="/provider/goods-donations/new"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
-              <Plus className="h-4 w-4" /> Add Goods Donation
+              <Plus className="h-4 w-4" /> {tr('Add Goods Donation', 'பொருட்கள் நன்கொடை சேர்')}
             </Link>
           ) : undefined
         }
@@ -101,9 +111,9 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
             catFilter === 'ALL' ? 'bg-[#126B43] text-white' : 'border border-[#E5E9E6] bg-white'
           }`}
         >
-          All Categories
+          {tr('All Categories', 'அனைத்து வகைகள்')}
         </button>
-        {GOODS_CATEGORIES.map((c) => (
+        {getGoodsCategories(language).map((c) => (
           <button
             key={c.value}
             type="button"
@@ -122,14 +132,18 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
       {myGoods.length === 0 ? (
         <EmptyState
           icon={Package}
-          title="No goods listings found"
-          description="Create a goods donation listing when your organisation has useful items to contribute."
+          title={tr('No goods listings found', 'பொருட்கள் பட்டியல்கள் எதுவும் இல்லை')}
+          description={tr(
+            'Create a goods donation listing when your organisation has useful items to contribute.',
+            'உங்கள் நிறுவனத்திடம் பகிர பயனுள்ள பொருட்கள் இருக்கும்போது பொருட்கள் நன்கொடைப் பட்டியலை உருவாக்கவும்.',
+          )}
         />
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {myGoods.map((offer) => {
             const allocated = getGoodsAllocatedQuantity(offer.id, state.goodsDonationRequests);
             const remaining = getGoodsRemainingQuantity(offer, state.goodsDonationRequests);
+            const unitLabel = formatQuantityUnit(offer.quantityUnit, language);
             return (
               <div
                 key={offer.id}
@@ -142,21 +156,24 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
                 />
                 <div className="p-5 space-y-3">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge status="PENDING" label={offer.category} />
+                    <StatusBadge
+                      status="PENDING"
+                      label={formatGoodsCategoryLabel(offer.category, language)}
+                    />
                     <StatusBadge status={offer.status} />
                     <span className="rounded bg-[#F1F5F3] px-2 py-0.5 text-[11px] text-[#46524E]">
-                      Condition: {formatGoodsCondition(offer.condition)}
+                      {tr('Condition:', 'நிலை:')} {formatGoodsCondition(offer.condition, language)}
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-navy-900">{offer.itemName}</h3>
                   <p className="text-xs text-[#64716D]">{offer.description}</p>
                   <div className="flex justify-between rounded-lg bg-[#F7F8F6] p-3 text-xs">
                     <span>
-                      Total: <strong>{offer.totalQuantity}</strong> {offer.quantityUnit}
+                      {tr('Total:', 'மொத்தம்:')} <strong>{offer.totalQuantity}</strong> {unitLabel}
                     </span>
                     <span>
-                      Allocated: <strong>{allocated}</strong> • Left:{' '}
-                      <strong className="text-forest-800">{remaining}</strong>
+                      {tr('Allocated:', 'ஒதுக்கியது:')} <strong>{allocated}</strong> •{' '}
+                      {tr('Left:', 'மீதம்:')} <strong className="text-forest-800">{remaining}</strong>
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -164,7 +181,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
                       to={`/provider/goods-donations/${offer.id}`}
                       className="inline-flex items-center gap-1 rounded-lg bg-navy-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-navy-800"
                     >
-                      <Eye className="h-3.5 w-3.5" /> View Details
+                      <Eye className="h-3.5 w-3.5" /> {tr('View Details', 'விவரம் பார்')}
                     </Link>
                     {offer.status !== 'CLOSED' && (
                       <>
@@ -173,14 +190,14 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
                           onClick={() => openEdit(offer)}
                           className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                         >
-                          <Edit2 className="h-3.5 w-3.5" /> Edit
+                          <Edit2 className="h-3.5 w-3.5" /> {tr('Edit', 'திருத்து')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setCloseTarget(offer)}
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
                         >
-                          <XCircle className="h-3.5 w-3.5" /> Close
+                          <XCircle className="h-3.5 w-3.5" /> {tr('Close', 'மூடு')}
                         </button>
                       </>
                     )}
@@ -195,7 +212,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
       <Modal
         open={Boolean(editItem)}
         onClose={() => setEditItem(null)}
-        title="Edit Goods Donation Listing"
+        title={tr('Edit Goods Donation Listing', 'பொருட்கள் நன்கொடைப் பட்டியலைத் திருத்து')}
         maxWidth="md"
       >
         <form onSubmit={handleEditSave} className="space-y-4">
@@ -205,7 +222,9 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
             </div>
           )}
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Item Name *</label>
+            <label className="block text-xs font-medium text-[#46524E]">
+              {tr('Item Name *', 'பொருளின் பெயர் *')}
+            </label>
             <input
               type="text"
               required
@@ -216,7 +235,8 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
           </div>
           <div>
             <label className="block text-xs font-medium text-[#46524E]">
-              Total Quantity ({editItem?.quantityUnit}) *
+              {tr('Total Quantity', 'மொத்த அளவு')} (
+              {editItem ? formatQuantityUnit(editItem.quantityUnit, language) : ''}) *
             </label>
             <input
               type="number"
@@ -235,7 +255,9 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Description *</label>
+            <label className="block text-xs font-medium text-[#46524E]">
+              {tr('Description *', 'விளக்கம் *')}
+            </label>
             <textarea
               rows={3}
               required
@@ -250,13 +272,13 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
               onClick={() => setEditItem(null)}
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
             >
-              Save Changes
+              {tr('Save Changes', 'மாற்றங்களைச் சேமி')}
             </button>
           </div>
         </form>
@@ -272,9 +294,12 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
             );
           }
         }}
-        title="Close Goods Listing?"
-        message={`Close "${closeTarget?.itemName}"?`}
-        confirmLabel="Close Listing"
+        title={tr('Close Goods Listing?', 'பொருட்கள் பட்டியலை மூடவா?')}
+        message={tr(
+          `Close "${closeTarget?.itemName}"?`,
+          `"${closeTarget?.itemName}" பட்டியலை மூடவா?`,
+        )}
+        confirmLabel={tr('Close Listing', 'பட்டியலை மூடு')}
         tone="danger"
       />
     </div>
@@ -283,6 +308,7 @@ export const ProviderGoodsDonationsPage: React.FC = () => {
 
 export const ProviderAddGoodsPage: React.FC = () => {
   const { currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const navigate = useNavigate();
 
   const [itemName, setItemName] = useState('');
@@ -325,14 +351,19 @@ export const ProviderAddGoodsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Add Goods / Gifts Donation"
-        description="List clothes, blankets, books, stationery, toys, or household essentials."
+        title={tr('Add Goods / Gifts Donation', 'பொருட்கள் / பரிசு நன்கொடை சேர்')}
+        description={tr(
+          'List clothes, blankets, books, stationery, toys, or household essentials.',
+          'உடைகள், போர்வைகள், புத்தகங்கள், எழுதுபொருட்கள், பொம்மைகள் அல்லது வீட்டு அத்தியாவசியப் பொருட்களைப் பட்டியலிடவும்.',
+        )}
       />
       <OrgStatusGateBanner />
       {!canDonate ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
-          Goods listing creation requires an <strong>APPROVED</strong> and <strong>ACTIVE</strong>{' '}
-          provider organisation with <strong>Offers Goods</strong> enabled.
+          {tr(
+            'Goods listing creation requires an APPROVED and ACTIVE provider organisation with Offers Goods enabled.',
+            'பொருட்கள் பட்டியல் உருவாக்க APPROVED மற்றும் ACTIVE Status உடன் பொருட்கள் வழங்கல் இயக்கப்பட்ட Provider நிறுவனம் தேவை.',
+          )}
         </div>
       ) : (
         <form
@@ -341,24 +372,31 @@ export const ProviderAddGoodsPage: React.FC = () => {
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#46524E]">Item Name *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Item Name *', 'பொருளின் பெயர் *')}
+              </label>
               <input
                 type="text"
                 required
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                placeholder="e.g., School Stationery Kits or Fleece Blankets"
+                placeholder={tr(
+                  'e.g., School Stationery Kits or Fleece Blankets',
+                  'எ.கா., பள்ளி எழுதுபொருள் தொகுப்புகள் அல்லது போர்வைகள்',
+                )}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Category *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Category *', 'பிரிவு *')}
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as GoodsCategory)}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
-                {GOODS_CATEGORIES.map((c) => (
+                {getGoodsCategories(language).map((c) => (
                   <option key={c.value} value={c.value}>
                     {c.label}
                   </option>
@@ -368,7 +406,9 @@ export const ProviderAddGoodsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Description *</label>
+            <label className="block text-xs font-medium text-[#46524E]">
+              {tr('Description *', 'விளக்கம் *')}
+            </label>
             <textarea
               rows={3}
               required
@@ -380,18 +420,22 @@ export const ProviderAddGoodsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Condition *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Condition *', 'நிலை *')}
+              </label>
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value as GoodsCondition)}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
-                <option value="NEW">New</option>
-                <option value="USED">Used</option>
+                <option value="NEW">{tr('New', 'புதியது')}</option>
+                <option value="USED">{tr('Used', 'பயன்படுத்தியது')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Quantity *', 'அளவு *')}
+              </label>
               <input
                 type="number"
                 min={1}
@@ -405,7 +449,9 @@ export const ProviderAddGoodsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Controlled Unit *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Controlled Unit *', 'அலகு (Unit) *')}
+              </label>
               <select
                 value={quantityUnit}
                 onChange={(e) => setQuantityUnit(e.target.value as GoodsUnit)}
@@ -413,13 +459,15 @@ export const ProviderAddGoodsPage: React.FC = () => {
               >
                 {GOODS_UNITS.map((u) => (
                   <option key={u} value={u}>
-                    {u}
+                    {formatQuantityUnit(u, language)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Available Date *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Available Date *', 'கிடைக்கும் தேதி *')}
+              </label>
               <input
                 type="date"
                 required
@@ -432,7 +480,9 @@ export const ProviderAddGoodsPage: React.FC = () => {
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-medium text-[#46524E]">Dispatch Location *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Dispatch Location *', 'அனுப்பும் முகவரி *')}
+              </label>
               <AddressMapHelperButton
                 district={currentOrganisation.city}
                 currentAddress={location}
@@ -441,7 +491,7 @@ export const ProviderAddGoodsPage: React.FC = () => {
                   latitude: currentOrganisation.latitude,
                   longitude: currentOrganisation.longitude,
                 }}
-                modalTitle="Pick Dispatch Location on Map"
+                modalTitle={tr('Pick Dispatch Location on Map', 'வரைபடத்தில் அனுப்பும் இடத்தைத் தேர்வு செய்')}
               />
             </div>
             <input
@@ -458,13 +508,13 @@ export const ProviderAddGoodsPage: React.FC = () => {
               to="/provider/goods-donations"
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-sm font-medium text-[#46524E]"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </Link>
             <button
               type="submit"
               className="rounded-lg bg-[#126B43] px-6 py-2 text-sm font-semibold text-white hover:bg-[#0E5837]"
             >
-              Publish Goods Listing
+              {tr('Publish Goods Listing', 'பொருட்கள் பட்டியலை வெளியிடு')}
             </button>
           </div>
         </form>
@@ -476,11 +526,19 @@ export const ProviderAddGoodsPage: React.FC = () => {
 export const ProviderGoodsDetailPage: React.FC = () => {
   const { id } = useParams();
   const { state } = useDemoApp();
+  const { tr, language } = useLanguage();
   const offer = state.goodsDonations.find((g) => g.id === id);
-  if (!offer) return <p className="text-sm text-[#64716D]">Goods listing not found.</p>;
+  if (!offer) {
+    return (
+      <p className="text-sm text-[#64716D]">
+        {tr('Goods listing not found.', 'பொருட்கள் பட்டியல் கிடைக்கவில்லை.')}
+      </p>
+    );
+  }
 
   const reqs = state.goodsDonationRequests.filter((r) => r.goodsDonationId === offer.id);
   const remaining = getGoodsRemainingQuantity(offer, state.goodsDonationRequests);
+  const unitLabel = formatQuantityUnit(offer.quantityUnit, language);
 
   return (
     <div className="space-y-6">
@@ -488,7 +546,7 @@ export const ProviderGoodsDetailPage: React.FC = () => {
         to="/provider/goods-donations"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-800 hover:underline"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to My Goods Donations
+        <ArrowLeft className="h-4 w-4" /> {tr('Back to My Goods Donations', 'எனது பொருட்கள் நன்கொடைகளுக்குத் திரும்பு')}
       </Link>
       <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] grid grid-cols-1 md:grid-cols-12">
         <img
@@ -498,21 +556,24 @@ export const ProviderGoodsDetailPage: React.FC = () => {
         />
         <div className="p-6 md:col-span-7 space-y-3">
           <div className="flex flex-wrap gap-2">
-            <StatusBadge status="PENDING" label={offer.category} />
+            <StatusBadge
+              status="PENDING"
+              label={formatGoodsCategoryLabel(offer.category, language)}
+            />
             <StatusBadge status={offer.status} />
           </div>
           <h1 className="text-2xl font-bold text-navy-900">{offer.itemName}</h1>
           <p className="text-sm text-[#64716D]">{offer.description}</p>
           <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F7F8F6] p-4 text-xs">
             <div>
-              <span className="text-[#64716D]">Total / Remaining</span>
+              <span className="text-[#64716D]">{tr('Total / Remaining', 'மொத்தம் / மீதம்')}</span>
               <p className="font-bold text-navy-900">
-                {offer.totalQuantity} / {remaining} {offer.quantityUnit}
+                {offer.totalQuantity} / {remaining} {unitLabel}
               </p>
             </div>
             <div>
               <span className="text-[#64716D] flex items-center gap-1">
-                <MapPin className="h-3 w-3" /> Location
+                <MapPin className="h-3 w-3" /> {tr('Location', 'இடம்')}
               </span>
               <p className="font-medium">{offer.location}</p>
             </div>
@@ -522,7 +583,7 @@ export const ProviderGoodsDetailPage: React.FC = () => {
 
       <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <h2 className="mb-3 text-base font-semibold text-navy-900">
-          Linked NGO Requests ({reqs.length})
+          {tr('Linked NGO Requests', 'இணைக்கப்பட்ட NGO கோரிக்கைகள்')} ({reqs.length})
         </h2>
         <div className="space-y-2.5">
           {reqs.map((r) => {
@@ -533,7 +594,8 @@ export const ProviderGoodsDetailPage: React.FC = () => {
                 className="flex items-center justify-between rounded-lg border border-[#E5E9E6] p-3 text-xs"
               >
                 <span>
-                  <strong>{ngo?.name}</strong> • Proposed: {r.proposedQuantity} {offer.quantityUnit}
+                  <strong>{ngo?.name}</strong> • {tr('Proposed:', 'கோரிய அளவு:')} {r.proposedQuantity}{' '}
+                  {unitLabel}
                 </span>
                 <StatusBadge status={r.status} />
               </div>

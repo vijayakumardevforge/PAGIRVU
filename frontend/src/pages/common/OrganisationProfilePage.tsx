@@ -14,13 +14,14 @@ import {
   LocationPickerMap,
 } from '../../components/maps/PagirvuMapComponents';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { trText, useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { DocumentType, ProviderClassification, VerificationDocument } from '../../types';
 import {
-  DOCUMENT_TYPE_LABELS,
   formatDateTime,
   formatFileSize,
+  getDocumentTypeLabel,
   getVerificationStatusLabel,
 } from '../../utils/format';
 import { readVerificationFileAsDataUrl } from '../../utils/qrUpload';
@@ -38,6 +39,7 @@ import {
 
 export const OrganisationProfilePage: React.FC = () => {
   const { currentUser, currentOrganisation, state, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const { addToast } = useToast();
   const [previewDoc, setPreviewDoc] = useState<VerificationDocument | null>(null);
   const [confirmSensitiveSave, setConfirmSensitiveSave] = useState(false);
@@ -205,9 +207,11 @@ export const OrganisationProfilePage: React.FC = () => {
       : null,
     address: validateAddressOrLocation(
       address,
-      currentOrganisation.isIndividualOrganizer ? 'Event Location' : 'Address',
+      currentOrganisation.isIndividualOrganizer
+        ? trText('Event Location', 'நிகழ்வு இடம்')
+        : trText('Address', 'முகவரி'),
     ),
-    contactPerson: validatePersonName(contactPerson, 'Contact Person'),
+    contactPerson: validatePersonName(contactPerson, trText('Contact Person', 'தொடர்பு நபர்')),
     contactEmail: validateEmailFormat(contactEmail, 'Contact Email'),
     contactPhone: validatePhoneFormat(contactPhone, 'Contact Phone'),
   };
@@ -240,7 +244,7 @@ export const OrganisationProfilePage: React.FC = () => {
       scrollToFirstInvalidField();
       addToast({
         type: 'error',
-        title: 'Please fix highlighted field',
+        title: tr('Please fix highlighted field', 'சிவப்பு நிறப் பிழையைச் சரிசெய்யவும்'),
         description: firstError,
       });
       return;
@@ -248,8 +252,11 @@ export const OrganisationProfilePage: React.FC = () => {
     if (currentOrganisation.organisationType === 'PROVIDER' && !offersFood && !offersGoods) {
       addToast({
         type: 'error',
-        title: 'Capability Required',
-        description: 'Select at least one donation capability (Offers Food or Offers Goods).',
+        title: tr('Capability Required', 'திறன் தேர்வு அவசியம்'),
+        description: tr(
+          'Select at least one donation capability (Offers Food or Offers Goods).',
+          'உணவு அல்லது பொருள் நன்கொடை வசதியில் ஒன்றையாவது தேர்வு செய்க.',
+        ),
       });
       return;
     }
@@ -260,9 +267,11 @@ export const OrganisationProfilePage: React.FC = () => {
     ) {
       addToast({
         type: 'error',
-        title: 'Classification Mismatch',
-        description:
+        title: tr('Classification Mismatch', 'வகை பொருந்தவில்லை'),
+        description: tr(
           'Select REGULAR, EVENT_BASED, or BOTH classification when Offers Food is enabled.',
+          'உணவு நன்கொடை தேர்வு செய்திருந்தால் REGULAR, EVENT_BASED அல்லது BOTH வகையைத் தேர்ந்தெடுக்கவும்.',
+        ),
       });
       return;
     }
@@ -291,7 +300,11 @@ export const OrganisationProfilePage: React.FC = () => {
       );
       setReplaceDocId('');
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Unable to upload file.');
+      setUploadError(
+        err instanceof Error
+          ? err.message
+          : tr('Unable to upload file.', 'கோப்பை upload செய்ய முடியவில்லை.'),
+      );
     }
   };
 
@@ -303,11 +316,11 @@ export const OrganisationProfilePage: React.FC = () => {
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const pwdErr = validatePasswordStrength(newPassword, 'New password');
+    const pwdErr = validatePasswordStrength(newPassword, 'New Password');
     if (pwdErr) {
       addToast({
         type: 'error',
-        title: 'Invalid Password',
+        title: tr('Invalid Password', 'தவறான Password'),
         description: pwdErr,
       });
       return;
@@ -335,10 +348,13 @@ export const OrganisationProfilePage: React.FC = () => {
       <PageHeader
         title={
           currentOrganisation.isIndividualOrganizer
-            ? 'Event Organiser Profile & Identity Verification'
-            : 'Organisation Profile & Verification'
+            ? tr('Event Organiser Profile & Identity Verification', 'நிகழ்வு ஏற்பாட்டாளர் Profile & Verification')
+            : tr('Organisation Profile & Verification', 'நிறுவன Profile & Verification')
         }
-        description="Ordinary contact updates retain APPROVED status; sensitive legal/address/capability or document changes trigger PENDING re-verification."
+        description={tr(
+          'Ordinary contact updates retain APPROVED status; sensitive legal/address/capability or document changes trigger PENDING re-verification.',
+          'சாதாரண தொடர்பு மாற்றங்கள் APPROVED நிலையைத் தக்கவைக்கும்; முக்கிய நிறுவன/முகவரி/ஆவண மாற்றங்கள் PENDING மறுசரிபார்ப்புக்குச் செல்லும்.',
+        )}
         badge={
           <div className="flex flex-wrap gap-1.5">
             <StatusBadge
@@ -346,6 +362,7 @@ export const OrganisationProfilePage: React.FC = () => {
               label={getVerificationStatusLabel(
                 currentOrganisation.verificationStatus,
                 currentOrganisation.isIndividualOrganizer,
+                language,
               )}
             />
             <StatusBadge status={currentOrganisation.organisationStatus} />
@@ -357,7 +374,9 @@ export const OrganisationProfilePage: React.FC = () => {
                     : 'border-[#D8DFDA] bg-[#F7F8F6] text-[#5B6763]'
                 }`}
               >
-                {acceptsMoneyDonations ? 'Accepting Money Donations' : 'Not Accepting Money Donations'}
+                {acceptsMoneyDonations
+                  ? tr('Accepting Money Donations', 'பண நன்கொடை ஏற்கிறது')
+                  : tr('Not Accepting Money Donations', 'பண நன்கொடை இயக்கப்படவில்லை')}
               </span>
             )}
           </div>
@@ -374,8 +393,8 @@ export const OrganisationProfilePage: React.FC = () => {
             >
               <Send className="h-3.5 w-3.5" />
               {currentOrganisation.verificationStatus === 'REJECTED'
-                ? 'Resubmit for Admin Review'
-                : 'Submit for Admin Review'}
+                ? tr('Resubmit for Admin Review', 'Admin ஆய்வுக்கு மீண்டும் சமர்ப்பி')
+                : tr('Submit for Admin Review', 'Admin ஆய்வுக்கு சமர்ப்பி')}
             </button>
           ) : undefined
         }
@@ -391,24 +410,34 @@ export const OrganisationProfilePage: React.FC = () => {
           className="lg:col-span-7 space-y-5 rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)]"
         >
           <div className="flex items-center justify-between border-b border-[#E5E9E6] pb-3">
-            <h2 className="text-[16px] font-semibold text-[#182329]">1. Organisation Information</h2>
+            <h2 className="text-[16px] font-semibold text-[#182329]">
+              {tr('1. Organisation Information', '1. நிறுவனத் தகவல்கள்')}
+            </h2>
             <span className="text-xs text-[#64716D]">
-              Submitted: {formatDateTime(currentOrganisation.submittedForReviewAt)}
+              {tr('Submitted:', 'சமர்ப்பிக்கப்பட்டது:')} {formatDateTime(currentOrganisation.submittedForReviewAt)}
             </span>
           </div>
 
           <fieldset disabled={isSuspendedOrInactive} className="space-y-5 disabled:opacity-60">
             <div className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2]/70 p-3 text-xs text-[#6F4604]">
-              <strong>Sensitive Fields (Trigger Admin Re-Verification if Approved):</strong> Legal
-              Name, Registration Number, Address, Provider Capabilities / Classification.
+              <strong>
+                {tr(
+                  'Sensitive Fields (Trigger Admin Re-Verification if Approved):',
+                  'முக்கிய விவரங்கள் (மாற்றினால் மீண்டும் Admin Verification தேவைப்படும்):',
+                )}
+              </strong>{' '}
+              {tr(
+                'Legal Name, Registration Number, Address, Provider Capabilities / Classification.',
+                'நிறுவனப் பெயர், Registration எண், முகவரி, நன்கொடைத் திறன்கள்.',
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-[#182329]">
                   {currentOrganisation.isIndividualOrganizer
-                    ? 'Event / Organiser Title *'
-                    : 'Legal Organisation Name *'}
+                    ? tr('Event / Organiser Title *', 'நிகழ்வு / ஏற்பாட்டாளர் பெயர் *')
+                    : tr('Legal Organisation Name *', 'நிறுவனப் பெயர் *')}
                 </label>
                 <input
                   type="text"
@@ -427,7 +456,7 @@ export const OrganisationProfilePage: React.FC = () => {
               {!currentOrganisation.isIndividualOrganizer ? (
                 <div>
                   <label className="block text-xs font-medium text-[#182329]">
-                    Registration Number *
+                    Registration {tr('Number *', 'எண் *')}
                   </label>
                   <input
                     type="text"
@@ -446,7 +475,7 @@ export const OrganisationProfilePage: React.FC = () => {
               ) : (
                 <div>
                   <label className="block text-xs font-medium text-[#182329]">
-                    Event Name &amp; Date
+                    {tr('Event Name & Date', 'நிகழ்வு & தேதி')}
                   </label>
                   <input
                     type="text"
@@ -463,7 +492,9 @@ export const OrganisationProfilePage: React.FC = () => {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[#182329]">
-                  {currentOrganisation.isIndividualOrganizer ? 'Event Location *' : 'Address *'}
+                  {currentOrganisation.isIndividualOrganizer
+                    ? tr('Event Location *', 'நிகழ்வு இடம் *')
+                    : tr('Address *', 'முகவரி *')}
                 </label>
                 <input
                   type="text"
@@ -482,7 +513,7 @@ export const OrganisationProfilePage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#182329]">
-                  Tamil Nadu District
+                  {tr('Tamil Nadu District', 'தமிழ்நாடு மாவட்டம்')}
                 </label>
                 <div className="relative mt-1">
                   <input
@@ -494,7 +525,7 @@ export const OrganisationProfilePage: React.FC = () => {
                   <Lock className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-[#7E8985]" />
                 </div>
                 <p className="mt-1 text-[11px] text-[#64716D]">
-                  Locked to your registered district.
+                  {tr('Locked to your registered district.', 'பதிவு செய்த மாவட்டத்திற்கு மட்டுமே.')}
                 </p>
               </div>
             </div>
@@ -516,8 +547,11 @@ export const OrganisationProfilePage: React.FC = () => {
                 setAddress(addr);
                 setAddressAutoDetected(true);
               }}
-              title="Pinned Map Location (Optional)"
-              subtitle="Update your exact GPS pin with 'Use Current Location' or drag the marker. Adjusting only the map pin keeps your verification status unchanged."
+              title={tr('Pinned Map Location (Optional)', 'Map-ல் Pin இடம் (விருப்பம்)')}
+              subtitle={tr(
+                "Update your exact GPS pin with 'Use Current Location' or drag the marker. Adjusting only the map pin keeps your verification status unchanged.",
+                "'Use Current Location' மூலம் உங்கள் GPS Pin-ஐப் புதுப்பிக்கலாம். Map Pin மட்டும் மாற்றினால் Verification நிலை மாறாது.",
+              )}
               pinLabel={currentOrganisation.name}
               heightClass="h-56"
             />
@@ -526,16 +560,19 @@ export const OrganisationProfilePage: React.FC = () => {
             <div className="border-t border-[#E5E9E6] pt-4 space-y-4">
               <div>
                 <h3 className="text-[14px] font-semibold text-[#182329]">
-                  2. Contact Information
+                  {tr('2. Contact Information', '2. தொடர்பு விவரங்கள்')}
                 </h3>
                 <p className="text-[12px] text-[#64716D]">
-                  Ordinary contact details — retains approved verification status and logs an audit entry.
+                  {tr(
+                    'Ordinary contact details — retains approved verification status and logs an audit entry.',
+                    'சாதாரண தொடர்பு விவரங்கள் — APPROVED நிலை மாறாமல் சேமிக்கப்படும்.',
+                  )}
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                   <label className="block text-xs font-medium text-[#182329]">
-                    Contact Person *
+                    {tr('Contact Person *', 'தொடர்பு நபர் *')}
                   </label>
                   <input
                     type="text"
@@ -606,8 +643,11 @@ export const OrganisationProfilePage: React.FC = () => {
                 onToggleAcceptsMoneyDonations={setAcceptsMoneyDonations}
                 required={acceptsMoneyDonations}
                 showErrors={submitAttempted}
-                title="3. Donation & Payment Details (Optional)"
-                subtitle="Toggle on if your trust accepts direct external money donations, and update this status anytime."
+                title={tr('3. Donation & Payment Details (Optional)', '3. பண நன்கொடை & Bank / UPI விவரங்கள் (விருப்பம்)')}
+                subtitle={tr(
+                  'Toggle on if your trust accepts direct external money donations, and update this status anytime.',
+                  'உங்கள் Trust நேரடி பண நன்கொடைகளைப் பெற விரும்பினால் இதை இயக்கவும்.',
+                )}
               />
             )}
 
@@ -616,7 +656,7 @@ export const OrganisationProfilePage: React.FC = () => {
               <div className="grid grid-cols-1 gap-4 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-[13px] font-semibold text-[#182329]">
-                    3. Donation Capabilities
+                    {tr('3. Donation Capabilities', '3. நன்கொடைத் திறன்கள்')}
                   </label>
                   <div className="mt-2 flex flex-col gap-2 text-sm text-[#182329]">
                     <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -634,7 +674,7 @@ export const OrganisationProfilePage: React.FC = () => {
                         }}
                         className="h-4 w-4 rounded border-[#D8DFDA] text-[#126B43] focus:ring-[#126B43]"
                       />
-                      Offers Food
+                      {tr('Offers Food', 'உணவு வழங்குகிறது')}
                     </label>
                     <label className="inline-flex items-center gap-2 cursor-pointer">
                       <input
@@ -650,13 +690,13 @@ export const OrganisationProfilePage: React.FC = () => {
                         }}
                         className="h-4 w-4 rounded border-[#D8DFDA] text-[#126B43] focus:ring-[#126B43]"
                       />
-                      Offers Goods
+                      {tr('Offers Goods', 'பொருட்கள் வழங்குகிறது')}
                     </label>
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#182329]">
-                    Provider Classification
+                    {tr('Provider Classification', 'Provider வகை')}
                   </label>
                   <select
                     value={providerClassification}
@@ -670,7 +710,7 @@ export const OrganisationProfilePage: React.FC = () => {
                     }}
                     className="pg-select mt-1"
                   >
-                    <option value="">Optional (Goods-only)</option>
+                    <option value="">{tr('Optional (Goods-only)', 'விருப்பம் (பொருட்கள் மட்டும்)')}</option>
                     <option value="REGULAR">REGULAR</option>
                     <option value="EVENT_BASED">EVENT_BASED</option>
                     <option value="BOTH">BOTH</option>
@@ -680,7 +720,7 @@ export const OrganisationProfilePage: React.FC = () => {
             )}
 
             <button type="submit" className="pg-btn-primary">
-              Save Profile Changes
+              {tr('Save Profile Changes', 'Profile மாற்றங்களைச் சேமி')}
             </button>
           </fieldset>
         </form>
@@ -690,7 +730,7 @@ export const OrganisationProfilePage: React.FC = () => {
           <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-6 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-[16px] font-semibold text-[#182329]">
-                4. Verification Documents ({activeDocs.length} active)
+                {tr(`4. Verification Documents (${activeDocs.length} active)`, `4. Verification ஆவணங்கள் (${activeDocs.length} செயல்பாட்டில்)`)}
               </h2>
               <ShieldCheck className="h-5 w-5 text-[#126B43]" />
             </div>
@@ -700,7 +740,7 @@ export const OrganisationProfilePage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-[#182329]">
                     <FileUp className="h-4 w-4 text-[#126B43]" />
-                    Upload / Replace Document (PDF/JPG/PNG ≤ 2 MB)
+                    {tr('Upload / Replace Document (PDF/JPG/PNG ≤ 2 MB)', 'ஆவணம் Upload / மாற்று (PDF/JPG/PNG ≤ 2 MB)')}
                   </span>
                 </div>
 
@@ -715,7 +755,7 @@ export const OrganisationProfilePage: React.FC = () => {
                 >
                   {availableDocTypes.map((dt) => (
                     <option key={dt} value={dt}>
-                      {DOCUMENT_TYPE_LABELS[dt]}
+                      {getDocumentTypeLabel(dt, language)}
                     </option>
                   ))}
                 </select>
@@ -725,7 +765,7 @@ export const OrganisationProfilePage: React.FC = () => {
                     type="text"
                     value={customDocLabel}
                     onChange={(e) => setCustomDocLabel(e.target.value)}
-                    placeholder="Custom document description"
+                    placeholder={tr('Custom document description', 'மற்ற ஆவணத்தின் விளக்கம்')}
                     className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs text-[#182329]"
                   />
                 )}
@@ -736,12 +776,12 @@ export const OrganisationProfilePage: React.FC = () => {
                     onChange={(e) => setReplaceDocId(e.target.value)}
                     className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs text-[#182329]"
                   >
-                    <option value="">Add as new additional document</option>
+                    <option value="">{tr('Add as new additional document', 'புதிய கூடுதல் ஆவணமாகச் சேர்')}</option>
                     {orgDocs
                       .filter((d) => d.reviewStatus !== 'SUPERSEDED')
                       .map((d) => (
                         <option key={d.id} value={d.id}>
-                          Replace "{d.originalFileName}" (marks old as SUPERSEDED)
+                          {tr(`Replace "${d.originalFileName}" (marks old as SUPERSEDED)`, `"${d.originalFileName}"-ஐ மாற்று`)}
                         </option>
                       ))}
                   </select>
@@ -766,14 +806,14 @@ export const OrganisationProfilePage: React.FC = () => {
                     <div>
                       <p className="font-semibold text-[#182329]">{doc.originalFileName}</p>
                       <p className="text-[#64716D]">
-                        {DOCUMENT_TYPE_LABELS[doc.documentType]} • {formatFileSize(doc.fileSizeBytes)}
+                        {getDocumentTypeLabel(doc.documentType, language)} • {formatFileSize(doc.fileSizeBytes)}
                       </p>
                     </div>
                     <StatusBadge status={doc.reviewStatus} />
                   </div>
                   {doc.reviewNote && (
                     <p className="mt-1.5 text-[11px] text-[#46524E]">
-                      Review Note: {doc.reviewNote}
+                      {tr('Review Note:', 'ஆய்வு குறிப்பு:')} {doc.reviewNote}
                     </p>
                   )}
                   <div className="mt-2 flex items-center justify-between">
@@ -786,7 +826,7 @@ export const OrganisationProfilePage: React.FC = () => {
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#126B43] hover:underline"
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      Preview
+                      {tr('Preview', 'பார்க்க')}
                     </button>
                   </div>
                 </div>
@@ -800,7 +840,10 @@ export const OrganisationProfilePage: React.FC = () => {
                 className="pg-btn-primary w-full text-xs"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Submit / Resubmit Application for Admin Review
+                {tr(
+                  'Submit / Resubmit Application for Admin Review',
+                  'Admin ஆய்வுக்குச் சமர்ப்பி / மீண்டும் சமர்ப்பி',
+                )}
               </button>
             )}
           </div>
@@ -811,31 +854,32 @@ export const OrganisationProfilePage: React.FC = () => {
           >
             <div className="flex items-center justify-between border-b border-[#E5E9E6] pb-3">
               <h2 className="text-[16px] font-semibold text-[#182329]">
-                5. Verification Status &amp; Account Security
+                {tr('5. Verification Status & Account Security', '5. Verification Status & கணக்கு பாதுகாப்பு')}
               </h2>
             </div>
 
             <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-3.5 text-xs">
               <div>
-                <div className="text-[#64716D]">Verification Status</div>
+                <div className="text-[#64716D]">{tr('Verification Status', 'Verification நிலை')}</div>
                 <div className="mt-1">
                   <StatusBadge
                     status={currentOrganisation.verificationStatus}
                     label={getVerificationStatusLabel(
                       currentOrganisation.verificationStatus,
                       currentOrganisation.isIndividualOrganizer,
+                      language,
                     )}
                   />
                 </div>
               </div>
               <div>
-                <div className="text-[#64716D]">Account Status</div>
+                <div className="text-[#64716D]">{tr('Account Status', 'கணக்கு Status')}</div>
                 <div className="mt-1">
                   <StatusBadge status={currentOrganisation.organisationStatus} />
                 </div>
               </div>
               <div className="col-span-2 text-[11px] text-[#64716D]">
-                Verified At: {formatDateTime(currentOrganisation.verifiedAt)}
+                {tr('Verified At:', 'சரிபார்க்கப்பட்ட நேரம்:')} {formatDateTime(currentOrganisation.verifiedAt)}
               </div>
             </div>
 
@@ -852,7 +896,7 @@ export const OrganisationProfilePage: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs font-medium text-[#182329]">
-                New Password (min 8 chars)
+                {tr('New Password (min 8 chars)', 'New Password (குறைந்தது 8 எழுத்துகள்)')}
               </label>
               <input
                 type="password"
@@ -865,7 +909,7 @@ export const OrganisationProfilePage: React.FC = () => {
               />
             </div>
             <button type="submit" className="pg-btn-secondary text-xs">
-              Update Password
+              {tr('Update Password', 'Password புதுப்பி')}
             </button>
           </form>
         </div>
@@ -881,9 +925,12 @@ export const OrganisationProfilePage: React.FC = () => {
         open={confirmSensitiveSave}
         onClose={() => setConfirmSensitiveSave(false)}
         onConfirm={performSave}
-        title="Trigger Admin Re-Verification?"
-        message="You modified sensitive organisation details (name, registration number, address, or provider capabilities). Saving these changes resets your verification status to Pending and queues your organisation for Admin review."
-        confirmLabel="Save & Trigger Re-Verification"
+        title={tr('Trigger Admin Re-Verification?', 'Admin மறுசரிபார்ப்பிற்கு அனுப்பவா?')}
+        message={tr(
+          'You modified sensitive organisation details (name, registration number, address, or provider capabilities). Saving these changes resets your verification status to Pending and queues your organisation for Admin review.',
+          'நீங்கள் முக்கிய நிறுவன விவரங்களை (பெயர், Registration எண், முகவரி அல்லது திறன்கள்) மாற்றியுள்ளீர்கள். சேமித்தால் Verification நிலை PENDING-க்கு மாறி Admin ஆய்வுக்குச் செல்லும்.',
+        )}
+        confirmLabel={tr('Save & Trigger Re-Verification', 'சேமி & ஆய்வுக்கு அனுப்பு')}
         tone="primary"
       />
     </div>

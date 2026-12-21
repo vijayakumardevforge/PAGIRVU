@@ -11,6 +11,7 @@ import {
 } from '../services/api/pagirvuApiService';
 import { Organisation, PagirvuDemoState, User } from '../types';
 import { syncServerTime } from '../utils/serverTime';
+import { trText } from './LanguageContext';
 import { useToast } from './ToastContext';
 
 export interface ServiceResult {
@@ -99,7 +100,10 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const msg =
           err instanceof Error && err.message
             ? err.message
-            : 'Unable to reach Pagirvu server while restoring your session.';
+            : trText(
+                'Unable to reach Pagirvu server while restoring your session.',
+                'உங்கள் அமர்வை மீட்டெடுக்கும்போது Pagirvu சேவையகத்தைத் தொடர்புகொள்ள முடியவில்லை.',
+              );
         setSessionError(msg);
       }
       return null;
@@ -167,8 +171,15 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
         addToast({ type: 'success', title: message });
         return true;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unable to complete request.';
-        addToast({ type: 'error', title: 'Action failed', description: msg });
+        const msg =
+          err instanceof Error
+            ? err.message
+            : trText('Unable to complete request.', 'கோரிக்கையை முடிக்க முடியவில்லை.');
+        addToast({
+          type: 'error',
+          title: trText('Action failed', 'செயல் தோல்வியடைந்தது'),
+          description: msg,
+        });
         return false;
       }
     },
@@ -181,7 +192,7 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSessionError(null);
     setIsInitializing(false);
     await refreshPublicSummary();
-    addToast({ type: 'info', title: 'Signed out cleanly' });
+    addToast({ type: 'info', title: trText('Signed out cleanly', 'வெற்றிகரமாக Logout செய்யப்பட்டது') });
   }, [refreshPublicSummary, addToast]);
 
   // Fallback compatibility stub should any legacy view invoke synchronous runAction
@@ -189,8 +200,11 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (_fn: (s: PagirvuDemoState) => ServiceResult): boolean => {
       addToast({
         type: 'warning',
-        title: 'Action unavailable',
-        description: 'This action is not supported here.',
+        title: trText('Action unavailable', 'செயல் கிடைக்கவில்லை'),
+        description: trText(
+          'This action is not supported here.',
+          'இந்தச் செயல் இங்கே ஆதரிக்கப்படவில்லை.',
+        ),
       });
       return false;
     },
@@ -201,8 +215,11 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     void refreshWorkspace();
     addToast({
       type: 'info',
-      title: 'Workspace synchronized',
-      description: 'Reloaded live workspace data.',
+      title: trText('Workspace synchronized', 'பணியிடம் ஒத்திசைக்கப்பட்டது'),
+      description: trText(
+        'Reloaded live workspace data.',
+        'நேரடி பணியிடத் தரவு மீண்டும் ஏற்றப்பட்டது.',
+      ),
     });
   }, [refreshWorkspace, addToast]);
 

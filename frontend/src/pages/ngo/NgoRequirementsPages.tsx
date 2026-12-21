@@ -7,13 +7,17 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/dialogs/Modal';
 import { AddressMapHelperButton } from '../../components/maps/AddressMapHelperModal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodUnit, GoodsCategory, GoodsUnit, MealCategory } from '../../types';
 import {
   blockInvalidIntegerKeys,
   FOOD_UNITS,
   formatDate,
-  GOODS_CATEGORIES,
+  formatGoodsCategoryLabel,
+  formatMealCategoryLabel,
+  formatQuantityUnit,
+  getGoodsCategories,
   GOODS_UNITS,
   NumericInputValue,
   parseNumericInput,
@@ -21,14 +25,15 @@ import {
 } from '../../utils/format';
 import {
   getDefaultAvailableMealForDate,
+  getMealWindows,
   isMealSlotPassedForDate,
   isSameLocalDate,
-  MEAL_WINDOWS,
 } from '../../utils/mealTiming';
 import { getIstDateStr, getServerNow } from '../../utils/serverTime';
 
 export const NgoFoodRequirementsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [openCreate, setOpenCreate] = useState(false);
 
   const [title, setTitle] = useState('');
@@ -69,16 +74,29 @@ export const NgoFoodRequirementsPage: React.FC = () => {
     e.preventDefault();
     setReqFormError('');
     if (typeof requiredQuantity !== 'number' || requiredQuantity < 1) {
-      setReqFormError('Please enter a valid required quantity (at least 1).');
+      setReqFormError(
+        tr(
+          'Please enter a valid required quantity (at least 1).',
+          'சரியான தேவையான அளவை (குறைந்தது 1) உள்ளிடவும்.',
+        ),
+      );
       return;
     }
     if (typeof estimatedPeople !== 'number' || estimatedPeople < 1) {
-      setReqFormError('Please enter a valid estimated people count (at least 1).');
+      setReqFormError(
+        tr(
+          'Please enter a valid estimated people count (at least 1).',
+          'சரியான மக்கள் எண்ணிக்கையை (குறைந்தது 1) உள்ளிடவும்.',
+        ),
+      );
       return;
     }
     if (isMealSlotPassedForDate(mealCategory, requiredDate)) {
       setReqFormError(
-        'That meal window has already passed for today. Please select an upcoming meal or pick tomorrow.',
+        tr(
+          'That meal window has already passed for today. Please select an upcoming meal or pick tomorrow.',
+          'இன்றைய அந்த உணவு நேரம் ஏற்கனவே கடந்துவிட்டது. வரவிருக்கும் உணவைத் தேர்ந்தெடுக்கவும் அல்லது நாளை தேதியைத் தேர்ந்தெடுக்கவும்.',
+        ),
       );
       return;
     }
@@ -105,8 +123,11 @@ export const NgoFoodRequirementsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="My Food Requirements"
-        description="Publish meal needs so approved providers can respond using compatible food listings."
+        title={tr('My Food Requirements', 'எனது உணவு தேவைகள்')}
+        description={tr(
+          'Publish meal needs so approved providers can respond using compatible food listings.',
+          'அங்கீகரிக்கப்பட்ட Providers பொருத்தமான உணவுப் பட்டியல்கள் மூலம் பதிலளிக்க உணவு தேவைகளை வெளியிடவும்.',
+        )}
         actions={
           canDonate ? (
             <button
@@ -119,7 +140,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
-              <Plus className="h-4 w-4" /> Publish Food Requirement
+              <Plus className="h-4 w-4" /> {tr('Publish Food Requirement', 'உணவு தேவையை வெளியிடு')}
             </button>
           ) : undefined
         }
@@ -131,6 +152,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
           const responses = state.foodDonationRequests.filter(
             (r) => r.foodRequirementId === req.id,
           );
+          const unitLabel = formatQuantityUnit(req.quantityUnit, language);
           return (
             <div
               key={req.id}
@@ -140,8 +162,9 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                 <div>
                   <h3 className="text-base font-bold text-navy-900">{req.title}</h3>
                   <p className="text-xs text-[#64716D]">
-                    Needed: <strong>{req.requiredQuantity} {req.quantityUnit}</strong> •{' '}
-                    {req.mealCategory} • Required Date: {formatDate(req.requiredDate)} •{' '}
+                    {tr('Needed:', 'தேவை:')} <strong>{req.requiredQuantity} {unitLabel}</strong> •{' '}
+                    {formatMealCategoryLabel(req.mealCategory, language)} •{' '}
+                    {tr('Required Date:', 'தேவைப்படும் தேதி:')} {formatDate(req.requiredDate)} •{' '}
                     {req.location}
                   </p>
                 </div>
@@ -155,7 +178,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] px-2.5 py-1 text-xs font-medium text-[#46524E] hover:bg-[#F7F8F6]"
                     >
-                      <XCircle className="h-3.5 w-3.5" /> Close
+                      <XCircle className="h-3.5 w-3.5" /> {tr('Close', 'மூடு')}
                     </button>
                   )}
                 </div>
@@ -163,7 +186,8 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               <p className="text-xs text-[#64716D]">{req.notes}</p>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <p className="text-xs font-medium text-forest-800">
-                  Linked Provider Responses / Requests: {responses.length}
+                  {tr('Linked Provider Responses / Requests:', 'இணைக்கப்பட்ட Provider பதில்கள் / கோரிக்கைகள்:')}{' '}
+                  {responses.length}
                 </p>
                 {responses.some(
                   (r) => r.initiatedBy === 'PROVIDER' && r.status === 'PENDING',
@@ -172,7 +196,8 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                     to="/ngo/incoming-donations"
                     className="inline-flex items-center gap-1 rounded-lg bg-[#DFF2E3] px-2.5 py-1 text-xs font-semibold text-[#176B3C] hover:bg-[#CCEAD3]"
                   >
-                    Review in Incoming Offers <ArrowRight className="h-3.5 w-3.5" />
+                    {tr('Review in Incoming Offers', 'வரும் வழங்கல்களில் பார்')}{' '}
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 )}
               </div>
@@ -187,7 +212,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
           setOpenCreate(false);
           setReqFormError('');
         }}
-        title="Publish Food Requirement"
+        title={tr('Publish Food Requirement', 'உணவு தேவையை வெளியிடு')}
         maxWidth="lg"
       >
         <form onSubmit={handleCreate} className="space-y-4">
@@ -199,7 +224,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
-                Requirement Title / Food Need *
+                {tr('Requirement Title / Food Need *', 'தேவை தலைப்பு / உணவு தேவை *')}
               </label>
               <input
                 type="text"
@@ -207,11 +232,16 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                placeholder="e.g., Community Children's Lunch"
+                placeholder={tr(
+                  "e.g., Community Children's Lunch",
+                  'எ.கா., சமூக குழந்தைகள் மதிய உணவு',
+                )}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Required Date *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Required Date *', 'தேவைப்படும் தேதி *')}
+              </label>
               <input
                 type="date"
                 required
@@ -226,7 +256,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="block text-xs font-medium text-[#46524E]">
-                Meal Category *
+                {tr('Meal Category *', 'உணவு வேளை வகை *')}
               </label>
               {requestingForToday && (
                 <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[#5B6763]">
@@ -236,13 +266,13 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                     onChange={(e) => setShowSameDayTimings(e.target.checked)}
                     className="h-3.5 w-3.5 accent-[#126B43]"
                   />
-                  Show today&apos;s meal timings
+                  {tr("Show today's meal timings", 'இன்றைய உணவு நேரங்களைக் காட்டு')}
                 </label>
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {MEAL_WINDOWS.map((m) => {
+              {getMealWindows(language).map((m) => {
                 const passed =
                   requestingForToday && isMealSlotPassedForDate(m.value, requiredDate);
                 const selected = mealCategory === m.value;
@@ -267,7 +297,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                       <span className="text-xs font-semibold text-[#182329]">{m.label}</span>
                       {passed && (
                         <span className="rounded bg-[#E5E9E6] px-1.5 py-0.5 text-[10px] font-medium text-[#64716D]">
-                          Passed
+                          {tr('Passed', 'முடிந்தது')}
                         </span>
                       )}
                     </div>
@@ -282,7 +312,9 @@ export const NgoFoodRequirementsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Quantity *', 'அளவு *')}
+              </label>
               <input
                 type="number"
                 min={1}
@@ -298,7 +330,9 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Unit *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Unit *', 'அலகு (Unit) *')}
+              </label>
               <select
                 value={quantityUnit}
                 onChange={(e) => setQuantityUnit(e.target.value as FoodUnit)}
@@ -306,13 +340,15 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               >
                 {FOOD_UNITS.map((u) => (
                   <option key={u} value={u}>
-                    {u}
+                    {formatQuantityUnit(u, language)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Est. People *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Est. People *', 'மதிப்பீட்டு மக்கள் *')}
+              </label>
               <input
                 type="number"
                 min={1}
@@ -331,7 +367,9 @@ export const NgoFoodRequirementsPage: React.FC = () => {
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-medium text-[#46524E]">Delivery Location *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Delivery Location *', 'விநியோக முகவரி *')}
+              </label>
               <AddressMapHelperButton
                 district={currentOrganisation.city}
                 currentAddress={location}
@@ -340,7 +378,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
                   latitude: currentOrganisation.latitude,
                   longitude: currentOrganisation.longitude,
                 }}
-                modalTitle="Pick Food Delivery Location on Map"
+                modalTitle={tr('Pick Food Delivery Location on Map', 'வரைபடத்தில் உணவு வழங்கும் இடத்தைத் தேர்வு செய்')}
               />
             </div>
             <input
@@ -353,7 +391,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Notes</label>
+            <label className="block text-xs font-medium text-[#46524E]">{tr('Notes', 'குறிப்புகள்')}</label>
             <textarea
               rows={2}
               value={notes}
@@ -368,13 +406,13 @@ export const NgoFoodRequirementsPage: React.FC = () => {
               onClick={() => setOpenCreate(false)}
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
             >
-              Publish Requirement
+              {tr('Publish Requirement', 'தேவையை வெளியிடு')}
             </button>
           </div>
         </form>
@@ -385,6 +423,7 @@ export const NgoFoodRequirementsPage: React.FC = () => {
 
 export const NgoGoodsRequirementsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [openCreate, setOpenCreate] = useState(false);
 
   const [itemName, setItemName] = useState('');
@@ -432,8 +471,11 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="My Goods Requirements"
-        description="Publish non-food essential requirements for approved providers to fulfil."
+        title={tr('My Goods Requirements', 'எனது பொருட்கள் தேவைகள்')}
+        description={tr(
+          'Publish non-food essential requirements for approved providers to fulfil.',
+          'அங்கீகரிக்கப்பட்ட Providers நிறைவேற்ற உணவு அல்லாத அத்தியாவசியத் தேவைகளை வெளியிடவும்.',
+        )}
         actions={
           canDonate ? (
             <button
@@ -444,7 +486,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
-              <Plus className="h-4 w-4" /> Publish Goods Requirement
+              <Plus className="h-4 w-4" /> {tr('Publish Goods Requirement', 'பொருட்கள் தேவையை வெளியிடு')}
             </button>
           ) : undefined
         }
@@ -456,6 +498,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
           const responses = state.goodsDonationRequests.filter(
             (r) => r.goodsRequirementId === req.id,
           );
+          const unitLabel = formatQuantityUnit(req.quantityUnit, language);
           return (
           <div
             key={req.id}
@@ -465,8 +508,9 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               <div>
                 <h3 className="text-base font-bold text-navy-900">{req.itemName}</h3>
                 <p className="text-xs text-[#64716D]">
-                  {req.category} • Needed: <strong>{req.requiredQuantity} {req.quantityUnit}</strong>{' '}
-                  • By: {formatDate(req.requiredByDate)} • {req.location}
+                  {formatGoodsCategoryLabel(req.category, language)} • {tr('Needed:', 'தேவை:')}{' '}
+                  <strong>{req.requiredQuantity} {unitLabel}</strong> •{' '}
+                  {tr('By:', 'தேவைப்படும் தேதி:')} {formatDate(req.requiredByDate)} • {req.location}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -479,7 +523,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
                     }
                     className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] px-2.5 py-1 text-xs font-medium text-[#46524E]"
                   >
-                    <XCircle className="h-3.5 w-3.5" /> Close
+                    <XCircle className="h-3.5 w-3.5" /> {tr('Close', 'மூடு')}
                   </button>
                 )}
               </div>
@@ -487,7 +531,8 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
             <p className="text-xs text-[#64716D]">{req.description}</p>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <p className="text-xs font-medium text-forest-800">
-                Linked Provider Responses / Requests: {responses.length}
+                {tr('Linked Provider Responses / Requests:', 'இணைக்கப்பட்ட Provider பதில்கள் / கோரிக்கைகள்:')}{' '}
+                {responses.length}
               </p>
               {responses.some(
                 (r) => r.initiatedBy === 'PROVIDER' && r.status === 'PENDING',
@@ -496,7 +541,8 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
                   to="/ngo/incoming-donations"
                   className="inline-flex items-center gap-1 rounded-lg bg-[#DFF2E3] px-2.5 py-1 text-xs font-semibold text-[#176B3C] hover:bg-[#CCEAD3]"
                 >
-                  Review in Incoming Offers <ArrowRight className="h-3.5 w-3.5" />
+                  {tr('Review in Incoming Offers', 'வரும் வழங்கல்களில் பார்')}{' '}
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               )}
             </div>
@@ -508,13 +554,15 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
       <Modal
         open={openCreate}
         onClose={() => setOpenCreate(false)}
-        title="Publish Goods Requirement"
+        title={tr('Publish Goods Requirement', 'பொருட்கள் தேவையை வெளியிடு')}
         maxWidth="lg"
       >
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Item Name *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Item Name *', 'பொருளின் பெயர் *')}
+              </label>
               <input
                 type="text"
                 required
@@ -524,13 +572,15 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Category *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Category *', 'பிரிவு *')}
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as GoodsCategory)}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm"
               >
-                {GOODS_CATEGORIES.map((c) => (
+                {getGoodsCategories(language).map((c) => (
                   <option key={c.value} value={c.value}>
                     {c.label}
                   </option>
@@ -541,7 +591,9 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Quantity *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Quantity *', 'அளவு *')}
+              </label>
               <input
                 type="number"
                 min={1}
@@ -557,7 +609,9 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Unit *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Unit *', 'அலகு (Unit) *')}
+              </label>
               <select
                 value={quantityUnit}
                 onChange={(e) => setQuantityUnit(e.target.value as GoodsUnit)}
@@ -565,13 +619,15 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               >
                 {GOODS_UNITS.map((u) => (
                   <option key={u} value={u}>
-                    {u}
+                    {formatQuantityUnit(u, language)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Required By *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Required By *', 'தேவைப்படும் தேதி *')}
+              </label>
               <input
                 type="date"
                 required
@@ -584,7 +640,9 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-medium text-[#46524E]">Location *</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Location *', 'இடம் *')}
+              </label>
               <AddressMapHelperButton
                 district={currentOrganisation.city}
                 currentAddress={location}
@@ -593,7 +651,7 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
                   latitude: currentOrganisation.latitude,
                   longitude: currentOrganisation.longitude,
                 }}
-                modalTitle="Pick Delivery Location on Map"
+                modalTitle={tr('Pick Delivery Location on Map', 'வரைபடத்தில் விநியோக இடத்தைத் தேர்வு செய்')}
               />
             </div>
             <input
@@ -606,7 +664,9 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Description *</label>
+            <label className="block text-xs font-medium text-[#46524E]">
+              {tr('Description *', 'விளக்கம் *')}
+            </label>
             <textarea
               rows={2}
               required
@@ -622,13 +682,13 @@ export const NgoGoodsRequirementsPage: React.FC = () => {
               onClick={() => setOpenCreate(false)}
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து')}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
             >
-              Publish Requirement
+              {tr('Publish Requirement', 'தேவையை வெளியிடு')}
             </button>
           </div>
         </form>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 const STATUS_STYLES: Record<string, string> = {
   // Success / Green
@@ -73,6 +74,40 @@ const DOT_COLORS: Record<string, string> = {
   SUSPENDED: 'bg-[#B83D35]',
 };
 
+const STATUS_LABELS_TA: Record<string, string> = {
+  APPROVED: 'அனுமதிக்கப்பட்டது',
+  VERIFIED: 'சரிபார்க்கப்பட்டது',
+  ACTIVE: 'செயலில்',
+  AVAILABLE: 'கிடைக்கிறது',
+  OPEN: 'திறந்துள்ளது',
+  ACCEPTED: 'ஏற்கப்பட்டது',
+  RECEIVED: 'பெறப்பட்டது',
+  CONFIRMED: 'உறுதி செய்யப்பட்டது',
+  FULFILLED: 'நிறைவேறியது',
+  DISCREPANCY_RESOLVED: 'வேறுபாடு தீர்க்கப்பட்டது',
+  PENDING: 'நிலுவையில்',
+  REQUESTED: 'கோரப்பட்டது',
+  REVISION_PROPOSED: 'மாற்றம் பரிந்துரை',
+  PARTIALLY_ALLOCATED: 'பகுதி ஒதுக்கீடு',
+  PARTIALLY_FULFILLED: 'பகுதி நிறைவு',
+  PARTIALLY_RECEIVED: 'பகுதி பெறப்பட்டது',
+  REPORTED: 'பதிவிடப்பட்டது',
+  AWAITING_PROVIDER: 'Provider ஒப்புதலுக்காக',
+  UNDER_REVIEW: 'ஆய்வில்',
+  HANDED_OVER: 'ஒப்படைக்கப்பட்டது',
+  PLANNED: 'திட்டமிடப்பட்டது',
+  SURPLUS: 'உபரி உணவு',
+  REJECTED: 'நிராகரிக்கப்பட்டது',
+  DISPUTED: 'சர்ச்சைக்குரியது',
+  DISCREPANCY_FLAGGED: 'வேறுபாடு குறிக்கப்பட்டது',
+  EXPIRED: 'காலாவதியானது',
+  SUSPENDED: 'நிறுத்தப்பட்டது',
+  INACTIVE: 'செயலில் இல்லை',
+  CLOSED: 'மூடப்பட்டது',
+  CANCELLED: 'ரத்து செய்யப்பட்டது',
+  SUPERSEDED: 'மாற்றப்பட்டது',
+};
+
 interface StatusBadgeProps {
   status: string;
   label?: string;
@@ -80,10 +115,12 @@ interface StatusBadgeProps {
 }
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, className = '' }) => {
+  const { language } = useLanguage();
   const key = (status || '').toUpperCase();
   const style = STATUS_STYLES[key] || 'bg-[#F1F5F3] text-[#64716D] border-[#DCE2DE]';
   const dot = DOT_COLORS[key] || 'bg-[#64716D]';
-  const displayText = label || status.replace(/_/g, ' ');
+  const displayText =
+    label || (language === 'ta' ? STATUS_LABELS_TA[key] : undefined) || status.replace(/_/g, ' ');
 
   return (
     <span

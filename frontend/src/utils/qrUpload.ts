@@ -1,3 +1,5 @@
+import { trText } from '../context/LanguageContext';
+
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 export const MAX_UPLOAD_MB_LABEL = '2 MB';
 
@@ -34,20 +36,31 @@ function readFileAsDataUrl(file: File): Promise<string> {
       if (typeof reader.result === 'string' && reader.result.startsWith('data:')) {
         resolve(reader.result);
       } else {
-        reject(new Error('Could not read the selected file.'));
+        reject(new Error(trText('Could not read the selected file.', 'தேர்ந்தெடுக்கப்பட்ட கோப்பைப் படிக்க முடியவில்லை.')));
       }
     };
-    reader.onerror = () => reject(new Error('Failed to read the selected file.'));
+    reader.onerror = () =>
+      reject(new Error(trText('Failed to read the selected file.', 'தேர்ந்தெடுக்கப்பட்ட கோப்பைப் படிக்கத் தவறியது.')));
     reader.readAsDataURL(file);
   });
 }
 
 export async function readQrImageAsDataUrl(file: File): Promise<QrUploadResult> {
   if (!ALLOWED_QR_MIME_TYPES.has(file.type)) {
-    throw new Error('Please upload a PNG, JPG, or WEBP QR code image.');
+    throw new Error(
+      trText(
+        'Please upload a PNG, JPG, or WEBP QR code image.',
+        'PNG, JPG அல்லது WEBP QR Code படத்தை upload செய்யவும்.',
+      ),
+    );
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error(`QR code image must be smaller than ${MAX_UPLOAD_MB_LABEL}.`);
+    throw new Error(
+      trText(
+        `QR code image must be smaller than ${MAX_UPLOAD_MB_LABEL}.`,
+        `QR Code படம் ${MAX_UPLOAD_MB_LABEL}-ஐ விட சிறியதாக இருக்க வேண்டும்.`,
+      ),
+    );
   }
   const dataUrl = await readFileAsDataUrl(file);
   return { dataUrl, fileName: file.name, rawFile: file };
@@ -55,10 +68,20 @@ export async function readQrImageAsDataUrl(file: File): Promise<QrUploadResult> 
 
 export async function readVerificationFileAsDataUrl(file: File): Promise<UploadedPreviewFile> {
   if (!ALLOWED_DOC_MIME_TYPES.has(file.type as 'application/pdf' | 'image/jpeg' | 'image/png')) {
-    throw new Error('Only JPG, PNG, or PDF files are accepted.');
+    throw new Error(
+      trText(
+        'Only JPG, PNG, or PDF files are accepted.',
+        'JPG, PNG அல்லது PDF கோப்புகள் மட்டுமே ஏற்கப்படும்.',
+      ),
+    );
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error(`File must be smaller than ${MAX_UPLOAD_MB_LABEL}.`);
+    throw new Error(
+      trText(
+        `File must be smaller than ${MAX_UPLOAD_MB_LABEL}.`,
+        `கோப்பு ${MAX_UPLOAD_MB_LABEL}-ஐ விட சிறியதாக இருக்க வேண்டும்.`,
+      ),
+    );
   }
   const contentType = file.type as 'application/pdf' | 'image/jpeg' | 'image/png';
   const dataUrl = await readFileAsDataUrl(file);

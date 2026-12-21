@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface CategorySummaryDatum {
   name: string;
@@ -21,6 +22,7 @@ export const CategorySummaryBarChart: React.FC<{
   data: CategorySummaryDatum[];
   height?: number;
 }> = ({ data, height = 210 }) => {
+  const { tr } = useLanguage();
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -46,9 +48,12 @@ export const CategorySummaryBarChart: React.FC<{
               fontSize: 12,
               boxShadow: '0 6px 18px rgba(24, 35, 41, 0.08)',
             }}
-            formatter={(value: number | string) => [`${value} records`, 'Total']}
+            formatter={(value: number | string) => [
+              `${value} ${tr('records', 'பதிவுகள்')}`,
+              tr('Total', 'மொத்தம்'),
+            ]}
           />
-          <Bar dataKey="count" name="Records" radius={[6, 6, 0, 0]}>
+          <Bar dataKey="count" name={tr('Records', 'பதிவுகள்')} radius={[6, 6, 0, 0]}>
             {data.map((entry) => (
               <Cell key={entry.name} fill={entry.color} />
             ))}

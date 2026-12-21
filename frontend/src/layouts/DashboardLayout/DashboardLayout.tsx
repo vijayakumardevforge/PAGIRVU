@@ -32,13 +32,15 @@ import {
 } from 'lucide-react';
 import { PAGIRVU_IMAGES } from '../../assets/images';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { LanguageToggleButton } from '../../components/common/LanguageToggleButton';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { UserRole } from '../../types';
 import {
   getFoodSentForRequest,
   getGoodsSentForRequest,
+  getRoleLabel,
   isFoodExpired,
-  ROLE_LABELS,
 } from '../../utils/format';
 import {
   BellNotificationItem,
@@ -115,6 +117,7 @@ const LiveDigitalClock: React.FC = () => {
 export const DashboardLayout: React.FC = () => {
   const { state, currentUser, currentOrganisation, isSyncing, logoutSession, refreshWorkspace } =
     useDemoApp();
+  const { language, tr } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -214,23 +217,31 @@ export const DashboardLayout: React.FC = () => {
         homePath: '/manager',
         groups: [
           {
-            heading: 'Management',
+            heading: tr('Management', 'மேலாண்மை'),
             items: [
               { label: 'Dashboard', to: '/manager', icon: LayoutDashboard, end: true },
-              { label: 'Admin Management', to: '/manager/admins', icon: ShieldCheck },
               {
-                label: 'Organisations',
+                label: tr('Admin Management', 'Admin மேலாண்மை'),
+                to: '/manager/admins',
+                icon: ShieldCheck,
+              },
+              {
+                label: tr('Organisations', 'நிறுவனங்கள்'),
                 to: '/manager/organisations',
                 icon: Building2,
                 badgeCount: pendingOrgsCount || undefined,
               },
-              { label: 'Donation Overview', to: '/manager/donations', icon: Package },
-              { label: 'Reports', to: '/manager/reports', icon: BarChart3 },
-              { label: 'Audit Logs', to: '/manager/audit-logs', icon: History },
+              {
+                label: tr('Donation Overview', 'நன்கொடை விவரம்'),
+                to: '/manager/donations',
+                icon: Package,
+              },
+              { label: tr('Reports', 'அறிக்கைகள்'), to: '/manager/reports', icon: BarChart3 },
+              { label: tr('Audit Logs', 'Audit பதிவுகள்'), to: '/manager/audit-logs', icon: History },
             ],
           },
         ],
-        bottomItems: [{ label: 'Settings', to: '/manager/settings', icon: Settings }],
+        bottomItems: [{ label: tr('Settings', 'அமைப்புகள்'), to: '/manager/settings', icon: Settings }],
       };
     }
 
@@ -239,28 +250,48 @@ export const DashboardLayout: React.FC = () => {
         homePath: '/admin',
         groups: [
           {
-            heading: 'Administration',
+            heading: tr('Administration', 'நிர்வாகம்'),
             items: [
               { label: 'Dashboard', to: '/admin', icon: LayoutDashboard, end: true },
               {
-                label: 'Verification Queue',
+                label: tr('Verification Queue', 'Verification வரிசை'),
                 to: '/admin/verification',
                 icon: FileCheck2,
                 badgeCount: pendingOrgsCount || undefined,
               },
-              { label: 'All Organisations', to: '/admin/organisations', icon: Building2 },
-              { label: 'Providers', to: '/admin/providers', icon: Truck },
-              { label: 'NGOs', to: '/admin/ngos', icon: HeartHandshake },
+              {
+                label: tr('All Organisations', 'அனைத்து நிறுவனங்கள்'),
+                to: '/admin/organisations',
+                icon: Building2,
+              },
+              { label: tr('Providers', 'Donors / Providers'), to: '/admin/providers', icon: Truck },
+              { label: tr('NGOs', 'Trust / NGOs'), to: '/admin/ngos', icon: HeartHandshake },
             ],
           },
           {
-            heading: 'Monitoring',
+            heading: tr('Monitoring', 'கண்காணிப்பு'),
             items: [
-              { label: 'Food Donations', to: '/admin/food-donations', icon: UtensilsCrossed },
-              { label: 'Goods Donations', to: '/admin/goods-donations', icon: Package },
-              { label: 'Money Records', to: '/admin/money-records', icon: IndianRupee },
-              { label: 'Reports', to: '/admin/reports', icon: BarChart3 },
-              { label: 'Audit History', to: '/admin/audit-history', icon: History },
+              {
+                label: tr('Food Donations', 'உணவு நன்கொடைகள்'),
+                to: '/admin/food-donations',
+                icon: UtensilsCrossed,
+              },
+              {
+                label: tr('Goods Donations', 'பொருள் நன்கொடைகள்'),
+                to: '/admin/goods-donations',
+                icon: Package,
+              },
+              {
+                label: tr('Money Records', 'பணப் பதிவுகள்'),
+                to: '/admin/money-records',
+                icon: IndianRupee,
+              },
+              { label: tr('Reports', 'அறிக்கைகள்'), to: '/admin/reports', icon: BarChart3 },
+              {
+                label: tr('Audit History', 'Audit வரலாறு'),
+                to: '/admin/audit-history',
+                icon: History,
+              },
             ],
           },
         ],
@@ -296,30 +327,46 @@ export const DashboardLayout: React.FC = () => {
         homePath: '/provider',
         groups: [
           {
-            heading: 'Donations',
+            heading: tr('Donations', 'நன்கொடைகள்'),
             items: [
               { label: 'Dashboard', to: '/provider', icon: LayoutDashboard, end: true },
-              { label: 'Food Donations', to: '/provider/food-donations', icon: UtensilsCrossed },
-              { label: 'Goods Donations', to: '/provider/goods-donations', icon: Package },
-              { label: 'NGO Requirements', to: '/provider/requirements', icon: ClipboardList },
+              {
+                label: tr('Food Donations', 'உணவு நன்கொடைகள்'),
+                to: '/provider/food-donations',
+                icon: UtensilsCrossed,
+              },
+              {
+                label: tr('Goods Donations', 'பொருள் நன்கொடைகள்'),
+                to: '/provider/goods-donations',
+                icon: Package,
+              },
+              {
+                label: tr('NGO Requirements', 'NGO தேவைகள்'),
+                to: '/provider/requirements',
+                icon: ClipboardList,
+              },
             ],
           },
           {
-            heading: 'Fulfilment',
+            heading: tr('Fulfilment', 'நிறைவேற்றம்'),
             items: [
               {
-                label: 'Incoming Requests',
+                label: tr('Incoming Requests', 'வரும் கோரிக்கைகள்'),
                 to: '/provider/requests',
                 icon: Inbox,
                 badgeCount: pendingReqCount || undefined,
               },
-              { label: 'Handovers', to: '/provider/handovers', icon: Truck },
-              { label: 'Money Records', to: '/provider/money', icon: IndianRupee },
-              { label: 'Donation History', to: '/provider/history', icon: History },
+              { label: tr('Handovers', 'ஒப்படைப்புகள்'), to: '/provider/handovers', icon: Truck },
+              { label: tr('Money Records', 'பணப் பதிவுகள்'), to: '/provider/money', icon: IndianRupee },
+              {
+                label: tr('Donation History', 'நன்கொடை வரலாறு'),
+                to: '/provider/history',
+                icon: History,
+              },
             ],
           },
         ],
-        bottomItems: [{ label: 'Org Profile', to: '/provider/profile', icon: Settings }],
+        bottomItems: [{ label: tr('Org Profile', 'நிறுவன Profile'), to: '/provider/profile', icon: Settings }],
       };
     }
 
@@ -342,39 +389,47 @@ export const DashboardLayout: React.FC = () => {
       homePath: '/ngo',
       groups: [
         {
-          heading: 'Discover & Needs',
+          heading: tr('Discover & Needs', 'தேடல் & தேவைகள்'),
           items: [
             { label: 'Dashboard', to: '/ngo', icon: LayoutDashboard, end: true },
-            { label: 'Available Food', to: '/ngo/available-food', icon: UtensilsCrossed },
-            { label: 'Available Goods', to: '/ngo/available-goods', icon: Package },
-            { label: 'Food Requirements', to: '/ngo/food-requirements', icon: ClipboardList },
-            { label: 'Goods Requirements', to: '/ngo/goods-requirements', icon: ShoppingBag },
+            { label: tr('Available Food', 'கிடைக்கும் உணவு'), to: '/ngo/available-food', icon: UtensilsCrossed },
+            { label: tr('Available Goods', 'கிடைக்கும் பொருட்கள்'), to: '/ngo/available-goods', icon: Package },
+            {
+              label: tr('Food Requirements', 'உணவு தேவைகள்'),
+              to: '/ngo/food-requirements',
+              icon: ClipboardList,
+            },
+            {
+              label: tr('Goods Requirements', 'பொருள் தேவைகள்'),
+              to: '/ngo/goods-requirements',
+              icon: ShoppingBag,
+            },
           ],
         },
         {
-          heading: 'Fulfilment & Records',
+          heading: tr('Fulfilment & Records', 'நிறைவேற்றம் & பதிவுகள்'),
           items: [
-            { label: 'My Requests', to: '/ngo/requests', icon: Inbox },
+            { label: tr('My Requests', 'என் கோரிக்கைகள்'), to: '/ngo/requests', icon: Inbox },
             {
-              label: 'Incoming Offers',
+              label: tr('Incoming Offers', 'வரும் நன்கொடைகள்'),
               to: '/ngo/incoming-donations',
               icon: ArrowDownToLine,
               badgeCount: pendingNgoActions || undefined,
             },
             {
-              label: 'Receipt Confirmation',
+              label: tr('Receipt Confirmation', 'பெறுதல் உறுதி'),
               to: '/ngo/handover-confirmation',
               icon: PackageCheck,
             },
-            { label: 'Money Contributions', to: '/ngo/money', icon: IndianRupee },
-            { label: 'Distribution', to: '/ngo/distribution', icon: Users },
-            { label: 'Donation History', to: '/ngo/history', icon: History },
+            { label: tr('Money Contributions', 'பண உதவிகள்'), to: '/ngo/money', icon: IndianRupee },
+            { label: tr('Distribution', 'விநியோகம்'), to: '/ngo/distribution', icon: Users },
+            { label: tr('Donation History', 'நன்கொடை வரலாறு'), to: '/ngo/history', icon: History },
           ],
         },
       ],
-      bottomItems: [{ label: 'Org Profile', to: '/ngo/profile', icon: Settings }],
+      bottomItems: [{ label: tr('Org Profile', 'நிறுவன Profile'), to: '/ngo/profile', icon: Settings }],
     };
-  }, [role, pendingOrgsCount, currentUser, state]);
+  }, [role, pendingOrgsCount, currentUser, state, tr]);
 
   const allNavItems = useMemo(
     () => [...navConfig.groups.flatMap((g) => g.items), ...navConfig.bottomItems],
@@ -383,11 +438,11 @@ export const DashboardLayout: React.FC = () => {
 
   const currentPageLabel = useMemo(() => {
     const path = location.pathname;
-    if (/\/admin\/organisations\/[^/]+/.test(path)) return 'Organisation Profile';
-    if (path.includes('/food-donations/new')) return 'Publish Food Donation';
-    if (path.includes('/goods-donations/new')) return 'Publish Goods Donation';
-    if (/\/provider\/food-donations\/[^/]+/.test(path)) return 'Food Donation Details';
-    if (/\/provider\/goods-donations\/[^/]+/.test(path)) return 'Goods Donation Details';
+    if (/\/admin\/organisations\/[^/]+/.test(path)) return tr('Organisation Profile', 'நிறுவன Profile');
+    if (path.includes('/food-donations/new')) return tr('Publish Food Donation', 'உணவு நன்கொடை பதிவிடுக');
+    if (path.includes('/goods-donations/new')) return tr('Publish Goods Donation', 'பொருள் நன்கொடை பதிவிடுக');
+    if (/\/provider\/food-donations\/[^/]+/.test(path)) return tr('Food Donation Details', 'உணவு நன்கொடை விவரங்கள்');
+    if (/\/provider\/goods-donations\/[^/]+/.test(path)) return tr('Goods Donation Details', 'பொருள் நன்கொடை விவரங்கள்');
 
     const exact = allNavItems.find((item) => item.to === path);
     if (exact) return exact.label;
@@ -396,7 +451,7 @@ export const DashboardLayout: React.FC = () => {
       (item) => !item.end && item.to !== navConfig.homePath && path.startsWith(item.to),
     );
     return prefix?.label ?? 'Dashboard';
-  }, [allNavItems, location.pathname, navConfig.homePath]);
+  }, [allNavItems, location.pathname, navConfig.homePath, tr]);
 
   const searchResults = useMemo<SearchHit[]>(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -582,13 +637,16 @@ export const DashboardLayout: React.FC = () => {
   const notifications = useMemo<AlertItem[]>(() => {
     const items: AlertItem[] = [];
     if (role === 'MANAGER_OWNER' || role === 'ADMIN') {
-      state.organisations
+        state.organisations
         .filter((o) => o.verificationStatus === 'PENDING' && Boolean(o.submittedForReviewAt))
         .forEach((o) => {
           items.push({
             id: `notif-org-${o.id}`,
-            title: `${o.name} awaiting review`,
-            detail: `${o.organisationType} submitted documents for verification.`,
+            title: tr(`${o.name} awaiting review`, `${o.name} — ஆய்வுக்காக நிலுவையில்`),
+            detail: tr(
+              `${o.organisationType} submitted documents for verification.`,
+              `${o.organisationType} verification ஆவணங்களைச் சமர்ப்பித்துள்ளது.`,
+            ),
             to: role === 'MANAGER_OWNER' ? '/manager/organisations' : '/admin/verification',
             tone: 'amber',
           });
@@ -598,8 +656,11 @@ export const DashboardLayout: React.FC = () => {
         .forEach((m) => {
           items.push({
             id: `notif-mon-${m.id}`,
-            title: `Disputed money record`,
-            detail: `Reported amount ${m.currency} ${m.reportedAmount} flagged for discrepancy.`,
+            title: tr('Disputed money record', 'சர்ச்சைக்குரிய பணப் பதிவு'),
+            detail: tr(
+              `Reported amount ${m.currency} ${m.reportedAmount} flagged for discrepancy.`,
+              `அறிவிக்கப்பட்ட தொகை ${m.currency} ${m.reportedAmount} வேறுபாடாகக் குறிக்கப்பட்டுள்ளது.`,
+            ),
             to: role === 'MANAGER_OWNER' ? '/manager/donations' : '/admin/money-records',
             tone: 'rose',
           });
@@ -620,8 +681,14 @@ export const DashboardLayout: React.FC = () => {
               : '/admin/food-donations';
         items.push({
           id: 'notif-disc',
-          title: `${discrepancyCount} handover discrepanc${discrepancyCount === 1 ? 'y' : 'ies'}`,
-          detail: 'Inspect donation monitoring logs for quantity differences.',
+          title: tr(
+            `${discrepancyCount} handover discrepanc${discrepancyCount === 1 ? 'y' : 'ies'}`,
+            `${discrepancyCount} ஒப்படைப்பு அளவு வேறுபாடு`,
+          ),
+          detail: tr(
+            'Inspect donation monitoring logs for quantity differences.',
+            'அளவு வேறுபாடுகளுக்கு நன்கொடை கண்காணிப்புப் பதிவுகளைப் பார்க்கவும்.',
+          ),
           to: discrepancyDest,
           tone: 'rose',
         });
@@ -648,8 +715,14 @@ export const DashboardLayout: React.FC = () => {
       if (reqsWaiting > 0) {
         items.push({
           id: 'notif-prv-req',
-          title: `${reqsWaiting} incoming NGO request${reqsWaiting === 1 ? '' : 's'}`,
-          detail: 'Review and accept, revise, or reject pending requests.',
+          title: tr(
+            `${reqsWaiting} incoming NGO request${reqsWaiting === 1 ? '' : 's'}`,
+            `${reqsWaiting} புதிய NGO கோரிக்கைகள்`,
+          ),
+          detail: tr(
+            'Review and accept, revise, or reject pending requests.',
+            'நிலுவையில் உள்ள கோரிக்கைகளை ஏற்றுக்கொள்ளவும் அல்லது பரிசீலிக்கவும்.',
+          ),
           to: '/provider/requests',
           tone: 'amber',
         });
@@ -672,8 +745,14 @@ export const DashboardLayout: React.FC = () => {
       if (awaitingHandover > 0) {
         items.push({
           id: 'notif-prv-ho',
-          title: `${awaitingHandover} approved batch${awaitingHandover === 1 ? '' : 'es'} awaiting handover`,
-          detail: 'Mark dispatch details once items are handed over.',
+          title: tr(
+            `${awaitingHandover} approved batch${awaitingHandover === 1 ? '' : 'es'} awaiting handover`,
+            `ஒப்படைப்புக்குத் தயாரான ${awaitingHandover} நன்கொடைகள்`,
+          ),
+          detail: tr(
+            'Mark dispatch details once items are handed over.',
+            'பொருட்கள் அனுப்பப்பட்டவுடன் ஒப்படைப்பு விவரங்களைப் பதிவு செய்க.',
+          ),
           to: '/provider/handovers',
           tone: 'sky',
         });
@@ -704,8 +783,14 @@ export const DashboardLayout: React.FC = () => {
       if (incomingCount > 0) {
         items.push({
           id: 'notif-ngo-inc',
-          title: `${incomingCount} incoming provider offer${incomingCount === 1 ? '' : 's'}`,
-          detail: 'Review quantities proposed against your published needs.',
+          title: tr(
+            `${incomingCount} incoming provider offer${incomingCount === 1 ? '' : 's'}`,
+            `${incomingCount} Provider நன்கொடை வழங்கல்கள்`,
+          ),
+          detail: tr(
+            'Review quantities proposed against your published needs.',
+            'உங்கள் தேவைகளுக்கு Provider வழங்கிய அளவுகளைப் பரிசீலிக்கவும்.',
+          ),
           to: '/ngo/incoming-donations',
           tone: 'amber',
         });
@@ -728,8 +813,14 @@ export const DashboardLayout: React.FC = () => {
       if (awaitingReceipt > 0) {
         items.push({
           id: 'notif-ngo-rcpt',
-          title: `${awaitingReceipt} handover${awaitingReceipt === 1 ? '' : 's'} to confirm`,
-          detail: 'Record actual received quantity and condition.',
+          title: tr(
+            `${awaitingReceipt} handover${awaitingReceipt === 1 ? '' : 's'} to confirm`,
+            `உறுதி செய்ய வேண்டிய ${awaitingReceipt} ஒப்படைப்புகள்`,
+          ),
+          detail: tr(
+            'Record actual received quantity and condition.',
+            'பெறப்பட்ட உண்மையான அளவு மற்றும் நிலையைப் பதிவு செய்க.',
+          ),
           to: '/ngo/handover-confirmation',
           tone: 'sky',
         });
@@ -740,8 +831,14 @@ export const DashboardLayout: React.FC = () => {
       if (pendingMoney > 0) {
         items.push({
           id: 'notif-ngo-money',
-          title: `${pendingMoney} external money report${pendingMoney === 1 ? '' : 's'} to confirm`,
-          detail: 'Verify or dispute donor-reported direct bank/UPI amounts.',
+          title: tr(
+            `${pendingMoney} external money report${pendingMoney === 1 ? '' : 's'} to confirm`,
+            `உறுதி செய்ய வேண்டிய ${pendingMoney} பண உதவிப் பதிவுகள்`,
+          ),
+          detail: tr(
+            'Verify or dispute donor-reported direct bank/UPI amounts.',
+            'Donor நேரடி Bank / UPI மூலம் அனுப்பிய தொகையை உறுதி செய்யவும்.',
+          ),
           to: '/ngo/money',
           tone: 'forest',
         });
@@ -756,7 +853,7 @@ export const DashboardLayout: React.FC = () => {
       );
     }
     return items;
-  }, [role, state, currentUser, nowMs]);
+  }, [role, state, currentUser, nowMs, tr]);
 
   const notifStorageKey = currentUser?.id ? `pagirvu_seen_notifs_${currentUser.id}` : null;
   const getNotifKey = (n: AlertItem) => `${n.id}::${n.title}`;
@@ -867,10 +964,10 @@ export const DashboardLayout: React.FC = () => {
       {!compact && (
         <div className="border-b border-[#174E43]/70 px-5 py-3">
           <div className="text-[11px] font-medium uppercase tracking-wider text-[#9BBFB6]">
-            Active Workspace
+            {tr('Active Workspace', 'செயலில் உள்ள பகுதி')}
           </div>
           <div className="mt-0.5 text-[14px] font-semibold text-[#F1F5F3]">
-            {ROLE_LABELS[role]}
+            {getRoleLabel(role, language)}
           </div>
         </div>
       )}
@@ -914,7 +1011,17 @@ export const DashboardLayout: React.FC = () => {
                               isActive ? 'text-[#174B38]' : 'text-[#B9D5CD]'
                             }`}
                           />
-                          {!compact && <span className="truncate">{item.label}</span>}
+                          {!compact && (
+                            <span
+                              className={
+                                language === 'ta'
+                                  ? 'text-[13.5px] leading-snug break-words'
+                                  : 'truncate'
+                              }
+                            >
+                              {item.label}
+                            </span>
+                          )}
                         </span>
                         {!compact && item.badgeCount !== undefined && item.badgeCount > 0 && (
                           <span
@@ -969,13 +1076,13 @@ export const DashboardLayout: React.FC = () => {
         <button
           type="button"
           onClick={handleLogout}
-          title={compact ? 'Logout' : undefined}
+          title={compact ? tr('Logout', 'வெளியேறு (Logout)') : undefined}
           className={`flex w-full items-center rounded-lg text-[14px] font-medium text-[#F1F5F3]/90 hover:bg-[#174E43] hover:text-white transition-colors ${
             compact ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
           }`}
         >
           <LogOut className="h-[18px] w-[18px] shrink-0 text-[#B9D5CD]" />
-          {!compact && <span>Logout</span>}
+          {!compact && <span>{tr('Logout', 'வெளியேறு (Logout)')}</span>}
         </button>
       </div>
       </div>
@@ -1073,14 +1180,14 @@ export const DashboardLayout: React.FC = () => {
                     Pagirvu
                   </Link>
                   <span className="shrink-0">›</span>
-                  <span className="shrink-0">{ROLE_LABELS[role]}</span>
+                  <span className="shrink-0">{getRoleLabel(role, language)}</span>
                   <span className="shrink-0">›</span>
                   <span className="font-medium text-[#182329] truncate">{currentPageLabel}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               {/* Functional Global Search with Ctrl+K */}
               <div ref={searchRef} className="relative hidden md:block w-64 xl:w-80">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64716D]" />
@@ -1093,9 +1200,12 @@ export const DashboardLayout: React.FC = () => {
                     setSearchQuery(e.target.value);
                     setSearchFocused(true);
                   }}
-                  placeholder="Search organisations, donations, or logs..."
+                  placeholder={tr(
+                    'Search organisations, donations, or logs...',
+                    'நிறுவனங்கள், நன்கொடை...',
+                  )}
                   aria-label="Global workspace search"
-                  className="w-full rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] py-1.5 pl-9 pr-14 text-[13px] text-[#182329] placeholder:text-[#7E8985] focus:border-[#126B43] focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] py-1.5 pl-9 pr-16 text-[13px] text-[#182329] placeholder:text-[#7E8985] focus:border-[#126B43] focus:bg-white focus:outline-none"
                 />
                 {!searchQuery && !searchFocused && (
                   <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[#D8DFDA] bg-white px-1.5 py-0.5 font-sans text-[10px] font-medium text-[#64716D]">
@@ -1116,11 +1226,11 @@ export const DashboardLayout: React.FC = () => {
                 {searchFocused && searchQuery.trim() !== '' && (
                   <div className="absolute right-0 mt-2 w-80 rounded-[10px] border border-[#E5E9E6] bg-white p-2 shadow-[0_10px_28px_rgba(24,35,41,0.12)] z-40">
                     <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#64716D]">
-                      Search Results ({searchResults.length})
+                      {tr(`Search Results (${searchResults.length})`, `தேடல் முடிவுகள் (${searchResults.length})`)}
                     </div>
                     {searchResults.length === 0 ? (
                       <div className="px-3 py-4 text-center text-[12px] text-[#64716D]">
-                        No matching records found in your workspace.
+                        {tr('No matching records found in your workspace.', 'பொருத்தமான பதிவுகள் எதுவும் இல்லை.')}
                       </div>
                     ) : (
                       <div className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F3]">
@@ -1154,6 +1264,9 @@ export const DashboardLayout: React.FC = () => {
                 )}
               </div>
 
+              {/* Language Switcher (EN / தமிழ்) */}
+              <LanguageToggleButton compact />
+
               {/* Live Digital Clock */}
               <LiveDigitalClock />
 
@@ -1184,15 +1297,19 @@ export const DashboardLayout: React.FC = () => {
                   <div className="max-sm:fixed max-sm:inset-x-3 max-sm:top-[64px] max-sm:w-auto max-sm:animate-[pgMobileSheetIn_180ms_ease-out] sm:absolute sm:right-0 sm:mt-2 sm:w-80 rounded-[10px] border border-[#E5E9E6] bg-white p-2 shadow-[0_10px_28px_rgba(24,35,41,0.12)] z-40">
                     <div className="flex items-center justify-between border-b border-[#E5E9E6] px-2.5 py-2">
                       <span className="text-[13px] font-semibold text-[#182329]">
-                        Actionable Notifications
+                        {tr('Actionable Notifications', 'முக்கிய அறிவிப்புகள்')}
                       </span>
                       <span className="text-[11px] font-medium text-[#64716D]">
-                        {notifications.length} item{notifications.length === 1 ? '' : 's'}
+                        {notifications.length}{' '}
+                        {tr(`item${notifications.length === 1 ? '' : 's'}`, 'அறிவிப்பு')}
                       </span>
                     </div>
                     {notifications.length === 0 ? (
                       <div className="px-3 py-5 text-center text-[12px] text-[#64716D]">
-                        All clear — no urgent actions pending right now.
+                        {tr(
+                          'All clear — no urgent actions pending right now.',
+                          'எல்லாம் தயார் — அவசர நடவடிக்கைகள் எதுவும் இல்லை.',
+                        )}
                       </div>
                     ) : (
                       <div className="mt-1 max-h-72 overflow-y-auto divide-y divide-[#F1F5F3]">
@@ -1240,7 +1357,7 @@ export const DashboardLayout: React.FC = () => {
                     <div className="text-[13px] font-semibold text-[#182329] max-w-[130px] truncate">
                       {currentUser?.fullName ?? 'Portal User'}
                     </div>
-                    <div className="text-[11px] text-[#64716D]">{ROLE_LABELS[role]}</div>
+                    <div className="text-[11px] text-[#64716D]">{getRoleLabel(role, language)}</div>
                   </div>
                   <ChevronDown className="h-3.5 w-3.5 text-[#64716D]" />
                 </button>
@@ -1285,7 +1402,7 @@ export const DashboardLayout: React.FC = () => {
                         className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-[#182329] hover:bg-[#F7F8F6]"
                       >
                         <RotateCcw className="h-4 w-4 text-[#64716D]" />
-                        Refresh Workspace
+                        {tr('Refresh Workspace', 'பக்கத்தை புதுப்பிக்க')}
                       </button>
                     </div>
                     <div className="border-t border-[#E5E9E6] pt-1">
@@ -1295,7 +1412,7 @@ export const DashboardLayout: React.FC = () => {
                         className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-semibold text-[#B83D35] hover:bg-[#FCE5E3]/50"
                       >
                         <LogOut className="h-4 w-4" />
-                        Sign Out
+                        {tr('Sign Out', 'வெளியேறு (Logout)')}
                       </button>
                     </div>
                   </div>

@@ -4,12 +4,14 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ConfirmDialog, Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { User } from '../../types';
 import { formatDateTime } from '../../utils/format';
 
 export const AdminManagementPage: React.FC = () => {
   const { state, currentUser, runAsyncAction } = useDemoApp();
+  const { tr } = useLanguage();
   const admins = state.users.filter((u) => u.role === 'ADMIN');
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -84,8 +86,11 @@ export const AdminManagementPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Admin Account Management"
-        description="Create, edit, activate, or deactivate Admin accounts. Public registration never permits creating Admin accounts."
+        title={tr('Admin Account Management', 'Admin கணக்கு மேலாண்மை')}
+        description={tr(
+          'Create, edit, activate, or deactivate Admin accounts. Public registration never permits creating Admin accounts.',
+          'Admin கணக்குகளை உருவாக்கவும், திருத்தவும், செயல்படுத்தவும் அல்லது நிறுத்தவும்.',
+        )}
         actions={
           <button
             type="button"
@@ -93,7 +98,7 @@ export const AdminManagementPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
           >
             <Plus className="h-4 w-4" />
-            Create Admin Account
+            {tr('Create Admin Account', 'Admin கணக்கு உருவாக்கு')}
           </button>
         }
       />
@@ -103,12 +108,12 @@ export const AdminManagementPage: React.FC = () => {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#E5E9E6] bg-[#F7F8F6] text-xs font-semibold uppercase tracking-wider text-[#64716D]">
-                <th className="px-5 py-3">Admin Name</th>
+                <th className="px-5 py-3">{tr('Admin Name', 'Admin பெயர்')}</th>
                 <th className="px-5 py-3">Login Email</th>
                 <th className="px-5 py-3">Phone</th>
                 <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Created</th>
-                <th className="px-5 py-3 text-right">Actions</th>
+                <th className="px-5 py-3">{tr('Created', 'உருவாக்கிய தேதி')}</th>
+                <th className="px-5 py-3 text-right">{tr('Actions', 'செயல்கள்')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F3]">
@@ -131,7 +136,7 @@ export const AdminManagementPage: React.FC = () => {
                         className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1 text-xs font-medium text-navy-900 hover:bg-[#F7F8F6]"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
-                        Edit
+                        {tr('Edit', 'திருத்து')}
                       </button>
                       <button
                         type="button"
@@ -144,11 +149,11 @@ export const AdminManagementPage: React.FC = () => {
                       >
                         {adm.accountStatus === 'ACTIVE' ? (
                           <>
-                            <Power className="h-3.5 w-3.5" /> Deactivate
+                            <Power className="h-3.5 w-3.5" /> {tr('Deactivate', 'நிறுத்து')}
                           </>
                         ) : (
                           <>
-                            <UserCheck className="h-3.5 w-3.5" /> Activate
+                            <UserCheck className="h-3.5 w-3.5" /> {tr('Activate', 'செயல்படுத்து')}
                           </>
                         )}
                       </button>
@@ -165,13 +170,13 @@ export const AdminManagementPage: React.FC = () => {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create Admin Account"
-        subtitle="Only Manager / Owner can provision Admin accounts."
+        title={tr('Create Admin Account', 'Admin கணக்கு உருவாக்கு')}
+        subtitle={tr('Only Manager / Owner can provision Admin accounts.', 'Manager / Owner மட்டுமே Admin கணக்கை உருவாக்க முடியும்.')}
         maxWidth="md"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Full Name *</label>
+            <label className="block text-xs font-medium text-[#46524E]">{tr('Full Name *', 'முழுப் பெயர் *')}</label>
             <input
               type="text"
               required
@@ -193,7 +198,7 @@ export const AdminManagementPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Phone Number *</label>
+            <label className="block text-xs font-medium text-[#46524E]">{tr('Phone Number *', 'Phone எண் *')}</label>
             <input
               type="tel"
               required
@@ -205,7 +210,7 @@ export const AdminManagementPage: React.FC = () => {
           </div>
           <div>
             <label className="block text-xs font-medium text-[#46524E]">
-              Initial Password (min 8 chars) *
+              {tr('Initial Password (min 8 chars) *', 'Password (குறைந்தது 8 எழுத்துகள்) *')}
             </label>
             <input
               type="password"
@@ -214,7 +219,7 @@ export const AdminManagementPage: React.FC = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-              placeholder="At least 8 characters"
+              placeholder={tr('At least 8 characters', 'குறைந்தது 8 எழுத்துகள்')}
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -223,13 +228,13 @@ export const AdminManagementPage: React.FC = () => {
               onClick={() => setCreateOpen(false)}
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து செய்')}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
-              Create Admin
+              {tr('Create Admin', 'Admin உருவாக்கு')}
             </button>
           </div>
         </form>
@@ -239,13 +244,13 @@ export const AdminManagementPage: React.FC = () => {
       <Modal
         open={Boolean(editAdmin)}
         onClose={() => setEditAdmin(null)}
-        title="Edit Admin Account"
+        title={tr('Edit Admin Account', 'Admin விவரம் திருத்து')}
         subtitle={editAdmin?.email}
         maxWidth="md"
       >
         <form onSubmit={handleEditSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Full Name *</label>
+            <label className="block text-xs font-medium text-[#46524E]">{tr('Full Name *', 'முழுப் பெயர் *')}</label>
             <input
               type="text"
               required
@@ -255,7 +260,7 @@ export const AdminManagementPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#46524E]">Phone Number *</label>
+            <label className="block text-xs font-medium text-[#46524E]">{tr('Phone Number *', 'Phone எண் *')}</label>
             <input
               type="tel"
               required
@@ -270,13 +275,13 @@ export const AdminManagementPage: React.FC = () => {
               onClick={() => setEditAdmin(null)}
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து செய்')}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
-              Save Changes
+              {tr('Save Changes', 'மாற்றங்களைச் சேமி')}
             </button>
           </div>
         </form>
@@ -288,15 +293,25 @@ export const AdminManagementPage: React.FC = () => {
         onConfirm={handleConfirmStatus}
         title={
           confirmToggle?.accountStatus === 'ACTIVE'
-            ? 'Deactivate Admin Account?'
-            : 'Activate Admin Account?'
+            ? tr('Deactivate Admin Account?', 'Admin கணக்கை நிறுத்தவா?')
+            : tr('Activate Admin Account?', 'Admin கணக்கைச் செயல்படுத்தவா?')
         }
         message={
           confirmToggle?.accountStatus === 'ACTIVE'
-            ? `Deactivating ${confirmToggle?.fullName} immediately revokes active access and prevents further login.`
-            : `Reactivate Admin access for ${confirmToggle?.fullName}?`
+            ? tr(
+                `Deactivating ${confirmToggle?.fullName} immediately revokes active access and prevents further login.`,
+                `${confirmToggle?.fullName} கணக்கை நிறுத்தினால் உடனடியாக Login அணுகல் முடக்கப்படும்.`,
+              )
+            : tr(
+                `Reactivate Admin access for ${confirmToggle?.fullName}?`,
+                `${confirmToggle?.fullName}-க்கான Admin அணுகலை மீண்டும் செயல்படுத்தவா?`,
+              )
         }
-        confirmLabel={confirmToggle?.accountStatus === 'ACTIVE' ? 'Deactivate Admin' : 'Activate'}
+        confirmLabel={
+          confirmToggle?.accountStatus === 'ACTIVE'
+            ? tr('Deactivate Admin', 'நிறுத்து')
+            : tr('Activate', 'செயல்படுத்து')
+        }
         tone={confirmToggle?.accountStatus === 'ACTIVE' ? 'danger' : 'primary'}
       />
     </div>

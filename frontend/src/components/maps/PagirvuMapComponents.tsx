@@ -12,6 +12,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { trText, useLanguage } from '../../context/LanguageContext';
 import {
   buildGoogleMapsDirectionsUrl,
   fetchRoadRoute,
@@ -77,15 +78,20 @@ export const AddressCheckBanner: React.FC<{
   visible: boolean;
   detectedDistrict?: string | null;
 }> = ({ visible, detectedDistrict }) => {
+  const { tr } = useLanguage();
   if (!visible) return null;
   return (
     <p className="mt-1.5 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-950">
       <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
       <span>
-        Location filled from map
-        {detectedDistrict ? ` (${detectedDistrict} District selected)` : ''} — please make sure
-        your address and district in the text box above are correct before continuing, or edit it
-        manually.
+        {tr('Location filled from map', 'Map மூலம் முகவரி நிரப்பப்பட்டது')}
+        {detectedDistrict
+          ? tr(` (${detectedDistrict} District selected)`, ` (${detectedDistrict} மாவட்டம் தேர்வு செய்யப்பட்டது)`)
+          : ''}{' '}
+        {tr(
+          '— please make sure your address and district in the text box above are correct before continuing, or edit it manually.',
+          '— மேலே உள்ள முகவரி மற்றும் மாவட்டம் சரியானதா எனச் சரிபார்க்கவும்; தேவையென்றால் மாற்றிக்கொள்ளலாம்.',
+        )}
       </span>
     </p>
   );
@@ -100,13 +106,21 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
   currentAddress,
   onAddressDetected,
   onDistrictDetected,
-  title = 'Pin Exact Location on Map (Optional)',
-  subtitle = 'Click "Use Current Location", search a place, or click/drag the pin on the map for accurate distance matching.',
+  title,
+  subtitle,
   pinLabel = 'Selected Location',
   orgSavedCoords,
   textOnlyHelper = false,
   heightClass = 'h-60',
 }) => {
+  const { tr } = useLanguage();
+  const resolvedTitle = title ?? tr('Pin Exact Location on Map (Optional)', 'Map-ல் சரியான இடத்தைக் குறிக்கவும் (விருப்பம்)');
+  const resolvedSubtitle =
+    subtitle ??
+    tr(
+      'Click "Use Current Location", search a place, or click/drag the pin on the map for accurate distance matching.',
+      'துல்லியமான தூரக் கணக்கீட்டுக்கு "Use Current Location" அழுத்தவும், இடத்தைத் தேடவும் அல்லது Map-ல் Pin வைக்கவும்.',
+    );
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
@@ -571,9 +585,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
         <div>
           <p className="text-xs font-semibold text-[#182329] inline-flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 text-[#126B43]" />
-            <span>{title}</span>
+            <span>{resolvedTitle}</span>
           </p>
-          <p className="mt-0.5 text-[11px] text-[#64716D]">{subtitle}</p>
+          <p className="mt-0.5 text-[11px] text-[#64716D]">{resolvedSubtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -588,7 +602,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
             ) : (
               <Crosshair className="h-3.5 w-3.5" />
             )}
-            {locating ? 'Locating...' : 'Use Current Location'}
+            {locating
+              ? tr('Locating...', 'இடம் தேடப்படுகிறது...')
+              : tr('Use Current Location', 'தற்போதைய இடம் (Location)')}
           </button>
 
           {hasOrgSaved && orgSavedCoords && (
@@ -602,13 +618,16 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
                 );
                 setGeoMessage({
                   tone: 'success',
-                  text: 'Reset pickup pin to your saved Organisation location.',
+                  text: trText(
+                    'Reset pickup pin to your saved Organisation location.',
+                    'உங்கள் நிறுவனத்தின் சேமிக்கப்பட்ட Pin இடத்திற்கு மாற்றப்பட்டது.',
+                  ),
                 });
               }}
               className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#182329] hover:border-[#126B43]"
             >
               <RotateCcw className="h-3.5 w-3.5 text-[#126B43]" />
-              Use Org Pin
+              {tr('Use Org Pin', 'நிறுவன Pin பயன்படுத்து')}
             </button>
           )}
 
@@ -623,7 +642,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
               className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Clear Pin
+              {tr('Clear Pin', 'Pin நீக்கு')}
             </button>
           )}
         </div>
@@ -644,7 +663,10 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
                   void handlePlaceSearch();
                 }
               }}
-              placeholder={`Search street, hall or landmark${district ? ` in ${district}` : ''}...`}
+              placeholder={tr(
+                `Search street, hall or landmark${district ? ` in ${district}` : ''}...`,
+                `${district ? `${district}-ல் ` : ''}தெரு, மண்டபம் அல்லது இடம் தேடுக...`,
+              )}
               className="h-8 w-full rounded-lg border border-[#D8DFDA] bg-white pl-8 pr-3 text-xs text-[#182329] placeholder:text-[#8B9792] focus:border-[#126B43] focus:outline-none"
             />
           </div>
@@ -654,7 +676,7 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
             disabled={searching}
             className="h-8 rounded-lg border border-[#D8DFDA] bg-white px-3 text-xs font-medium text-[#182329] hover:border-[#126B43] hover:text-[#126B43] disabled:opacity-60"
           >
-            {searching ? 'Searching...' : 'Find'}
+            {searching ? tr('Searching...', 'தேடுகிறது...') : tr('Find', 'தேடு')}
           </button>
           {isPinned && latitude != null && longitude != null && onAddressDetected && (
             <button
@@ -663,7 +685,9 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
               onClick={() => void applyReverseAddress(latitude, longitude, true)}
               className="h-8 rounded-lg border border-[#C6E6CC] bg-[#DFF2E3] px-3 text-xs font-semibold text-[#176B3C] hover:bg-[#CCEAD3] disabled:opacity-60"
             >
-              {resolvingAddress ? 'Reading...' : 'Fill Address from Pin'}
+              {resolvingAddress
+                ? tr('Reading...', 'படிக்கிறது...')
+                : tr('Fill Address from Pin', 'Pin-லிருந்து முகவரி எடு')}
             </button>
           )}
         </div>
@@ -714,19 +738,20 @@ export const LocationPickerMap: React.FC<LocationPickerMapProps> = ({
           {isPinned && latitude != null && longitude != null ? (
             <span className="inline-flex items-center gap-1.5 font-medium text-[#176B3C]">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Exact GPS Pin Active:{' '}
+              {tr('Exact GPS Pin Active:', 'துல்லிய GPS Pin செயல்பாட்டில்:')}{' '}
               <span className="font-mono font-semibold">
                 {latitude.toFixed(5)}, {longitude.toFixed(5)}
               </span>
             </span>
           ) : (
             <span>
-              No exact GPS pin set yet — distance calculation uses{' '}
-              <strong>{district || 'District'}</strong> fallback.
+              {tr('No exact GPS pin set yet — distance calculation uses', 'துல்லிய GPS Pin இன்னும் இல்லை —')}{' '}
+              <strong>{district || tr('District', 'மாவட்டம்')}</strong>{' '}
+              {tr('fallback.', 'மையம் பயன்படுத்தப்படும்.')}
             </span>
           )}
           <span className="text-[10.5px] text-[#7E8985]">
-            Click anywhere on map or drag marker to adjust
+            {tr('Click anywhere on map or drag marker to adjust', 'Map-ல் எங்கும் தட்டவும் அல்லது Pin-ஐ இழுக்கவும்')}
           </span>
         </div>
       )}
@@ -770,6 +795,7 @@ const DualPinRouteMapCanvas: React.FC<DualPinRouteMapProps> = ({
   onRoadRouteLoaded,
   showDirectionsButton = true,
 }) => {
+  const { tr } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
@@ -975,28 +1001,28 @@ const DualPinRouteMapCanvas: React.FC<DualPinRouteMapProps> = ({
               routeLoading ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[#126B43]" />
-                  <span>Calculating actual driving road route...</span>
+                  <span>{tr('Calculating actual driving road route...', 'சாலை வழித் தூரம் கணக்கிடப்படுகிறது...')}</span>
                 </>
               ) : roadRoute ? (
                 <>
                   <Route className="h-3.5 w-3.5 text-[#126B43]" />
                   <span>
-                    Road route:{' '}
+                    {tr('Road route:', 'சாலை வழி:')}{' '}
                     <strong className="text-[#182329]">
-                      {roadRoute.distanceKm} km (~{roadRoute.durationMinutes} min drive)
+                      {roadRoute.distanceKm} km (~{roadRoute.durationMinutes} {tr('min drive', 'நிமிட பயணம்')})
                     </strong>
                   </span>
                 </>
               ) : (
                 <>
                   <MapPin className="h-3.5 w-3.5 text-[#64716D]" />
-                  <span>Dashed line shows straight-line distance</span>
+                  <span>{tr('Dashed line shows straight-line distance', 'புள்ளிக்கோடு நேர்க்கோட்டுத் தூரத்தைக் காட்டுகிறது')}</span>
                 </>
               )
             ) : (
               <>
                 <MapPin className="h-3.5 w-3.5 text-[#126B43]" />
-                <span>Pinned location coordinates</span>
+                <span>{tr('Pinned location coordinates', 'குறிக்கப்பட்ட GPS இடம்')}</span>
               </>
             )}
           </div>
@@ -1008,7 +1034,9 @@ const DualPinRouteMapCanvas: React.FC<DualPinRouteMapProps> = ({
             className="inline-flex items-center gap-1.5 rounded-md border border-[#C6E6CC] bg-white px-2.5 py-1 font-semibold text-[#126B43] hover:bg-[#F2FAF5]"
           >
             <ExternalLink className="h-3 w-3" />
-            {hasPrimary && hasSecondary ? 'Open in Google Maps' : 'View in Google Maps'}
+            {hasPrimary && hasSecondary
+              ? tr('Open in Google Maps', 'Google Maps-ல் திற')
+              : tr('View in Google Maps', 'Google Maps-ல் பார்க்க')}
           </a>
         </div>
       )}

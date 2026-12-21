@@ -2,9 +2,11 @@ import React from 'react';
 import { ArrowLeft, LogOut, ShieldAlert } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { LanguageToggleButton } from '../../components/common/LanguageToggleButton';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { UserRole } from '../../types';
-import { ROLE_LABELS } from '../../utils/format';
+import { getRoleLabel } from '../../utils/format';
 
 const HOME_BY_ROLE: Record<UserRole, string> = {
   MANAGER_OWNER: '/manager',
@@ -23,6 +25,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
   attemptedPath,
 }) => {
   const { currentUser, logoutSession } = useDemoApp();
+  const { tr, language } = useLanguage();
   const navigate = useNavigate();
 
   const homePath = currentUser ? HOME_BY_ROLE[currentUser.role] : '/login';
@@ -35,13 +38,16 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F8F6] text-[#182329]">
       <header className="border-b border-[#E5E9E6] bg-white px-4 py-3.5 sm:px-6">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
           <BrandLogo to={homePath} />
-          {currentUser && (
-            <span className="rounded-full border border-[#E5E9E6] bg-[#F7F8F6] px-3 py-1 text-[12px] font-medium text-[#182329]">
-              Signed in as {ROLE_LABELS[currentUser.role]}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            <LanguageToggleButton compact />
+            {currentUser && (
+              <span className="hidden sm:inline rounded-full border border-[#E5E9E6] bg-[#F7F8F6] px-3 py-1 text-[12px] font-medium text-[#182329]">
+                {tr('Signed in as', 'தற்போதைய கணக்கு:')} {getRoleLabel(currentUser.role, language)}
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -51,17 +57,23 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
             <ShieldAlert className="h-6 w-6" />
           </div>
           <p className="mt-4 text-[12px] font-semibold uppercase tracking-wider text-[#B83D35]">
-            403 • Access Denied
+            {tr('403 • Access Denied', '403 • அணுகல் மறுக்கப்பட்டது')}
           </p>
-          <h1 className="mt-1 text-[24px] font-bold text-[#182329]">Unauthorised Page Access</h1>
+          <h1 className="mt-1 text-[24px] font-bold text-[#182329]">
+            {tr('Unauthorised Page Access', 'அனுமதியற்ற பக்க அணுகல்')}
+          </h1>
           <p className="mt-2 text-[14px] leading-relaxed text-[#64716D]">
-            The route <span className="font-mono text-[12px] text-[#182329]">{attemptedPath}</span>{' '}
-            is restricted to <strong>{ROLE_LABELS[requiredRole]}</strong> accounts only.
+            {tr('The route', 'இந்தப் பக்கம்')}{' '}
+            <span className="font-mono text-[12px] text-[#182329]">{attemptedPath}</span>{' '}
+            {tr('is restricted to', 'அணுகல்')}{' '}
+            <strong>{getRoleLabel(requiredRole, language)}</strong>{' '}
+            {tr('accounts only.', 'கணக்குகளுக்கு மட்டுமே அனுமதிக்கப்பட்டுள்ளது.')}
             {currentUser && (
               <>
                 {' '}
-                Your active session is signed in as{' '}
-                <strong>{ROLE_LABELS[currentUser.role]}</strong> and cannot view this area.
+                {tr('Your active session is signed in as', 'நீங்கள் தற்போது')}{' '}
+                <strong>{getRoleLabel(currentUser.role, language)}</strong>{' '}
+                {tr('and cannot view this area.', 'கணக்கில் உள்ளதால் இந்தப் பகுதியைப் பார்க்க முடியாது.')}
               </>
             )}
           </p>
@@ -69,12 +81,17 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link to={homePath} className="pg-btn-primary">
               <ArrowLeft className="h-4 w-4" />
-              Go to {currentUser ? ROLE_LABELS[currentUser.role] : 'Login'} Dashboard
+              {currentUser
+                ? tr(
+                    `Go to ${getRoleLabel(currentUser.role, language)} Dashboard`,
+                    `${getRoleLabel(currentUser.role, language)} Dashboard-க்குச் செல்லவும்`,
+                  )
+                : tr('Go to Login', 'Login பக்கத்திற்குச் செல்லவும்')}
             </Link>
             {currentUser && (
               <button type="button" onClick={handleLogout} className="pg-btn-secondary">
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                {tr('Sign Out', 'வெளியேறு (Logout)')}
               </button>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { AppLanguage, getAppLanguage, trText } from '../context/LanguageContext';
 import { MealCategory } from '../types';
 import { getIstClockParts, getIstDateStr, getServerNow } from './serverTime';
 
@@ -48,8 +49,53 @@ export const MEAL_WINDOWS: MealWindowSpec[] = [
   },
 ];
 
-export function getMealWindowSpec(category: MealCategory): MealWindowSpec {
-  return MEAL_WINDOWS.find((m) => m.value === category) ?? MEAL_WINDOWS[1];
+export function getMealWindows(lang: AppLanguage = getAppLanguage()): MealWindowSpec[] {
+  if (lang !== 'ta') return MEAL_WINDOWS;
+  return [
+    {
+      value: 'BREAKFAST',
+      label: trText('Breakfast', 'காலை உணவு'),
+      shortLabel: trText('Breakfast', 'காலை உணவு'),
+      windowLabel: '6:00 AM – 11:00 AM',
+      cutoffMinutes: 11 * 60,
+    },
+    {
+      value: 'LUNCH',
+      label: trText('Lunch', 'மதிய உணவு'),
+      shortLabel: trText('Lunch', 'மதிய உணவு'),
+      windowLabel: '11:30 AM – 4:00 PM',
+      cutoffMinutes: 16 * 60,
+    },
+    {
+      value: 'SNACKS',
+      label: trText('Snacks', 'சிற்றுண்டி'),
+      shortLabel: trText('Snacks', 'சிற்றுண்டி'),
+      windowLabel: trText('Anytime (No time limit)', 'எந்த நேரமும் (நேர வரம்பு இல்லை)'),
+      cutoffMinutes: null,
+    },
+    {
+      value: 'DINNER',
+      label: trText('Dinner', 'இரவு உணவு'),
+      shortLabel: trText('Dinner', 'இரவு உணவு'),
+      windowLabel: '6:30 PM – 11:30 PM',
+      cutoffMinutes: 23 * 60 + 30,
+    },
+    {
+      value: 'ALL_MEALS',
+      label: trText('All Meals / Mixed', 'அனைத்து வேளை / கலவை உணவு'),
+      shortLabel: trText('All Meals', 'அனைத்து வேளை'),
+      windowLabel: trText('Flexible / All Day', 'நாள்பூராவும் நெகிழ்வான நேரம்'),
+      cutoffMinutes: null,
+    },
+  ];
+}
+
+export function getMealWindowSpec(
+  category: MealCategory,
+  lang: AppLanguage = getAppLanguage(),
+): MealWindowSpec {
+  const list = getMealWindows(lang);
+  return list.find((m) => m.value === category) ?? list[1];
 }
 
 export function isSameLocalDate(dateStr?: string | null, now: Date = getServerNow()): boolean {

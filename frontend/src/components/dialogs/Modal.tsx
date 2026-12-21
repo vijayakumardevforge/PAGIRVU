@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface ModalProps {
   open: boolean;
@@ -80,9 +81,10 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   title,
   message,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   tone = 'danger',
 }) => {
+  const { tr } = useLanguage();
   return (
     <Modal open={open} onClose={onClose} title={title} maxWidth="md">
       <div className="flex items-start gap-3">
@@ -101,7 +103,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           onClick={onClose}
           className="rounded-lg border border-[#D8DFDA] bg-white px-4 py-2 text-sm font-medium text-[#46524E] hover:bg-[#F7F8F6]"
         >
-          Cancel
+          {tr('Cancel', 'ரத்து செய்')}
         </button>
         <button
           type="button"
@@ -115,7 +117,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               : 'bg-[#126B43] hover:bg-[#0E5837]'
           }`}
         >
-          {confirmLabel}
+          {confirmLabel ?? tr('Confirm', 'உறுதி செய்')}
         </button>
       </div>
     </Modal>

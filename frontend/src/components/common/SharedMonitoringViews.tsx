@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { usePagination } from '../../hooks/usePagination';
-import { formatCurrency, formatDateTime, formatEnumLabel, ROLE_LABELS } from '../../utils/format';
+import { formatCurrency, formatDateTime, formatEnumLabel, getRoleLabel } from '../../utils/format';
 import { Pagination } from '../common/Pagination';
 import { StatusBadge } from '../common/StatusBadge';
 import {
@@ -13,11 +14,13 @@ import {
 } from '../charts/DashboardCharts';
 
 export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
-  title = 'Platform Audit Logs',
+  title,
 }) => {
   const { state } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const resolvedTitle = title ?? tr('Platform Audit Logs', 'தளத்தின் Audit பதிவுகள்');
 
   const filtered = useMemo(() => {
     return state.auditRecords.filter((rec) => {
@@ -38,9 +41,12 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
     <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-navy-900">{title}</h2>
+          <h2 className="text-base font-semibold text-navy-900">{resolvedTitle}</h2>
           <p className="text-xs text-[#64716D]">
-            Immutable action log capturing actor, target, action, and timestamp (no passwords or secrets stored).
+            {tr(
+              'Immutable action log capturing actor, target, action, and timestamp (no passwords or secrets stored).',
+              'செயல்பாடு, பயனர் மற்றும் நேரத்தைப் பதிவு செய்யும் மாற்ற முடியாத Audit பதிவு (Password எதுவும் சேமிக்கப்படாது).',
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -53,7 +59,7 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search actor or action..."
+              placeholder={tr('Search actor or action...', 'பெயர் அல்லது செயலைத் தேடுக...')}
               className="rounded-lg border border-[#D8DFDA] bg-white py-1.5 pl-8 pr-3 text-sm focus:border-forest-700 focus:outline-none"
             />
           </div>
@@ -65,7 +71,7 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
             }}
             className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-sm focus:border-forest-700 focus:outline-none"
           >
-            <option value="ALL">All Roles</option>
+            <option value="ALL">{tr('All Roles', 'அனைத்து Roles')}</option>
             <option value="MANAGER_OWNER">Manager / Owner</option>
             <option value="ADMIN">Admin</option>
             <option value="PROVIDER">Provider</option>
@@ -78,11 +84,11 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-[#E5E9E6] text-xs font-semibold uppercase tracking-wider text-[#64716D]">
-              <th className="py-2.5 pr-4">Timestamp</th>
-              <th className="py-2.5 pr-4">Actor</th>
+              <th className="py-2.5 pr-4">{tr('Timestamp', 'நேரம்')}</th>
+              <th className="py-2.5 pr-4">{tr('Actor', 'பயனர்')}</th>
               <th className="py-2.5 pr-4">Role</th>
-              <th className="py-2.5 pr-4">Action</th>
-              <th className="py-2.5">Summary</th>
+              <th className="py-2.5 pr-4">{tr('Action', 'செயல்')}</th>
+              <th className="py-2.5">{tr('Summary', 'சுருக்கம்')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F1F5F3]">
@@ -95,7 +101,7 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
                   {rec.actorName}
                 </td>
                 <td className="whitespace-nowrap py-3 pr-4 text-xs text-[#64716D]">
-                  {rec.actorRole === 'SYSTEM' ? 'System' : ROLE_LABELS[rec.actorRole]}
+                  {rec.actorRole === 'SYSTEM' ? 'System' : getRoleLabel(rec.actorRole, language)}
                 </td>
                 <td className="whitespace-nowrap py-3 pr-4">
                   <StatusBadge status="PENDING" label={formatEnumLabel(rec.actionType)} />
@@ -113,6 +119,7 @@ export const SharedAuditLogsView: React.FC<{ title?: string }> = ({
 
 export const SharedReportsPanel: React.FC = () => {
   const { state } = useDemoApp();
+  const { tr } = useLanguage();
   const { addToast } = useToast();
 
   const trendData = useMemo(() => {
@@ -173,25 +180,25 @@ export const SharedReportsPanel: React.FC = () => {
   const orgChartData = useMemo(() => {
     return [
       {
-        name: 'Approved & Active',
+        name: tr('Approved & Active', 'அனுமதிக்கப்பட்ட & Active'),
         value: state.organisations.filter(
           (o) => o.verificationStatus === 'APPROVED' && o.organisationStatus === 'ACTIVE',
         ).length,
       },
       {
-        name: 'Pending Review',
+        name: tr('Pending Review', 'நிலுவையில் உள்ளவை'),
         value: state.organisations.filter((o) => o.verificationStatus === 'PENDING').length,
       },
       {
-        name: 'Rejected',
+        name: tr('Rejected', 'நிராகரிக்கப்பட்டவை'),
         value: state.organisations.filter((o) => o.verificationStatus === 'REJECTED').length,
       },
       {
-        name: 'Suspended / Inactive',
+        name: tr('Suspended / Inactive', 'நிறுத்தப்பட்டவை'),
         value: state.organisations.filter((o) => o.organisationStatus !== 'ACTIVE').length,
       },
     ].filter((x) => x.value > 0);
-  }, [state.organisations]);
+  }, [state.organisations, tr]);
 
   const totalReportedMoney = state.moneyDonations.reduce((s, m) => s + m.reportedAmount, 0);
   const totalConfirmedMoney = state.moneyDonations
@@ -232,8 +239,11 @@ export const SharedReportsPanel: React.FC = () => {
     URL.revokeObjectURL(url);
     addToast({
       type: 'success',
-      title: 'Summary CSV Exported',
-      description: 'Downloaded live Pagirvu monitoring summary report.',
+      title: tr('Summary CSV Exported', 'CSV அறிக்கை பதிவிறக்கம் செய்யப்பட்டது'),
+      description: tr(
+        'Downloaded live Pagirvu monitoring summary report.',
+        'Pagirvu கண்காணிப்பு சுருக்க அறிக்கை பதிவிறக்கப்பட்டது.',
+      ),
     });
   };
 
@@ -242,10 +252,13 @@ export const SharedReportsPanel: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div>
           <h2 className="text-[16px] font-semibold text-[#182329]">
-            Platform Monitoring Summary
+            {tr('Platform Monitoring Summary', 'தள கண்காணிப்பு சுருக்கம்')}
           </h2>
           <p className="mt-0.5 text-[13px] text-[#64716D]">
-            Summarizes confirmed Food and Goods handover receipts alongside donor-reported and NGO-confirmed external money records.
+            {tr(
+              'Summarizes confirmed Food and Goods handover receipts alongside donor-reported and NGO-confirmed external money records.',
+              'உறுதி செய்யப்பட்ட உணவு, பொருள் ஒப்படைப்புகள் மற்றும் Donor-NGO நேரடி பணப் பதிவுகளின் சுருக்கம்.',
+            )}
           </p>
         </div>
         <button
@@ -254,32 +267,38 @@ export const SharedReportsPanel: React.FC = () => {
           className="inline-flex items-center gap-2 rounded-lg border border-[#D8DFDA] bg-white px-3.5 py-2 text-[13px] font-medium text-[#182329] hover:bg-[#F7F8F6] transition-colors"
         >
           <Download className="h-4 w-4 text-[#64716D]" />
-          Export Summary CSV
+          {tr('Export Summary CSV', 'CSV அறிக்கை பதிவிறக்கு')}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <div className="flex items-center justify-between">
-            <p className="text-[12px] font-medium text-[#64716D]">Food Distributed (Confirmed)</p>
+            <p className="text-[12px] font-medium text-[#64716D]">
+              {tr('Food Distributed (Confirmed)', 'விநியோகிக்கப்பட்ட உணவு')}
+            </p>
             <span className="h-2.5 w-2.5 rounded-full bg-[#126B43]" />
           </div>
           <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#126B43] tabular-nums">
-            {totalFoodDistributed} units
+            {totalFoodDistributed} {tr('units', 'பரிமாறல்கள்')}
           </p>
         </div>
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <div className="flex items-center justify-between">
-            <p className="text-[12px] font-medium text-[#64716D]">Goods Distributed (Confirmed)</p>
+            <p className="text-[12px] font-medium text-[#64716D]">
+              {tr('Goods Distributed (Confirmed)', 'விநியோகிக்கப்பட்ட பொருட்கள்')}
+            </p>
             <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />
           </div>
           <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#D97706] tabular-nums">
-            {totalGoodsDistributed} units
+            {totalGoodsDistributed} {tr('units', 'எண்ணிக்கை')}
           </p>
         </div>
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <div className="flex items-center justify-between">
-            <p className="text-[12px] font-medium text-[#64716D]">Donor-Reported Money (All)</p>
+            <p className="text-[12px] font-medium text-[#64716D]">
+              {tr('Donor-Reported Money (All)', 'Donor அறிவித்த பணம் (மொத்தம்)')}
+            </p>
             <span className="h-2.5 w-2.5 rounded-full bg-[#94600A]" />
           </div>
           <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#94600A] tabular-nums">
@@ -288,14 +307,16 @@ export const SharedReportsPanel: React.FC = () => {
         </div>
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-4 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <div className="flex items-center justify-between">
-            <p className="text-[12px] font-medium text-[#64716D]">NGO-Confirmed Money (Verified)</p>
+            <p className="text-[12px] font-medium text-[#64716D]">
+              {tr('NGO-Confirmed Money (Verified)', 'NGO உறுதி செய்த பணம்')}
+            </p>
             <span className="h-2.5 w-2.5 rounded-full bg-[#285D99]" />
           </div>
           <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#285D99] tabular-nums">
             {formatCurrency(totalConfirmedMoney)}
           </p>
           <p className="mt-1 text-[11px] font-medium text-[#B83D35]">
-            Disputed: {formatCurrency(totalDisputedMoney)}
+            {tr('Disputed', 'சர்ச்சைக்குரியது')}: {formatCurrency(totalDisputedMoney)}
           </p>
         </div>
       </div>
@@ -303,13 +324,13 @@ export const SharedReportsPanel: React.FC = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <h3 className="mb-3 text-[15px] font-semibold text-[#182329]">
-            Donation Volume Trends
+            {tr('Donation Volume Trends', 'நன்கொடை அளவு போக்கு')}
           </h3>
           <DonationTrendsChart data={trendData} />
         </div>
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <h3 className="mb-3 text-[15px] font-semibold text-[#182329]">
-            Direct Money: Donor-Reported vs. NGO-Confirmed
+            {tr('Direct Money: Donor-Reported vs. NGO-Confirmed', 'நேரடி பணம்: Donor vs NGO உறுதி')}
           </h3>
           <MoneyComparisonChart data={moneyChartData} />
         </div>
@@ -317,7 +338,7 @@ export const SharedReportsPanel: React.FC = () => {
 
       <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <h3 className="mb-3 text-[15px] font-semibold text-[#182329]">
-          Organisation Verification &amp; Status Breakdown
+          {tr('Organisation Verification & Status Breakdown', 'நிறுவன Verification & Status விவரம்')}
         </h3>
         <OrganisationStatusChart data={orgChartData} />
       </div>

@@ -1,3 +1,5 @@
+import { trText } from '../context/LanguageContext';
+
 export const REGEX_PATTERNS = {
   // At least 5 chars total, >= 3 letters, no 5 identical repeated characters
   organisationName:
@@ -28,12 +30,20 @@ export const REGEX_PATTERNS = {
 export function validateOrganisationName(value: string, isNgo: boolean): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
-    return `${isNgo ? 'Trust / NGO' : 'Organisation / Business'} name is required.`;
+    return trText(
+      `${isNgo ? 'Trust / NGO' : 'Organisation / Business'} name is required.`,
+      `${isNgo ? 'Trust / NGO' : 'நிறுவனம் / வணிக'} பெயர் அவசியம்.`,
+    );
   }
   if (!REGEX_PATTERNS.organisationName.test(trimmed)) {
-    return `Enter a valid ${isNgo ? 'Trust / NGO' : 'Organisation / Business'} name (5–150 characters with letters, e.g., ${
-      isNgo ? 'Annai Charitable Trust' : 'Sri Annapoorna Caterers'
-    }).`;
+    return trText(
+      `Enter a valid ${isNgo ? 'Trust / NGO' : 'Organisation / Business'} name (5–150 characters with letters, e.g., ${
+        isNgo ? 'Annai Charitable Trust' : 'Sri Annapoorna Caterers'
+      }).`,
+      `சரியான ${isNgo ? 'Trust / NGO' : 'நிறுவனம்'} பெயரை உள்ளிடவும் (5–150 எழுத்துகள், எ.கா: ${
+        isNgo ? 'Annai Charitable Trust' : 'Sri Annapoorna Caterers'
+      }).`,
+    );
   }
   return null;
 }
@@ -41,16 +51,29 @@ export function validateOrganisationName(value: string, isNgo: boolean): string 
 export function validateRegistrationNumber(value: string, isNgo: boolean): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
-    return `${
-      isNgo
-        ? 'Trust Deed / Society / NGO Darpan Number'
-        : 'Company / Udyam / FSSAI Registration Number'
-    } is required.`;
+    return trText(
+      `${
+        isNgo
+          ? 'Trust Deed / Society / NGO Darpan Number'
+          : 'Company / Udyam / FSSAI Registration Number'
+      } is required.`,
+      `${
+        isNgo
+          ? 'Trust / Society / NGO Darpan எண்'
+          : 'Company / UDYAM / FSSAI Registration எண்'
+      } அவசியம்.`,
+    );
   }
   if (!REGEX_PATTERNS.registrationNumber.test(trimmed)) {
     return isNgo
-      ? 'Enter a valid Trust / Society / NGO Darpan Number (6–40 characters with at least 4 digits, e.g., TN/2021/0045218).'
-      : 'Enter a valid Registration Number (6–40 characters with at least 4 digits, e.g., UDYAM-TN-02-001122 or FSSAI-TN-12419002001451).';
+      ? trText(
+          'Enter a valid Trust / Society / NGO Darpan Number (6–40 characters with at least 4 digits, e.g., TN/2021/0045218).',
+          'சரியான Trust / Society / NGO Darpan எண்ணை உள்ளிடவும் (6–40 எழுத்துகள், குறைந்தது 4 எண்கள், எ.கா: TN/2021/0045218).',
+        )
+      : trText(
+          'Enter a valid Registration Number (6–40 characters with at least 4 digits, e.g., UDYAM-TN-02-001122 or FSSAI-TN-12419002001451).',
+          'சரியான Registration எண்ணை உள்ளிடவும் (6–40 எழுத்துகள், குறைந்தது 4 எண்கள், எ.கா: UDYAM-TN-02-001122).',
+        );
   }
   return null;
 }
@@ -58,10 +81,13 @@ export function validateRegistrationNumber(value: string, isNgo: boolean): strin
 export function validateAddressOrLocation(value: string, label: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
-    return `${label} is required.`;
+    return trText(`${label} is required.`, `${label} அவசியம்.`);
   }
   if (!REGEX_PATTERNS.addressOrLocation.test(trimmed)) {
-    return `Enter a complete ${label} (at least 10 characters with street/area details, e.g., 15 GST Road, Tambaram, Chennai 600045).`;
+    return trText(
+      `Enter a complete ${label} (at least 10 characters with street/area details, e.g., 15 GST Road, Tambaram, Chennai 600045).`,
+      `முழுமையான ${label} உள்ளிடவும் (தெரு, பகுதி, PIN Code உடன் குறைந்தது 10 எழுத்துகள்).`,
+    );
   }
   return null;
 }
@@ -69,20 +95,29 @@ export function validateAddressOrLocation(value: string, label: string): string 
 export function validatePersonName(value: string, label: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
-    return `${label} is required.`;
+    return trText(`${label} is required.`, `${label} அவசியம்.`);
   }
   if (!REGEX_PATTERNS.personName.test(trimmed)) {
-    return `Enter a valid ${label} (letters only, at least 2 characters, e.g., Selvamani D.).`;
+    return trText(
+      `Enter a valid ${label} (letters only, at least 2 characters, e.g., Selvamani D.).`,
+      `சரியான ${label} உள்ளிடவும் (குறைந்தது 2 எழுத்துகள் மட்டும்).`,
+    );
   }
   return null;
 }
 
 export function validatePasswordStrength(value: string, label = 'Password'): string | null {
   if (!value || value.trim().length === 0) {
-    return `${label} cannot be blank or spaces only.`;
+    return trText(
+      `${label} cannot be blank or spaces only.`,
+      `${label} காலியாக இருக்கக் கூடாது.`,
+    );
   }
   if (value.trim().length < 8 || value.length < 8) {
-    return `${label} must be at least 8 non-space characters long.`;
+    return trText(
+      `${label} must be at least 8 non-space characters long.`,
+      `${label} குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.`,
+    );
   }
   return null;
 }
@@ -90,10 +125,13 @@ export function validatePasswordStrength(value: string, label = 'Password'): str
 export function validateEventName(value: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
-    return 'Event Name is required.';
+    return trText('Event Name is required.', 'நிகழ்வின் பெயர் அவசியம்.');
   }
   if (!REGEX_PATTERNS.eventName.test(trimmed)) {
-    return 'Enter a valid Event Name (at least 4 characters, e.g., Family Wedding Reception).';
+    return trText(
+      'Enter a valid Event Name (at least 4 characters, e.g., Family Wedding Reception).',
+      'சரியான நிகழ்வின் பெயரை உள்ளிடவும் (குறைந்தது 4 எழுத்துகள்).',
+    );
   }
   return null;
 }
@@ -101,10 +139,13 @@ export function validateEventName(value: string): string | null {
 export function validateEmailFormat(value: string, label: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
-    return `${label} is required.`;
+    return trText(`${label} is required.`, `${label} அவசியம்.`);
   }
   if (!REGEX_PATTERNS.email.test(trimmed)) {
-    return `Enter a valid ${label} (e.g., name@organisation.org).`;
+    return trText(
+      `Enter a valid ${label} (e.g., name@organisation.org).`,
+      `சரியான ${label} உள்ளிடவும் (எ.கா: name@organisation.org).`,
+    );
   }
   return null;
 }
@@ -112,7 +153,7 @@ export function validateEmailFormat(value: string, label: string): string | null
 export function validatePhoneFormat(value: string, label: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
-    return `${label} is required.`;
+    return trText(`${label} is required.`, `${label} அவசியம்.`);
   }
   const digits = trimmed.replace(/\D/g, '');
   if (
@@ -121,7 +162,10 @@ export function validatePhoneFormat(value: string, label: string): string | null
     digits.length > 15 ||
     /^(\d)\1+$/.test(digits)
   ) {
-    return `Enter a valid ${label} (10–15 digits, e.g., +91 98400 11220).`;
+    return trText(
+      `Enter a valid ${label} (10–15 digits, e.g., +91 98400 11220).`,
+      `சரியான ${label} உள்ளிடவும் (10–15 எண்கள், எ.கா: +91 98400 11220).`,
+    );
   }
   return null;
 }
@@ -143,27 +187,46 @@ export function getTrustPaymentFieldErrors(
 ): Partial<Record<TrustPaymentFieldKey, string>> {
   const errors: Partial<Record<TrustPaymentFieldKey, string>> = {};
   if (!REGEX_PATTERNS.bankOrBranchName.test(values.bankName.trim())) {
-    errors.bankName = 'Enter a valid Bank Name (at least 3 characters, e.g., Canara Bank).';
+    errors.bankName = trText(
+      'Enter a valid Bank Name (at least 3 characters, e.g., Canara Bank).',
+      'சரியான Bank பெயரை உள்ளிடவும் (குறைந்தது 3 எழுத்துகள்).',
+    );
   }
   if (!REGEX_PATTERNS.bankOrBranchName.test(values.branchName.trim())) {
-    errors.branchName = 'Enter a valid Branch Name (at least 3 characters, e.g., Tambaram).';
+    errors.branchName = trText(
+      'Enter a valid Branch Name (at least 3 characters, e.g., Tambaram).',
+      'சரியான Branch பெயரை உள்ளிடவும் (குறைந்தது 3 எழுத்துகள்).',
+    );
   }
   if (!REGEX_PATTERNS.bankOrBranchName.test(values.accountHolderName.trim())) {
-    errors.accountHolderName =
-      'Enter a valid Account Holder Name (at least 3 characters, e.g., Annai Charitable Trust).';
+    errors.accountHolderName = trText(
+      'Enter a valid Account Holder Name (at least 3 characters, e.g., Annai Charitable Trust).',
+      'சரியான Account Holder பெயரை உள்ளிடவும் (குறைந்தது 3 எழுத்துகள்).',
+    );
   }
   if (!REGEX_PATTERNS.bankAccountNumber.test(values.accountNumber.trim())) {
-    errors.accountNumber = 'Account Number must contain 6 to 22 digits only.';
+    errors.accountNumber = trText(
+      'Account Number must contain 6 to 22 digits only.',
+      'Account Number 6 முதல் 22 எண்கள் மட்டுமே இருக்க வேண்டும்.',
+    );
   }
   if (!REGEX_PATTERNS.ifscCode.test(values.ifscCode.trim())) {
-    errors.ifscCode = 'Enter a valid 11-character IFSC Code (e.g., CNRB0000945).';
+    errors.ifscCode = trText(
+      'Enter a valid 11-character IFSC Code (e.g., CNRB0000945).',
+      'சரியான 11-எழுத்து IFSC Code உள்ளிடவும் (எ.கா: CNRB0000945).',
+    );
   }
   if (!REGEX_PATTERNS.upiId.test(values.upiId.trim())) {
-    errors.upiId = 'Enter a valid UPI ID (for example: trustname@cnrb).';
+    errors.upiId = trText(
+      'Enter a valid UPI ID (for example: trustname@cnrb).',
+      'சரியான UPI ID உள்ளிடவும் (எ.கா: trustname@cnrb).',
+    );
   }
   if (values.officialDonationInstructions.trim().length < 8) {
-    errors.officialDonationInstructions =
-      'Enter clear Donation Payment Instructions (at least 8 characters).';
+    errors.officialDonationInstructions = trText(
+      'Enter clear Donation Payment Instructions (at least 8 characters).',
+      'தெளிவான பண நன்கொடை வழிமுறைகளை உள்ளிடவும் (குறைந்தது 8 எழுத்துகள்).',
+    );
   }
   return errors;
 }

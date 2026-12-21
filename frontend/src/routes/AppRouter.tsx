@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { useDemoApp } from '../context/DemoAppContext';
+import { useLanguage } from '../context/LanguageContext';
 import { DashboardLayout } from '../layouts/DashboardLayout/DashboardLayout';
 import { PublicLayout } from '../layouts/PublicLayout/PublicLayout';
 import { UserRole } from '../types';
@@ -87,6 +88,7 @@ const RequireRole: React.FC<{ role: UserRole; children: React.ReactElement }> = 
   children,
 }) => {
   const { currentUser, isInitializing, sessionError, refreshWorkspace, logoutSession } = useDemoApp();
+  const { tr } = useLanguage();
   const location = useLocation();
 
   if (isInitializing) {
@@ -95,9 +97,14 @@ const RequireRole: React.FC<{ role: UserRole; children: React.ReactElement }> = 
         <div className="flex flex-col items-center gap-3 rounded-[10px] border border-[#E5E9E6] bg-white px-8 py-7 text-center shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <Loader2 className="h-7 w-7 animate-spin text-[#126B43]" />
           <div>
-            <p className="text-sm font-semibold text-[#182329]">Restoring Pagirvu Session</p>
+            <p className="text-sm font-semibold text-[#182329]">
+              {tr('Restoring Pagirvu Session', 'Pagirvu அமர்வு மீட்டெடுக்கப்படுகிறது')}
+            </p>
             <p className="mt-0.5 text-xs text-[#64716D]">
-              Loading your workspace permissions and live records...
+              {tr(
+                'Loading your workspace permissions and live records...',
+                'உங்கள் பணியிட அனுமதிகள் மற்றும் நேரடிப் பதிவுகள் ஏற்றப்படுகின்றன...',
+              )}
             </p>
           </div>
         </div>
@@ -110,10 +117,15 @@ const RequireRole: React.FC<{ role: UserRole; children: React.ReactElement }> = 
       <div className="flex min-h-screen items-center justify-center bg-[#F7F8F6] px-4">
         <div className="w-full max-w-md rounded-[10px] border border-[#E5E9E6] bg-white p-6 text-center shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-4">
           <div>
-            <p className="text-base font-semibold text-[#182329]">Unable to Sync Workspace</p>
+            <p className="text-base font-semibold text-[#182329]">
+              {tr('Unable to Sync Workspace', 'பணியிடத்தை ஒத்திசைக்க முடியவில்லை')}
+            </p>
             <p className="mt-1 text-xs text-[#64716D]">
-              {sessionError} Your login session is still saved — click Retry if the server was
-              waking up.
+              {sessionError}{' '}
+              {tr(
+                'Your login session is still saved — click Retry if the server was waking up.',
+                'உங்கள் Login அமர்வு இன்னும் சேமிக்கப்பட்டுள்ளது — சேவையகம் தொடங்கிக் கொண்டிருந்தால் மீண்டும் முயற்சிக்கவும்.',
+              )}
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
@@ -123,14 +135,14 @@ const RequireRole: React.FC<{ role: UserRole; children: React.ReactElement }> = 
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Retry Connection
+              {tr('Retry Connection', 'மீண்டும் இணை')}
             </button>
             <button
               type="button"
               onClick={() => void logoutSession()}
               className="rounded-lg border border-[#D8DFDA] bg-white px-4 py-2 text-xs font-medium text-[#182329] hover:bg-[#F7F8F6]"
             >
-              Sign In Again
+              {tr('Sign In Again', 'மீண்டும் Login செய்')}
             </button>
           </div>
         </div>

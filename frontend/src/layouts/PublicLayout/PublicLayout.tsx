@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { LanguageToggleButton } from '../../components/common/LanguageToggleButton';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { UserRole } from '../../types';
 
 const ROLE_HOME: Record<UserRole, string> = {
@@ -13,16 +15,17 @@ const ROLE_HOME: Record<UserRole, string> = {
 };
 
 const NAV_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/about', label: 'About' },
-  { to: '/how-it-works', label: 'How It Works' },
-  { to: '/help', label: 'Help / FAQ' },
-  { to: '/contact', label: 'Contact' },
+  { to: '/', label: 'Home', labelTa: 'முகப்பு' },
+  { to: '/about', label: 'About', labelTa: 'எங்களைப் பற்றி' },
+  { to: '/how-it-works', label: 'How It Works', labelTa: 'செயல்முறை' },
+  { to: '/help', label: 'Help / FAQ', labelTa: 'உதவி / FAQ' },
+  { to: '/contact', label: 'Contact', labelTa: 'தொடர்பு' },
 ];
 
 export const PublicLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { currentUser } = useDemoApp();
+  const { tr } = useLanguage();
   const location = useLocation();
 
   useEffect(() => {
@@ -58,18 +61,19 @@ export const PublicLayout: React.FC = () => {
                   }`
                 }
               >
-                {link.label}
+                {tr(link.label, link.labelTa)}
               </NavLink>
             ))}
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
+            <LanguageToggleButton />
             {currentUser ? (
               <Link
                 to={ROLE_HOME[currentUser.role]}
                 className="rounded-lg bg-[#126B43] px-4 py-2 text-sm font-medium text-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] hover:bg-[#0E5837] transition-colors"
               >
-                Open Dashboard
+                {tr('Open Dashboard', 'Dashboard திறக்க')}
               </Link>
             ) : (
               <>
@@ -83,21 +87,24 @@ export const PublicLayout: React.FC = () => {
                   to="/register"
                   className="rounded-lg bg-[#126B43] px-4 py-2 text-sm font-medium text-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] hover:bg-[#0E5837] transition-colors"
                 >
-                  Register Organisation
+                  {tr('Register Organisation', 'நிறுவனம் பதிவு செய்க')}
                 </Link>
               </>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileOpen}
-            className="rounded-lg p-2 text-[#64716D] hover:bg-[#F1F5F3] active:scale-95 transition-all duration-150 md:hidden"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex items-center gap-2 md:hidden">
+            <LanguageToggleButton compact />
+            <button
+              type="button"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileOpen}
+              className="rounded-lg p-2 text-[#64716D] hover:bg-[#F1F5F3] active:scale-95 transition-all duration-150"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         <div
@@ -124,7 +131,7 @@ export const PublicLayout: React.FC = () => {
                       }`
                     }
                   >
-                    {link.label}
+                    {tr(link.label, link.labelTa)}
                   </NavLink>
                 ))}
                 <div className="mt-2 flex flex-col gap-2 border-t border-[#F1F5F3] pt-3">
@@ -135,7 +142,7 @@ export const PublicLayout: React.FC = () => {
                       onClick={() => setMobileOpen(false)}
                       className="rounded-lg bg-[#126B43] px-4 py-2.5 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
                     >
-                      Open Dashboard
+                      {tr('Open Dashboard', 'Dashboard திறக்க')}
                     </Link>
                   ) : (
                     <>
@@ -153,7 +160,7 @@ export const PublicLayout: React.FC = () => {
                         onClick={() => setMobileOpen(false)}
                         className="rounded-lg bg-[#126B43] px-4 py-2 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
                       >
-                        Register Organisation
+                        {tr('Register Organisation', 'நிறுவனம் பதிவு செய்க')}
                       </Link>
                     </>
                   )}
@@ -174,68 +181,81 @@ export const PublicLayout: React.FC = () => {
             <div className="md:col-span-2">
               <BrandLogo dark />
               <p className="mt-3 max-w-md text-sm leading-relaxed text-[#7E8985]">
-                Pagirvu – Food and Essential Resource Donation Management Platform. Connecting
-                approved providers with verified charitable trusts and NGOs through transparent
-                coordination, direct handovers, and auditable confirmation records.
+                {tr(
+                  'Pagirvu – Food and Essential Resource Donation Management Platform. Connecting approved providers with verified charitable trusts and NGOs through transparent coordination, direct handovers, and auditable confirmation records.',
+                  'Pagirvu – உணவு மற்றும் அத்தியாவசியப் பொருட்கள் நன்கொடை மேலாண்மை தளம். அனுமதிக்கப்பட்ட Providers / Donors மற்றும் சரிபார்க்கப்பட்ட Trust / NGOs இடையே நேரடி ஒப்படைப்பு மற்றும் வெளிப்படையான பதிவுகளுடன் இணைக்கிறது.',
+                )}
               </p>
               <p className="mt-3 text-xs text-[#9EE0A8]">
-                Direct Organisation-to-NGO Coordination: Providers deliver directly to verified trusts;
-                optional monetary transfers happen strictly outside Pagirvu.
+                {tr(
+                  'Direct Organisation-to-NGO Coordination: Providers deliver directly to verified trusts; optional monetary transfers happen strictly outside Pagirvu.',
+                  'நேரடி Provider–NGO ஒருங்கிணைப்பு: Providers நேரடியாக Verified Trusts-க்கு வழங்குவார்கள்; பணப் பரிமாற்றங்கள் Pagirvu-க்கு வெளியே மட்டுமே நடைபெறும்.',
+                )}
               </p>
             </div>
             <div>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-white">
-                Platform
+                {tr('Platform', 'தளம்')}
               </h4>
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
                   <Link to="/about" className="hover:text-white">
-                    About Pagirvu
+                    {tr('About Pagirvu', 'Pagirvu பற்றி')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/how-it-works" className="hover:text-white">
-                    How It Works
+                    {tr('How It Works', 'எப்படி செயல்படுகிறது')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/help" className="hover:text-white">
-                    Help &amp; FAQ
+                    {tr('Help & FAQ', 'உதவி & FAQ')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/policy" className="hover:text-white">
-                    Safety &amp; Policy
+                    {tr('Safety & Policy', 'பாதுகாப்பு & கொள்கை')}
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
               <h4 className="text-xs font-semibold uppercase tracking-wider text-white">
-                Organisation Access
+                {tr('Organisation Access', 'நிறுவன அணுகல்')}
               </h4>
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
                   <Link to="/login" className="hover:text-white">
-                    Portal Login
+                    {tr('Portal Login', 'Portal Login')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/register" className="hover:text-white">
-                    Register Provider / NGO
+                    {tr('Register Provider / NGO', 'Provider / NGO பதிவு செய்க')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/contact" className="hover:text-white">
-                    Contact Support
+                    {tr('Contact Support', 'தொடர்பு கொள்ள')}
                   </Link>
                 </li>
               </ul>
             </div>
           </div>
           <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-[#174E43] pt-6 text-xs text-[#7E8985] sm:flex-row">
-            <span>© 2026 Pagirvu – Food and Essential Resource Donation Management Platform</span>
-            <span>Tamil Nadu Organisation-to-NGO Coordination Platform</span>
+            <span>
+              {tr(
+                '© 2026 Pagirvu – Food and Essential Resource Donation Management Platform',
+                '© 2026 Pagirvu – உணவு மற்றும் அத்தியாவசியப் பொருள் நன்கொடை தளம்',
+              )}
+            </span>
+            <span>
+              {tr(
+                'Tamil Nadu Organisation-to-NGO Coordination Platform',
+                'தமிழ்நாடு Provider–NGO நேரடி ஒருங்கிணைப்பு தளம்',
+              )}
+            </span>
           </div>
         </div>
       </footer>

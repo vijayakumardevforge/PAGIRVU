@@ -15,8 +15,10 @@ import { OrgStatusGateBanner } from '../../components/common/OrgStatusGateBanner
 import { StatCard } from '../../components/common/StatCard';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   formatDate,
+  formatQuantityUnit,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
@@ -24,6 +26,7 @@ import {
 
 export const NgoDashboard: React.FC = () => {
   const { state, currentOrganisation, currentUser } = useDemoApp();
+  const { tr, language } = useLanguage();
   const orgId = currentOrganisation?.id ?? '';
 
   const availableFoodOffers = state.foodDonations.filter((f) => {
@@ -95,7 +98,7 @@ export const NgoDashboard: React.FC = () => {
         id: r.id,
         kind: 'FOOD' as const,
         title: r.title,
-        qty: `${r.requiredQuantity} ${r.quantityUnit}`,
+        qty: `${r.requiredQuantity} ${formatQuantityUnit(r.quantityUnit, language)}`,
         status: r.status,
         date: r.requiredDate,
         to: '/ngo/food-requirements',
@@ -106,7 +109,7 @@ export const NgoDashboard: React.FC = () => {
         id: r.id,
         kind: 'GOODS' as const,
         title: r.itemName,
-        qty: `${r.requiredQuantity} ${r.quantityUnit}`,
+        qty: `${r.requiredQuantity} ${formatQuantityUnit(r.quantityUnit, language)}`,
         status: r.status,
         date: r.requiredByDate,
         to: '/ngo/goods-requirements',
@@ -119,7 +122,7 @@ export const NgoDashboard: React.FC = () => {
       kind: 'FOOD' as const,
       title: f.foodName,
       providerId: f.providerOrganisationId,
-      remaining: `${getFoodRemainingQuantity(f, state.foodDonationRequests)} ${f.quantityUnit}`,
+      remaining: `${getFoodRemainingQuantity(f, state.foodDonationRequests)} ${formatQuantityUnit(f.quantityUnit, language)}`,
       date: f.lastConsumptionDatetime,
       status: getEffectiveFoodStatus(f, state.foodDonationRequests),
       to: '/ngo/available-food',
@@ -129,7 +132,7 @@ export const NgoDashboard: React.FC = () => {
       kind: 'GOODS' as const,
       title: g.itemName,
       providerId: g.providerOrganisationId,
-      remaining: `${getGoodsRemainingQuantity(g, state.goodsDonationRequests)} ${g.quantityUnit}`,
+      remaining: `${getGoodsRemainingQuantity(g, state.goodsDonationRequests)} ${formatQuantityUnit(g.quantityUnit, language)}`,
       date: g.availabilityDate,
       status: g.status,
       to: '/ngo/available-goods',
@@ -146,21 +149,25 @@ export const NgoDashboard: React.FC = () => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-[26px] font-bold tracking-tight text-[#182329]">
-            Welcome back, {firstName}
+            {tr(`Welcome back, ${firstName}`, `நல்வரவு, ${firstName}`)}
           </h1>
           <p className="mt-0.5 text-[14px] text-[#64716D]">
-            {currentOrganisation?.name ?? 'NGO / Trust'} · Request available offers, publish requirements, confirm receipts, and log beneficiary distributions.
+            {currentOrganisation?.name ?? 'NGO / Trust'} ·{' '}
+            {tr(
+              'Request available offers, publish requirements, confirm receipts, and log beneficiary distributions.',
+              'கிடைக்கும் வழங்கல்களைக் கோரவும், தேவைகளை வெளியிடவும், ரசீதுகளை உறுதிப்படுத்தி பயனாளி விநியோகங்களைப் பதிவு செய்யவும்.',
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link to="/ngo/available-food" className="pg-btn-primary">
             <Search className="h-4 w-4" />
-            Browse Food Offers
+            {tr('Browse Food Offers', 'உணவு வழங்கல்களைப் பார்')}
           </Link>
           <Link to="/ngo/food-requirements" className="pg-btn-secondary">
             <ClipboardList className="h-4 w-4 text-[#126B43]" />
-            Publish Need
+            {tr('Publish Need', 'தேவையைப் பதிவிடு')}
           </Link>
         </div>
       </div>
@@ -170,33 +177,33 @@ export const NgoDashboard: React.FC = () => {
       {/* 4 Focused KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Available Offers"
+          title={tr('Available Offers', 'கிடைக்கும் உதவிகள்')}
           value={availableFoodOffers.length + availableGoodsOffers.length}
-          subtitle={`${availableFoodOffers.length} Food · ${availableGoodsOffers.length} Goods`}
+          subtitle={`${availableFoodOffers.length} ${tr('Food', 'உணவு')} · ${availableGoodsOffers.length} ${tr('Goods', 'பொருட்கள்')}`}
           icon={UtensilsCrossed}
           tone="forest"
           to="/ngo/available-food"
         />
         <StatCard
-          title="Incoming &amp; Receipts"
+          title={tr('Incoming & Receipts', 'வருபவை & ரசீதுகள்')}
           value={incomingOffersCount + awaitingReceiptsCount}
-          subtitle={`${incomingOffersCount} incoming · ${awaitingReceiptsCount} receipt confirmation`}
+          subtitle={`${incomingOffersCount} ${tr('incoming', 'வரவு')} · ${awaitingReceiptsCount} ${tr('receipt confirmation', 'ரசீது உறுதி')}`}
           icon={PackageCheck}
           tone="amber"
           to="/ngo/handover-confirmation"
         />
         <StatCard
-          title="Money Reports to Verify"
+          title={tr('Money Reports to Verify', 'நிதி சரிபார்ப்புகள்')}
           value={pendingMoneyReports}
-          subtitle="Direct bank / UPI reports"
+          subtitle={tr('Direct bank / UPI reports', 'நேரடி Bank / UPI பதிவுகள்')}
           icon={IndianRupee}
           tone="sky"
           to="/ngo/money"
         />
         <StatCard
-          title="Distributed to Beneficiaries"
+          title={tr('Distributed to Beneficiaries', 'பயனாளி விநியோகம்')}
           value={distributedUnits}
-          subtitle="Total Food &amp; Goods units logged"
+          subtitle={tr('Total Food & Goods units logged', 'மொத்த உணவு & பொருட்கள்')}
           icon={Users}
           tone="navy"
           to="/ngo/distribution"
@@ -210,10 +217,13 @@ export const NgoDashboard: React.FC = () => {
           <div className="flex items-center justify-between border-b border-[#E5E9E6] px-5 py-4">
             <div>
               <h2 className="text-[16px] font-semibold text-[#182329]">
-                Available Offers (Requestable)
+                {tr('Available Offers (Requestable)', 'கிடைக்கும் வழங்கல்கள் (கோரக்கூடியவை)')}
               </h2>
               <p className="text-[12px] text-[#64716D]">
-                Verified non-expired Food and Goods listings ready for NGO request
+                {tr(
+                  'Verified non-expired Food and Goods listings ready for NGO request',
+                  'NGO கோரிக்கைக்கு தயாராக உள்ள சரிபார்க்கப்பட்ட, காலாவதியாகாத உணவு & பொருட்கள்',
+                )}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -221,13 +231,13 @@ export const NgoDashboard: React.FC = () => {
                 to="/ngo/available-food"
                 className="text-[12px] font-semibold text-[#126B43] hover:underline"
               >
-                Food ({availableFoodOffers.length})
+                {tr('Food', 'உணவு')} ({availableFoodOffers.length})
               </Link>
               <Link
                 to="/ngo/available-goods"
                 className="text-[12px] font-semibold text-[#D97706] hover:underline"
               >
-                Goods ({availableGoodsOffers.length})
+                {tr('Goods', 'பொருட்கள்')} ({availableGoodsOffers.length})
               </Link>
             </div>
           </div>
@@ -236,19 +246,25 @@ export const NgoDashboard: React.FC = () => {
             <div className="p-6 text-[13px] text-[#64716D]">
               {currentOrganisation?.verificationStatus === 'APPROVED' &&
               currentOrganisation?.organisationStatus === 'ACTIVE'
-                ? 'No active non-expired Food or Goods offers available right now. You can publish NGO requirements to notify verified Providers.'
-                : 'Available Food and Goods offers remain hidden until your Trust / NGO verification is approved by an Admin.'}
+                ? tr(
+                    'No active non-expired Food or Goods offers available right now. You can publish NGO requirements to notify verified Providers.',
+                    'தற்போது செயலில் உள்ள உணவு அல்லது பொருட்கள் வழங்கல்கள் இல்லை. சரிபார்க்கப்பட்ட Providers-க்கு அறிவிக்க NGO தேவைகளைப் பதிவிடலாம்.',
+                  )
+                : tr(
+                    'Available Food and Goods offers remain hidden until your Trust / NGO verification is approved by an Admin.',
+                    'Admin உங்கள் Trust / NGO Verification-ஐ அங்கீகரிக்கும் வரை கிடைக்கும் உணவு மற்றும் பொருட்கள் மறைக்கப்பட்டிருக்கும்.',
+                  )}
             </div>
           ) : (
             <div className="overflow-x-auto flex-1">
               <table className="w-full text-left text-[13px]">
                 <thead className="pg-table-head">
                   <tr>
-                    <th className="px-5 py-3 font-semibold">Offer</th>
-                    <th className="px-5 py-3 font-semibold">Remaining</th>
-                    <th className="px-5 py-3 font-semibold">Consume / Avail</th>
+                    <th className="px-5 py-3 font-semibold">{tr('Offer', 'வழங்கல்')}</th>
+                    <th className="px-5 py-3 font-semibold">{tr('Remaining', 'மீதம்')}</th>
+                    <th className="px-5 py-3 font-semibold">{tr('Consume / Avail', 'கெடு / தேதி')}</th>
                     <th className="px-5 py-3 font-semibold">Status</th>
-                    <th className="px-5 py-3 text-right font-semibold">Discover</th>
+                    <th className="px-5 py-3 text-right font-semibold">{tr('Discover', 'பார்')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F3]">
@@ -263,7 +279,7 @@ export const NgoDashboard: React.FC = () => {
                                 : 'bg-[#FFF0D2] text-[#94600A]'
                             }`}
                           >
-                            {item.kind}
+                            {item.kind === 'FOOD' ? tr('FOOD', 'உணவு') : tr('GOODS', 'பொருட்கள்')}
                           </span>
                           <div className="min-w-0">
                             <div className="font-semibold text-[#182329] truncate max-w-[180px]">
@@ -289,7 +305,7 @@ export const NgoDashboard: React.FC = () => {
                           to={item.to}
                           className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#126B43] hover:underline"
                         >
-                          Inspect
+                          {tr('Inspect', 'பார்')}
                           <ChevronRight className="h-3.5 w-3.5" />
                         </Link>
                       </td>
@@ -305,7 +321,7 @@ export const NgoDashboard: React.FC = () => {
         <div className="xl:col-span-5 flex flex-col gap-5">
           <section className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] space-y-3">
             <h2 className="text-[15px] font-semibold text-[#182329]">
-              Confirmations &amp; Incoming Actions
+              {tr('Confirmations & Incoming Actions', 'உறுதிப்படுத்தல்கள் & வரும் செயல்கள்')}
             </h2>
 
             <Link
@@ -318,9 +334,11 @@ export const NgoDashboard: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[13px] font-semibold text-[#182329]">
-                    Confirm Handed-Over Receipts ({awaitingReceiptsCount})
+                    {tr('Confirm Handed-Over Receipts', 'ஒப்படைக்கப்பட்ட ரசீதுகளை உறுதிசெய்')} ({awaitingReceiptsCount})
                   </div>
-                  <div className="text-[11px] text-[#64716D]">Record received qty &amp; flag discrepancies</div>
+                  <div className="text-[11px] text-[#64716D]">
+                    {tr('Record received qty & flag discrepancies', 'பெற்ற அளவைப் பதிவுசெய்து முரண்பாடுகளைக் குறிக்கவும்')}
+                  </div>
                 </div>
               </div>
               <ArrowRight className="h-4 w-4 text-[#64716D]" />
@@ -336,9 +354,11 @@ export const NgoDashboard: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[13px] font-semibold text-[#182329]">
-                    Provider Proposals ({incomingOffersCount})
+                    {tr('Provider Proposals', 'Provider பரிந்துரைகள்')} ({incomingOffersCount})
                   </div>
-                  <div className="text-[11px] text-[#64716D]">Accept or revise provider offers</div>
+                  <div className="text-[11px] text-[#64716D]">
+                    {tr('Accept or revise provider offers', 'Provider வழங்கல்களை ஏற்கவும் அல்லது திருத்தவும்')}
+                  </div>
                 </div>
               </div>
               <ArrowRight className="h-4 w-4 text-[#64716D]" />
@@ -354,9 +374,11 @@ export const NgoDashboard: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[13px] font-semibold text-[#182329]">
-                    Verify Direct Money Reports ({pendingMoneyReports})
+                    {tr('Verify Direct Money Reports', 'நேரடி நிதி பதிவுகளைச் சரிபார்')} ({pendingMoneyReports})
                   </div>
-                  <div className="text-[11px] text-[#64716D]">Confirm or dispute external transfers</div>
+                  <div className="text-[11px] text-[#64716D]">
+                    {tr('Confirm or dispute external transfers', 'வெளிப்புற பணப் பரிமாற்றங்களை உறுதிசெய் அல்லது மறுக்கவும்')}
+                  </div>
                 </div>
               </div>
               <ArrowRight className="h-4 w-4 text-[#64716D]" />
@@ -365,12 +387,14 @@ export const NgoDashboard: React.FC = () => {
 
           <section className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold text-[#182329]">My Active Requirements</h2>
+              <h2 className="text-[15px] font-semibold text-[#182329]">
+                {tr('My Active Requirements', 'எனது செயல்பாட்டில் உள்ள தேவைகள்')}
+              </h2>
               <Link
                 to="/ngo/distribution"
                 className="text-[12px] font-semibold text-[#126B43] hover:underline"
               >
-                Distributions →
+                {tr('Distributions →', 'விநியோகங்கள் →')}
               </Link>
             </div>
             <div className="space-y-2">
@@ -385,14 +409,16 @@ export const NgoDashboard: React.FC = () => {
                       {req.title}
                     </div>
                     <div className="text-[11px] text-[#64716D]">
-                      {req.kind} · {req.qty} · {formatDate(req.date)}
+                      {req.kind === 'FOOD' ? tr('Food', 'உணவு') : tr('Goods', 'பொருட்கள்')} · {req.qty} · {formatDate(req.date)}
                     </div>
                   </div>
                   <StatusBadge status={req.status} />
                 </Link>
               ))}
               {myPublishedReqs.length === 0 && (
-                <p className="text-[12px] text-[#64716D]">No requirements published yet.</p>
+                <p className="text-[12px] text-[#64716D]">
+                  {tr('No requirements published yet.', 'இன்னும் தேவைகள் எதுவும் பதிவிடப்படவில்லை.')}
+                </p>
               )}
             </div>
           </section>

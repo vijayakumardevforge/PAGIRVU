@@ -9,11 +9,15 @@ import { VerificationLockedCard } from '../../components/common/VerificationLock
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { FoodRequirement, GoodsRequirement } from '../../types';
 import {
   blockInvalidIntegerKeys,
   formatDate,
+  formatGoodsCategoryLabel,
+  formatMealCategoryLabel,
+  formatQuantityUnit,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
   isFoodExpired,
@@ -23,6 +27,7 @@ import {
 
 export const ProviderNgoRequirementsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [catTab, setCatTab] = useState<'FOOD' | 'GOODS'>('FOOD');
   const [locationFilter, setLocationFilter] = useState('');
 
@@ -99,15 +104,24 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Published NGO Requirements"
-        description="Browse Food and Goods requirements published by verified NGOs and respond by linking one of your compatible published listings."
+        title={tr('Published NGO Requirements', 'வெளியிடப்பட்ட NGO தேவைகள்')}
+        description={tr(
+          'Browse Food and Goods requirements published by verified NGOs and respond by linking one of your compatible published listings.',
+          'சரிபார்க்கப்பட்ட NGO-க்கள் வெளியிட்ட உணவு மற்றும் பொருட்கள் தேவைகளைப் பார்த்து, உங்கள் பொருத்தமான பட்டியலை இணைத்துப் பதிலளிக்கவும்.',
+        )}
       />
       <OrgStatusGateBanner />
 
       {!canDonate ? (
         <VerificationLockedCard
-          title="NGO Requirements Locked Until Admin Verification"
-          description="Published NGO requirements remain hidden while your Provider verification status is pending or inactive. You can view and respond to requirements once an Admin approves your account."
+          title={tr(
+            'NGO Requirements Locked Until Admin Verification',
+            'Admin Verification வரை NGO தேவைகள் பூட்டப்பட்டுள்ளன',
+          )}
+          description={tr(
+            'Published NGO requirements remain hidden while your Provider verification status is pending or inactive. You can view and respond to requirements once an Admin approves your account.',
+            'உங்கள் Provider Verification நிலை Pending அல்லது செயலிழந்ததாக இருக்கும் வரை வெளியிடப்பட்ட NGO தேவைகள் மறைக்கப்பட்டிருக்கும். Admin உங்கள் கணக்கை அங்கீகரித்த பிறகு பார்க்கவும் பதிலளிக்கவும் முடியும்.',
+          )}
           profilePath="/provider/profile"
         />
       ) : (
@@ -123,7 +137,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 : 'border border-[#E5E9E6] bg-white text-[#46524E]'
             }`}
           >
-            Food Requirements ({state.foodRequirements.length})
+            {tr('Food Requirements', 'உணவு தேவைகள்')} ({state.foodRequirements.length})
           </button>
           <button
             type="button"
@@ -134,7 +148,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 : 'border border-[#E5E9E6] bg-white text-[#46524E]'
             }`}
           >
-            Goods Requirements ({state.goodsRequirements.length})
+            {tr('Goods Requirements', 'பொருட்கள் தேவைகள்')} ({state.goodsRequirements.length})
           </button>
         </div>
 
@@ -142,7 +156,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
           type="text"
           value={locationFilter}
           onChange={(e) => setLocationFilter(e.target.value)}
-          placeholder="Filter by location..."
+          placeholder={tr('Filter by location...', 'இடம் மூலம் வடிகட்டுக...')}
           className="rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-xs"
         />
       </div>
@@ -185,6 +199,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
             })
             .map((req) => {
               const ngoOrg = getNgoOrg(req.ngoOrganisationId);
+              const unitLabel = formatQuantityUnit(req.quantityUnit, language);
               return (
               <div
                 key={req.id}
@@ -202,10 +217,14 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 <p className="text-xs text-[#64716D]">{req.notes}</p>
                 <div className="flex flex-wrap gap-3 text-xs text-[#64716D]">
                   <span>
-                    Needed: <strong>{req.requiredQuantity} {req.quantityUnit}</strong>
+                    {tr('Needed:', 'தேவை:')} <strong>{req.requiredQuantity} {unitLabel}</strong>
                   </span>
-                  <span>Meal: {req.mealCategory}</span>
-                  <span>Date: {formatDate(req.requiredDate)}</span>
+                  <span>
+                    {tr('Meal:', 'உணவு நேரம்:')} {formatMealCategoryLabel(req.mealCategory, language)}
+                  </span>
+                  <span>
+                    {tr('Date:', 'தேதி:')} {formatDate(req.requiredDate)}
+                  </span>
                   <span className="flex items-center gap-1">
                     <MapPin className="h-3.5 w-3.5" /> {req.location}
                   </span>
@@ -222,11 +241,14 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   ngoLongitude={ngoOrg?.longitude ?? null}
                 />
                 <DirectContactInfoBox
-                  roleLabel="Trust / NGO Contact Details"
+                  roleLabel={tr('Trust / NGO Contact Details', 'Trust / NGO தொடர்பு விவரங்கள்')}
                   contactPerson={ngoOrg?.contactPerson}
                   contactPhone={ngoOrg?.contactPhone}
                   contactEmail={ngoOrg?.contactEmail}
-                  callPrompt="If you want, you can call the trust number directly to collect more details before responding."
+                  callPrompt={tr(
+                    'If you want, you can call the trust number directly to collect more details before responding.',
+                    'பதிலளிக்கும் முன் மேலும் விவரங்களை அறிய Trust எண்ணுக்கு நேரடியாக அழைக்கலாம்.',
+                  )}
                 />
                 {canDonate && currentOrganisation.offersFood && req.status !== 'CLOSED' && req.status !== 'FULFILLED' && (
                   <button
@@ -238,7 +260,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                   >
-                    <Send className="h-3.5 w-3.5" /> Respond with Food Listing
+                    <Send className="h-3.5 w-3.5" />{' '}
+                    {tr('Respond with Food Listing', 'உணவுப் பட்டியலுடன் பதிலளி')}
                   </button>
                 )}
               </div>
@@ -255,6 +278,7 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
             )
             .map((req) => {
               const ngoOrg = getNgoOrg(req.ngoOrganisationId);
+              const unitLabel = formatQuantityUnit(req.quantityUnit, language);
               return (
               <div
                 key={req.id}
@@ -272,20 +296,27 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 <p className="text-xs text-[#64716D]">{req.description}</p>
                 <div className="flex flex-wrap gap-3 text-xs text-[#64716D]">
                   <span>
-                    Needed: <strong>{req.requiredQuantity} {req.quantityUnit}</strong>
+                    {tr('Needed:', 'தேவை:')} <strong>{req.requiredQuantity} {unitLabel}</strong>
                   </span>
-                  <span>Category: {req.category}</span>
-                  <span>Needed By: {formatDate(req.requiredByDate)}</span>
+                  <span>
+                    {tr('Category:', 'பிரிவு:')} {formatGoodsCategoryLabel(req.category, language)}
+                  </span>
+                  <span>
+                    {tr('Needed By:', 'தேவைப்படும் தேதி:')} {formatDate(req.requiredByDate)}
+                  </span>
                   <span className="flex items-center gap-1">
                     <MapPin className="h-3.5 w-3.5" /> {req.location}
                   </span>
                 </div>
                 <DirectContactInfoBox
-                  roleLabel="Trust / NGO Contact Details"
+                  roleLabel={tr('Trust / NGO Contact Details', 'Trust / NGO தொடர்பு விவரங்கள்')}
                   contactPerson={ngoOrg?.contactPerson}
                   contactPhone={ngoOrg?.contactPhone}
                   contactEmail={ngoOrg?.contactEmail}
-                  callPrompt="If you want, you can call the trust number directly to collect more details before responding."
+                  callPrompt={tr(
+                    'If you want, you can call the trust number directly to collect more details before responding.',
+                    'பதிலளிக்கும் முன் மேலும் விவரங்களை அறிய Trust எண்ணுக்கு நேரடியாக அழைக்கலாம்.',
+                  )}
                 />
                 {canDonate && currentOrganisation.offersGoods && req.status !== 'CLOSED' && req.status !== 'FULFILLED' && (
                   <button
@@ -297,7 +328,8 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                     }}
                     className="pg-btn-primary px-3.5 py-2 text-[12px]"
                   >
-                    <Send className="h-3.5 w-3.5" /> Respond with Goods Listing
+                    <Send className="h-3.5 w-3.5" />{' '}
+                    {tr('Respond with Goods Listing', 'பொருட்கள் பட்டியலுடன் பதிலளி')}
                   </button>
                 )}
               </div>
@@ -312,8 +344,11 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
       <Modal
         open={Boolean(respondFoodReq)}
         onClose={() => setRespondFoodReq(null)}
-        title={`Respond to ${respondFoodReq?.title}`}
-        subtitle={`Linked NGO Requirement (${respondFoodReq?.requiredQuantity} ${respondFoodReq?.quantityUnit})`}
+        title={tr(`Respond to ${respondFoodReq?.title}`, `${respondFoodReq?.title} - பதிலளி`)}
+        subtitle={tr(
+          `Linked NGO Requirement (${respondFoodReq?.requiredQuantity} ${respondFoodReq ? formatQuantityUnit(respondFoodReq.quantityUnit, language) : ''})`,
+          `இணைக்கப்பட்ட NGO தேவை (${respondFoodReq?.requiredQuantity} ${respondFoodReq ? formatQuantityUnit(respondFoodReq.quantityUnit, language) : ''})`,
+        )}
         maxWidth="md"
       >
         <form onSubmit={handleFoodRespond} className="space-y-4">
@@ -331,14 +366,16 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
           )}
           {myCompatibleFoodOffers.length === 0 ? (
             <p className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2] p-3 text-[12px] text-[#94600A]">
-              No active food listings match unit <strong>{respondFoodReq?.quantityUnit}</strong> with
-              remaining capacity. Publish a compatible food listing first.
+              {tr(
+                `No active food listings match unit ${respondFoodReq ? formatQuantityUnit(respondFoodReq.quantityUnit, language) : ''} with remaining capacity. Publish a compatible food listing first.`,
+                `${respondFoodReq ? formatQuantityUnit(respondFoodReq.quantityUnit, language) : ''} அலகில் மீதமுள்ள உணவுப் பட்டியல் எதுவும் இல்லை. முதலில் பொருத்தமான உணவுப் பட்டியலை வெளியிடவும்.`,
+              )}
             </p>
           ) : (
             <>
               <div>
                 <label className="block text-[12px] font-medium text-[#182329]">
-                  Select Published Food Listing *
+                  {tr('Select Published Food Listing *', 'வெளியிடப்பட்ட உணவுப் பட்டியலைத் தேர்ந்தெடு *')}
                 </label>
                 <select
                   required
@@ -346,18 +383,21 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   onChange={(e) => setSelectedOfferId(e.target.value)}
                   className="pg-select mt-1"
                 >
-                  <option value="">Choose a compatible listing...</option>
+                  <option value="">
+                    {tr('Choose a compatible listing...', 'பொருத்தமான பட்டியலைத் தேர்ந்தெடுக்கவும்...')}
+                  </option>
                   {myCompatibleFoodOffers.map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.foodName} ({getFoodRemainingQuantity(f, state.foodDonationRequests)}{' '}
-                      {f.quantityUnit} available)
+                      {formatQuantityUnit(f.quantityUnit, language)} {tr('available', 'கிடைக்கிறது')})
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="block text-[12px] font-medium text-[#182329]">
-                  Proposed Quantity ({respondFoodReq?.quantityUnit}) *
+                  {tr('Proposed Quantity', 'வழங்கும் அளவு')} (
+                  {respondFoodReq ? formatQuantityUnit(respondFoodReq.quantityUnit, language) : ''}) *
                 </label>
                 <input
                   type="number"
@@ -373,7 +413,9 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[12px] font-medium text-[#182329]">Response Note</label>
+                <label className="block text-[12px] font-medium text-[#182329]">
+                  {tr('Response Note', 'பதில் குறிப்பு')}
+                </label>
                 <textarea
                   rows={2}
                   value={note}
@@ -387,13 +429,13 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   onClick={() => setRespondFoodReq(null)}
                   className="pg-btn-secondary text-[12px]"
                 >
-                  Cancel
+                  {tr('Cancel', 'ரத்து')}
                 </button>
                 <button
                   type="submit"
                   className="pg-btn-primary text-[12px]"
                 >
-                  Submit Offer Response
+                  {tr('Submit Offer Response', 'வழங்கல் பதிலைச் சமர்ப்பி')}
                 </button>
               </div>
             </>
@@ -405,21 +447,29 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
       <Modal
         open={Boolean(respondGoodsReq)}
         onClose={() => setRespondGoodsReq(null)}
-        title={`Respond to ${respondGoodsReq?.itemName}`}
-        subtitle={`Linked NGO Requirement (${respondGoodsReq?.requiredQuantity} ${respondGoodsReq?.quantityUnit})`}
+        title={tr(
+          `Respond to ${respondGoodsReq?.itemName}`,
+          `${respondGoodsReq?.itemName} - பதிலளி`,
+        )}
+        subtitle={tr(
+          `Linked NGO Requirement (${respondGoodsReq?.requiredQuantity} ${respondGoodsReq ? formatQuantityUnit(respondGoodsReq.quantityUnit, language) : ''})`,
+          `இணைக்கப்பட்ட NGO தேவை (${respondGoodsReq?.requiredQuantity} ${respondGoodsReq ? formatQuantityUnit(respondGoodsReq.quantityUnit, language) : ''})`,
+        )}
         maxWidth="md"
       >
         <form onSubmit={handleGoodsRespond} className="space-y-4">
           {myCompatibleGoodsOffers.length === 0 ? (
             <p className="rounded-lg border border-[#F6DFB0] bg-[#FFF0D2] p-3 text-[12px] text-[#94600A]">
-              No active goods listings match unit <strong>{respondGoodsReq?.quantityUnit}</strong>{' '}
-              with remaining capacity.
+              {tr(
+                `No active goods listings match unit ${respondGoodsReq ? formatQuantityUnit(respondGoodsReq.quantityUnit, language) : ''} with remaining capacity.`,
+                `${respondGoodsReq ? formatQuantityUnit(respondGoodsReq.quantityUnit, language) : ''} அலகில் மீதமுள்ள பொருட்கள் பட்டியல் எதுவும் இல்லை.`,
+              )}
             </p>
           ) : (
             <>
               <div>
                 <label className="block text-[12px] font-medium text-[#182329]">
-                  Select Published Goods Listing *
+                  {tr('Select Published Goods Listing *', 'வெளியிடப்பட்ட பொருட்கள் பட்டியலைத் தேர்ந்தெடு *')}
                 </label>
                 <select
                   required
@@ -427,18 +477,21 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   onChange={(e) => setSelectedOfferId(e.target.value)}
                   className="pg-select mt-1"
                 >
-                  <option value="">Choose a compatible listing...</option>
+                  <option value="">
+                    {tr('Choose a compatible listing...', 'பொருத்தமான பட்டியலைத் தேர்ந்தெடுக்கவும்...')}
+                  </option>
                   {myCompatibleGoodsOffers.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.itemName} ({getGoodsRemainingQuantity(g, state.goodsDonationRequests)}{' '}
-                      {g.quantityUnit} available)
+                      {formatQuantityUnit(g.quantityUnit, language)} {tr('available', 'கிடைக்கிறது')})
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="block text-[12px] font-medium text-[#182329]">
-                  Proposed Quantity ({respondGoodsReq?.quantityUnit}) *
+                  {tr('Proposed Quantity', 'வழங்கும் அளவு')} (
+                  {respondGoodsReq ? formatQuantityUnit(respondGoodsReq.quantityUnit, language) : ''}) *
                 </label>
                 <input
                   type="number"
@@ -454,7 +507,9 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[12px] font-medium text-[#182329]">Response Note</label>
+                <label className="block text-[12px] font-medium text-[#182329]">
+                  {tr('Response Note', 'பதில் குறிப்பு')}
+                </label>
                 <textarea
                   rows={2}
                   value={note}
@@ -468,13 +523,13 @@ export const ProviderNgoRequirementsPage: React.FC = () => {
                   onClick={() => setRespondGoodsReq(null)}
                   className="pg-btn-secondary text-[12px]"
                 >
-                  Cancel
+                  {tr('Cancel', 'ரத்து')}
                 </button>
                 <button
                   type="submit"
                   className="pg-btn-primary text-[12px]"
                 >
-                  Submit Offer Response
+                  {tr('Submit Offer Response', 'வழங்கல் பதிலைச் சமர்ப்பி')}
                 </button>
               </div>
             </>

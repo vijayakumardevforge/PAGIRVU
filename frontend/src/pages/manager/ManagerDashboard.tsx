@@ -25,6 +25,7 @@ import { StatCard } from '../../components/common/StatCard';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { OrgDetailModal } from '../../components/dialogs/OrgDetailModal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Organisation } from '../../types';
 import { formatDate, formatDateTime, formatEnumLabel } from '../../utils/format';
 
@@ -58,6 +59,7 @@ function getActivityIcon(targetType: string) {
 
 export const ManagerDashboard: React.FC = () => {
   const { state, currentUser } = useDemoApp();
+  const { tr } = useLanguage();
   const [timeWindow, setTimeWindow] = useState<TimeWindow>('30D');
   const [inspectOrg, setInspectOrg] = useState<Organisation | null>(null);
 
@@ -125,10 +127,13 @@ export const ManagerDashboard: React.FC = () => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-[26px] sm:text-[28px] font-bold tracking-tight text-[#182329]">
-            Welcome back, {fullName}
+            {tr(`Welcome back, ${fullName}`, `நல்வரவு, ${fullName}`)}
           </h1>
           <p className="mt-0.5 text-[14px] text-[#64716D]">
-            Here&apos;s an overview of organisations, donations, and platform activity.
+            {tr(
+              "Here's an overview of organisations, donations, and platform activity.",
+              'நிறுவனங்கள், நன்கொடைகள் மற்றும் தள செயல்பாடுகளின் மொத்த சுருக்கம்.',
+            )}
           </p>
         </div>
 
@@ -141,9 +146,9 @@ export const ManagerDashboard: React.FC = () => {
               onChange={(e) => setTimeWindow(e.target.value as TimeWindow)}
               className="bg-transparent text-[13px] font-medium text-[#182329] focus:outline-none"
             >
-              <option value="7D">Last 7 Days</option>
-              <option value="30D">Last 30 Days</option>
-              <option value="ALL">All Time</option>
+              <option value="7D">{tr('Last 7 Days', 'கடந்த 7 நாட்கள்')}</option>
+              <option value="30D">{tr('Last 30 Days', 'கடந்த 30 நாட்கள்')}</option>
+              <option value="ALL">{tr('All Time', 'முழுக் காலம்')}</option>
             </select>
           </div>
         </div>
@@ -152,33 +157,36 @@ export const ManagerDashboard: React.FC = () => {
       {/* Row of 4 Organisation KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Organisations"
+          title={tr('Organisations', 'நிறுவனங்கள்')}
           value={totalOrgs}
-          subtitle="Providers & NGOs"
+          subtitle={tr('Providers & NGOs', 'Providers & NGOs')}
           icon={Building2}
           tone="forest"
           to="/manager/organisations"
         />
         <StatCard
-          title="Approved"
+          title={tr('Approved', 'அனுமதிக்கப்பட்டவை')}
           value={approvedOrgs}
-          subtitle="Verified & Active"
+          subtitle={tr('Verified & Active', 'Verified & Active')}
           icon={CheckCircle2}
           tone="forest"
           to="/manager/organisations"
         />
         <StatCard
-          title="Pending Review"
+          title={tr('Pending Review', 'நிலுவை ஆய்வு')}
           value={pendingOrgs.length}
-          subtitle={`${submittedPendingOrgs.length} submitted for review`}
+          subtitle={tr(
+            `${submittedPendingOrgs.length} submitted for review`,
+            `${submittedPendingOrgs.length} ஆய்வுக்கு வந்தது`,
+          )}
           icon={Clock}
           tone="amber"
           to="/manager/organisations"
         />
         <StatCard
-          title="Suspended"
+          title={tr('Suspended', 'நிறுத்தப்பட்டவை')}
           value={suspendedOrgs}
-          subtitle="Restricted Organisations"
+          subtitle={tr('Restricted Organisations', 'முடக்கப்பட்டவை')}
           icon={Ban}
           tone="rose"
           to="/manager/organisations"
@@ -194,9 +202,14 @@ export const ManagerDashboard: React.FC = () => {
                 <TrendingUp className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-[16px] font-semibold text-[#182329]">Donation Trend</h2>
+                <h2 className="text-[16px] font-semibold text-[#182329]">
+                  {tr('Donation Trend', 'நன்கொடைப் போக்கு')}
+                </h2>
                 <p className="text-[12px] text-[#64716D]">
-                  Food, Goods, and external Money records recorded over time
+                  {tr(
+                    'Food, Goods, and external Money records recorded over time',
+                    'உணவு, பொருட்கள் மற்றும் நேரடி பணப் பதிவுகளின் போக்கு',
+                  )}
                 </p>
               </div>
             </div>
@@ -204,7 +217,7 @@ export const ManagerDashboard: React.FC = () => {
               to="/manager/donations"
               className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#126B43] hover:text-[#0E5837]"
             >
-              Overview
+              {tr('Overview', 'மேலோட்டம்')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -220,13 +233,15 @@ export const ManagerDashboard: React.FC = () => {
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F1F5F3] text-[#182329]">
                 <ClipboardList className="h-4 w-4" />
               </div>
-              <h2 className="text-[16px] font-semibold text-[#182329]">Recent Activity</h2>
+              <h2 className="text-[16px] font-semibold text-[#182329]">
+                {tr('Recent Activity', 'சமீபத்திய செயல்பாடுகள்')}
+              </h2>
             </div>
             <Link
               to="/manager/audit-logs"
               className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#126B43] hover:text-[#0E5837]"
             >
-              View All
+              {tr('View All', 'அனைத்தும் பார்க்க')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -283,49 +298,51 @@ export const ManagerDashboard: React.FC = () => {
           <div className="flex items-center justify-between border-b border-[#E5E9E6] px-5 py-4">
             <div className="flex items-center gap-2">
               <h2 className="text-[16px] font-semibold text-[#182329]">
-                Pending Organisation Reviews ({submittedPendingOrgs.length})
+                {tr('Pending Organisation Reviews', 'நிலுவையிலுள்ள நிறுவன ஆய்வுகள்')} ({submittedPendingOrgs.length})
               </h2>
               <span
                 title="Manager cannot view or verify private organisation documents directly (Admin-only)."
                 className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F3] px-2 py-0.5 text-[11px] font-medium text-[#64716D]"
               >
                 <Lock className="h-3 w-3" />
-                Status Oversight
+                {tr('Status Oversight', 'Status கண்காணிப்பு')}
               </span>
             </div>
             <Link
               to="/manager/organisations"
               className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#126B43] hover:text-[#0E5837]"
             >
-              View All
+              {tr('View All', 'அனைத்தும்')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           {submittedPendingOrgs.length === 0 ? (
             <div className="p-6 text-[13px] text-[#64716D]">
-              All submitted organisations have been processed by Admin. (
-              {pendingOrgs.length - submittedPendingOrgs.length} draft registration awaiting document upload.)
+              {tr(
+                `All submitted organisations have been processed by Admin. (${pendingOrgs.length - submittedPendingOrgs.length} draft registration awaiting document upload.)`,
+                `சமர்ப்பிக்கப்பட்ட அனைத்து நிறுவனங்களும் Admin-ஆல் ஆய்வு செய்யப்பட்டுவிட்டன. (${pendingOrgs.length - submittedPendingOrgs.length} வரைவு ஆவணத்திற்காக உள்ளது.)`,
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[13px]">
                 <thead className="pg-table-head">
                   <tr>
-                    <th className="px-5 py-3 font-semibold">Organisation</th>
-                    <th className="px-5 py-3 font-semibold">Type</th>
-                    <th className="px-5 py-3 font-semibold">Submitted On</th>
-                    <th className="px-5 py-3 font-semibold">Status</th>
-                    <th className="px-5 py-3 text-right font-semibold">Action</th>
+                    <th className="pl-5 pr-3 py-3 font-semibold">{tr('Organisation', 'நிறுவனம்')}</th>
+                    <th className="px-3 py-3 font-semibold">{tr('Type', 'வகை')}</th>
+                    <th className="px-3 py-3 font-semibold">{tr('Submitted On', 'சமர்ப்பித்த தேதி')}</th>
+                    <th className="px-3 py-3 font-semibold">Status</th>
+                    <th className="pl-3 pr-5 py-3 text-right font-semibold">{tr('Action', 'செயல்')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F3]">
                   {submittedPendingOrgs.slice(0, 5).map((org) => (
                     <tr key={org.id} className="hover:bg-[#F7F8F6]/70">
-                      <td className="px-5 py-3 font-semibold text-[#182329] whitespace-nowrap">
+                      <td className="pl-5 pr-3 py-3 font-semibold text-[#182329] max-w-[165px] leading-snug">
                         {org.name}
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap">
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
                             org.organisationType === 'NGO'
@@ -336,26 +353,26 @@ export const ManagerDashboard: React.FC = () => {
                           {org.organisationType === 'PROVIDER' ? 'Provider' : 'NGO'}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-[12px] text-[#64716D] whitespace-nowrap">
+                      <td className="px-3 py-3 text-[12px] text-[#64716D] whitespace-nowrap">
                         {formatDate(org.submittedForReviewAt)}
                       </td>
-                      <td className="px-5 py-3 whitespace-nowrap">
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <StatusBadge status={org.verificationStatus} />
                       </td>
-                      <td className="px-5 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="pl-3 pr-5 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           <Link
                             to="/manager/organisations"
-                            className="rounded-md bg-[#126B43] px-3 py-1 text-[12px] font-semibold text-white hover:bg-[#0E5837]"
+                            className="rounded-md bg-[#126B43] px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-[#0E5837]"
                           >
-                            Track
+                            {tr('Track', 'கண்காணி')}
                           </Link>
                           <button
                             type="button"
                             onClick={() => setInspectOrg(org)}
-                            className="rounded-md border border-[#D8DFDA] bg-white px-3 py-1 text-[12px] font-medium text-[#182329] hover:bg-[#F7F8F6]"
+                            className="rounded-md border border-[#D8DFDA] bg-white px-2.5 py-1 text-[12px] font-medium text-[#182329] hover:bg-[#F7F8F6]"
                           >
-                            Details
+                            {tr('Details', 'விவரம்')}
                           </button>
                         </div>
                       </td>
@@ -369,14 +386,18 @@ export const ManagerDashboard: React.FC = () => {
 
         <section className="xl:col-span-5 rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)] flex flex-col justify-between">
           <div>
-            <h2 className="text-[16px] font-semibold text-[#182329] mb-4">Quick Actions</h2>
+            <h2 className="text-[16px] font-semibold text-[#182329] mb-4">
+              {tr('Quick Actions', 'விரைவு செயல்கள்')}
+            </h2>
             <div className="grid grid-cols-2 gap-3">
               <Link
                 to="/manager/admins"
                 className="flex flex-col items-center justify-center gap-2 rounded-lg border border-[#DCEADF] bg-[#EFF7F1] p-4 text-center hover:border-[#BBDAC2] transition-colors"
               >
                 <ShieldCheck className="h-5 w-5 text-[#176B3C]" />
-                <span className="text-[13px] font-semibold text-[#182329]">Manage Admins</span>
+                <span className="text-[13px] font-semibold text-[#182329]">
+                  {tr('Manage Admins', 'Admin மேலாண்மை')}
+                </span>
               </Link>
 
               <Link
@@ -384,7 +405,9 @@ export const ManagerDashboard: React.FC = () => {
                 className="flex flex-col items-center justify-center gap-2 rounded-lg border border-[#D7E6F5] bg-[#EFF5FC] p-4 text-center hover:border-[#B4D0EE] transition-colors"
               >
                 <Building2 className="h-5 w-5 text-[#285D99]" />
-                <span className="text-[13px] font-semibold text-[#182329]">Organisations</span>
+                <span className="text-[13px] font-semibold text-[#182329]">
+                  {tr('Organisations', 'நிறுவனங்கள்')}
+                </span>
               </Link>
 
               <Link
@@ -392,7 +415,9 @@ export const ManagerDashboard: React.FC = () => {
                 className="flex flex-col items-center justify-center gap-2 rounded-lg border border-[#F5E4BE] bg-[#FFF8EB] p-4 text-center hover:border-[#EAD092] transition-colors"
               >
                 <BarChart3 className="h-5 w-5 text-[#94600A]" />
-                <span className="text-[13px] font-semibold text-[#182329]">View Reports</span>
+                <span className="text-[13px] font-semibold text-[#182329]">
+                  {tr('View Reports', 'அறிக்கைகள் பார்க்க')}
+                </span>
               </Link>
 
               <Link
@@ -400,13 +425,18 @@ export const ManagerDashboard: React.FC = () => {
                 className="flex flex-col items-center justify-center gap-2 rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-4 text-center hover:border-[#CBD3CE] transition-colors"
               >
                 <Settings className="h-5 w-5 text-[#182329]" />
-                <span className="text-[13px] font-semibold text-[#182329]">Platform Settings</span>
+                <span className="text-[13px] font-semibold text-[#182329]">
+                  {tr('Platform Settings', 'தள அமைப்புகள்')}
+                </span>
               </Link>
             </div>
           </div>
 
           <p className="mt-4 border-t border-[#F1F5F3] pt-3 text-[11px] text-[#64716D]">
-            Privacy policy: Private verification documents are restricted to Admin reviewers and the owning organisation.
+            {tr(
+              'Privacy policy: Private verification documents are restricted to Admin reviewers and the owning organisation.',
+              'தனியுரிமைக் கொள்கை: Verification ஆவணங்கள் Admin மற்றும் உரிமையாளர் நிறுவனத்திற்கு மட்டுமே தெரியும்.',
+            )}
           </p>
         </section>
       </div>

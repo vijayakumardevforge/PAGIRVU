@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MapPin } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { Modal } from '../dialogs/Modal';
 import {
   AddressCheckBanner,
@@ -24,8 +25,9 @@ export const AddressMapHelperButton: React.FC<AddressMapHelperButtonProps> = ({
   currentAddress,
   onApplyAddress,
   defaultCoords,
-  modalTitle = 'Pick Location on Map',
+  modalTitle,
 }) => {
+  const { tr } = useLanguage();
   const [open, setOpen] = useState(false);
   const [lat, setLat] = useState<number | null>(defaultCoords?.latitude ?? null);
   const [lon, setLon] = useState<number | null>(defaultCoords?.longitude ?? null);
@@ -49,14 +51,17 @@ export const AddressMapHelperButton: React.FC<AddressMapHelperButtonProps> = ({
         onClick={handleOpen}
         className="inline-flex items-center gap-1 rounded-md border border-[#C6E6CC] bg-[#F2FAF5] px-2.5 py-1 text-[11px] font-semibold text-[#176B3C] hover:bg-[#DFF2E3]"
       >
-        <MapPin className="h-3 w-3" /> Use Map / Current Location
+        <MapPin className="h-3 w-3" /> {tr('Use Map / Current Location', 'Map / தற்போதைய இடம் பயன்படுத்து')}
       </button>
 
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={modalTitle}
-        subtitle="Detect your current location or drop a pin to autofill the address text"
+        title={modalTitle ?? tr('Pick Location on Map', 'Map-ல் இடத்தைத் தேர்ந்தெடுக்கவும்')}
+        subtitle={tr(
+          'Detect your current location or drop a pin to autofill the address text',
+          'தற்போதைய இடத்தைக் கண்டறியவும் அல்லது Map-ல் Pin வைத்து முகவரியை நிரப்பவும்',
+        )}
         maxWidth="lg"
       >
         <div className="space-y-4">
@@ -75,21 +80,27 @@ export const AddressMapHelperButton: React.FC<AddressMapHelperButtonProps> = ({
             }}
             onDistrictDetected={(d) => setDetectedDistrict(d)}
             textOnlyHelper
-            title="Select Location on Map"
-            subtitle="Click 'Use Current Location', search a landmark, or tap the map to detect the address."
-            pinLabel="Selected Address"
+            title={tr('Select Location on Map', 'Map-ல் இடத்தைத் தேர்ந்தெடுக்கவும்')}
+            subtitle={tr(
+              "Click 'Use Current Location', search a landmark, or tap the map to detect the address.",
+              "'Use Current Location' அழுத்தவும், இடத்தைத் தேடவும், அல்லது Map-ல் தட்டவும்.",
+            )}
+            pinLabel={tr('Selected Address', 'தேர்ந்தெடுத்த இடம்')}
             heightClass="h-64"
           />
 
           <div>
             <label className="block text-xs font-medium text-[#46524E]">
-              Detected / Editable Location Address
+              {tr('Detected / Editable Location Address', 'கண்டறியப்பட்ட / திருத்தக்கூடிய முகவரி')}
             </label>
             <input
               type="text"
               value={draftAddress}
               onChange={(e) => setDraftAddress(e.target.value)}
-              placeholder="Click 'Use Current Location' or a spot on the map above..."
+              placeholder={tr(
+                "Click 'Use Current Location' or a spot on the map above...",
+                "'Use Current Location' அழுத்தவும் அல்லது மேலே உள்ள Map-ல் இடத்தைத் தேர்ந்தெடுக்கவும்...",
+              )}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm text-[#182329]"
             />
             <AddressCheckBanner
@@ -104,7 +115,7 @@ export const AddressMapHelperButton: React.FC<AddressMapHelperButtonProps> = ({
               onClick={() => setOpen(false)}
               className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium text-[#46524E]"
             >
-              Cancel
+              {tr('Cancel', 'ரத்து செய்')}
             </button>
             <button
               type="button"
@@ -115,7 +126,7 @@ export const AddressMapHelperButton: React.FC<AddressMapHelperButtonProps> = ({
               }}
               className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837] disabled:opacity-50"
             >
-              Use This Address
+              {tr('Use This Address', 'இந்த முகவரியைப் பயன்படுத்து')}
             </button>
           </div>
         </div>

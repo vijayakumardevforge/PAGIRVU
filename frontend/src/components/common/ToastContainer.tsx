@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { ToastMessage } from '../../types';
 
@@ -35,6 +36,7 @@ const TOAST_STYLES: Record<
 
 export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useToast();
+  const { tr } = useLanguage();
 
   if (toasts.length === 0) return null;
 
@@ -66,7 +68,7 @@ export const ToastContainer: React.FC = () => {
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
-              aria-label="Dismiss notification"
+              aria-label={tr('Dismiss notification', 'அறிவிப்பை மூடு')}
               className="rounded-md p-1 text-[#9CA6A2] hover:bg-[#F7F8F6] hover:text-[#182329]"
             >
               <X className="h-4 w-4" />

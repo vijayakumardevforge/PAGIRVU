@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Info, MapPin, Navigation } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { Organisation } from '../../types';
 import { estimateFoodDistanceBetweenDistricts } from '../../utils/tnDistricts';
 import { RoadRouteResult } from '../../utils/geocoding';
@@ -39,10 +40,12 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
   allowCrossDistrict = false,
   maxTransportDistanceKm = null,
   compact = false,
-  title = 'Location & Distance (Food Donation)',
+  title,
 }) => {
+  const { tr } = useLanguage();
   const [popupOpen, setPopupOpen] = useState(false);
   const [roadRoute, setRoadRoute] = useState<RoadRouteResult | null>(null);
+  const resolvedTitle = title ?? tr('Location & Distance (Food Donation)', 'இடம் & தூரம் (உணவு நன்கொடை)');
   const estimate = estimateFoodDistanceBetweenDistricts(
     providerDistrict ?? providerLocation,
     ngoDistrict,
@@ -55,13 +58,14 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
   );
 
   const hasExact = estimate.distanceSource === 'EXACT_GPS';
+  const sameDistrictLabel = tr('Same district', 'அதே மாவட்டம்');
   const distanceLabel =
     estimate.distanceKm === null
-      ? 'Distance unavailable'
+      ? tr('Distance unavailable', 'தூரம் கிடைக்கவில்லை')
       : hasExact
-        ? `${estimate.distanceKm} km${estimate.isSameDistrict ? ' (Same district)' : ''}`
+        ? `${estimate.distanceKm} km${estimate.isSameDistrict ? ` (${sameDistrictLabel})` : ''}`
         : estimate.isSameDistrict
-          ? '~0 km (Same district)'
+          ? `~0 km (${sameDistrictLabel})`
           : `~${estimate.distanceKm} km`;
 
   return (
@@ -87,14 +91,17 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
               }`}
             >
               {estimate.isSameDistrict
-                ? 'Same District Priority'
+                ? tr('Same District Priority', 'அதே மாவட்ட முன்னுரிமை')
                 : allowCrossDistrict && maxTransportDistanceKm
-                  ? `Within ${maxTransportDistanceKm} km Donor Limit`
-                  : 'Same District Only'}
+                  ? tr(
+                      `Within ${maxTransportDistanceKm} km Donor Limit`,
+                      `${maxTransportDistanceKm} km Donor வரம்புக்குள்`,
+                    )
+                  : tr('Same District Only', 'அதே மாவட்டம் மட்டும்')}
             </span>
             {hasExact && (
               <span className="rounded-full border border-[#C6E6CC] bg-white px-2 py-0.5 text-[10px] font-medium text-[#176B3C]">
-                Exact Pin Distance
+                {tr('Exact Pin Distance', 'துல்லிய GPS Pin தூரம்')}
               </span>
             )}
           </div>
@@ -104,16 +111,18 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
             onClick={() => setPopupOpen(true)}
             className="inline-flex items-center gap-1 rounded-md border border-[#D8DFDA] bg-white px-2 py-1 text-[11px] font-medium text-[#182329] hover:border-[#126B43] hover:text-[#126B43]"
           >
-            <Info className="h-3 w-3" /> Distance Info
+            <Info className="h-3 w-3" /> {tr('Distance Info', 'தூர விவரம்')}
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#46524E]">
           <span>
-            Provider District: <strong className="text-[#182329]">{estimate.providerDistrict}</strong>
+            {tr('Provider District:', 'Provider மாவட்டம்:')}{' '}
+            <strong className="text-[#182329]">{estimate.providerDistrict}</strong>
           </span>
           <span>
-            NGO District: <strong className="text-[#182329]">{estimate.ngoDistrict}</strong>
+            {tr('NGO District:', 'NGO மாவட்டம்:')}{' '}
+            <strong className="text-[#182329]">{estimate.ngoDistrict}</strong>
           </span>
         </div>
       </div>
@@ -121,8 +130,11 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
       <Modal
         open={popupOpen}
         onClose={() => setPopupOpen(false)}
-        title={title}
-        subtitle="Food donations are coordinated by Tamil Nadu district proximity"
+        title={resolvedTitle}
+        subtitle={tr(
+          'Food donations are coordinated by Tamil Nadu district proximity',
+          'உணவு நன்கொடைகள் தமிழ்நாடு மாவட்ட அருகாமை அடிப்படையில் ஒருங்கிணைக்கப்படுகின்றன',
+        )}
         maxWidth="md"
       >
         <div className="space-y-4 text-xs">
@@ -132,10 +144,12 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
               <p className="font-semibold text-[#182329]">{providerName}</p>
               <p className="mt-1 inline-flex items-center gap-1 text-[#46524E]">
                 <MapPin className="h-3.5 w-3.5 text-[#126B43]" />
-                District: <strong>{estimate.providerDistrict}</strong>
+                {tr('District:', 'மாவட்டம்:')} <strong>{estimate.providerDistrict}</strong>
               </p>
               {providerLocation && (
-                <p className="mt-0.5 text-[11px] text-[#64716D]">Pickup: {providerLocation}</p>
+                <p className="mt-0.5 text-[11px] text-[#64716D]">
+                  {tr('Pickup:', 'பெறும் இடம்:')} {providerLocation}
+                </p>
               )}
             </div>
 
@@ -144,7 +158,7 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
               <p className="font-semibold text-[#182329]">{ngoName}</p>
               <p className="mt-1 inline-flex items-center gap-1 text-[#46524E]">
                 <MapPin className="h-3.5 w-3.5 text-[#126B43]" />
-                District: <strong>{estimate.ngoDistrict}</strong>
+                {tr('District:', 'மாவட்டம்:')} <strong>{estimate.ngoDistrict}</strong>
               </p>
             </div>
           </div>
@@ -152,34 +166,59 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
           <div className="rounded-xl border border-[#E5E9E6] bg-white p-4 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[#64716D]">
-                {hasExact ? 'Exact Straight-Line Pin Distance' : 'District Center Estimate'}
+                {hasExact
+                  ? tr('Exact Straight-Line Pin Distance', 'நேர்க்கோட்டு GPS Pin தூரம்')
+                  : tr('District Center Estimate', 'மாவட்ட மைய மதிப்பீடு')}
               </span>
               <span className="text-sm font-bold text-[#126B43]">{distanceLabel}</span>
             </div>
             {hasExact && roadRoute && (
               <div className="flex items-center justify-between border-t border-[#F1F5F3] pt-2">
-                <span className="text-[#64716D]">Estimated Driving Distance (by Road)</span>
+                <span className="text-[#64716D]">
+                  {tr('Estimated Driving Distance (by Road)', 'சாலை வழியான தூரம் & நேரம்')}
+                </span>
                 <span className="text-sm font-bold text-[#182329]">
-                  {roadRoute.distanceKm} km (~{roadRoute.durationMinutes} min)
+                  {roadRoute.distanceKm} km (~{roadRoute.durationMinutes} {tr('min', 'நிமிடம்')})
                 </span>
               </div>
             )}
             <p className="leading-relaxed text-[#46524E]">
               {estimate.isSameDistrict
-                ? 'Both the food provider and the Trust/NGO are located in the same Tamil Nadu district. Same-district food donations are coordinated first to ensure food freshness.'
+                ? tr(
+                    'Both the food provider and the Trust/NGO are located in the same Tamil Nadu district. Same-district food donations are coordinated first to ensure food freshness.',
+                    'உணவு Provider மற்றும் Trust / NGO இரண்டும் ஒரே மாவட்டத்தில் உள்ளன. உணவு தரத்தைப் பாதுகாக்க ஒரே மாவட்டத்திற்கு முன்னுரிமை அளிக்கப்படுகிறது.',
+                  )
                 : allowCrossDistrict && maxTransportDistanceKm
                   ? estimate.distanceKm !== null && estimate.distanceKm <= maxTransportDistanceKm
-                    ? `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}. Because ${estimate.ngoDistrict} (${estimate.distanceKm} km) is within this limit, coordination is eligible.`
+                    ? tr(
+                        `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}. Because ${estimate.ngoDistrict} (${estimate.distanceKm} km) is within this limit, coordination is eligible.`,
+                        `Donor ${estimate.providerDistrict} மாவட்டத்தில் இருந்து ${maxTransportDistanceKm} km வரை வழங்க அனுமதித்துள்ளார். ${estimate.ngoDistrict} (${estimate.distanceKm} km) இந்த வரம்புக்குள் உள்ளது.`,
+                      )
                     : estimate.distanceKm !== null
-                      ? `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}, whereas ${estimate.ngoDistrict} is ${estimate.distanceKm} km away (outside the configured transport radius).`
-                      : `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}, and exact distance could not be computed without district coordinates.`
-                  : 'This food listing is set to same-district coordination only to avoid long-distance perishability delays.'}
+                      ? tr(
+                          `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}, whereas ${estimate.ngoDistrict} is ${estimate.distanceKm} km away (outside the configured transport radius).`,
+                          `Donor ${maxTransportDistanceKm} km வரை மட்டுமே அனுமதித்துள்ளார்; ${estimate.ngoDistrict} ${estimate.distanceKm} km தூரத்தில் உள்ளது.`,
+                        )
+                      : tr(
+                          `The donor enabled cross-district food transport up to ${maxTransportDistanceKm} km from ${estimate.providerDistrict}, and exact distance could not be computed without district coordinates.`,
+                          `Donor ${maxTransportDistanceKm} km வரை அனுமதித்துள்ளார்; சரியான GPS தூரத்தைக் கணக்கிட முடியவில்லை.`,
+                        )
+                  : tr(
+                      'This food listing is set to same-district coordination only to avoid long-distance perishability delays.',
+                      'உணவு கெட்டுப்போகாமல் இருக்க இது ஒரே மாவட்டத்திற்கு மட்டுமே அமைக்கப்பட்டுள்ளது.',
+                    )}
             </p>
             {hasExact && (
               <p className="text-[11px] text-[#64716D]">
                 {roadRoute
-                  ? 'Eligibility uses straight-line pin distance; actual road distance & driving time follow drivable roads via OpenStreetMap.'
-                  : 'Computed from exact map coordinates via Haversine straight-line formula; actual road route distance is typically longer.'}
+                  ? tr(
+                      'Eligibility uses straight-line pin distance; actual road distance & driving time follow drivable roads via OpenStreetMap.',
+                      'தகுதி நேர்க்கோட்டு Pin தூரத்தைக் கணக்கிடுகிறது; சாலைத் தூரம் OpenStreetMap மூலம் காட்டப்படுகிறது.',
+                    )
+                  : tr(
+                      'Computed from exact map coordinates via Haversine straight-line formula; actual road route distance is typically longer.',
+                      'GPS Map புள்ளிகளிலிருந்து தூரம் கணக்கிடப்படுகிறது; சாலை வழித் தூரம் சற்று அதிகமாக இருக்கலாம்.',
+                    )}
               </p>
             )}
           </div>
@@ -187,7 +226,8 @@ export const FoodDistanceInfoCard: React.FC<FoodDistanceInfoCardProps> = ({
           {(providerLatitude != null || ngoLatitude != null) && (
             <div className="space-y-2">
               <p className="text-[11px] font-semibold text-[#182329]">
-                Pinned Location Map ({providerLatitude != null && ngoLatitude != null ? 'Pickup → Trust' : 'Available Pin'})
+                {tr('Pinned Location Map', 'Map-ல் குறிக்கப்பட்ட இடங்கள்')} (
+                {providerLatitude != null && ngoLatitude != null ? 'Pickup → Trust' : 'Map Pin'})
               </p>
               <DualPinRouteMap
                 primaryPin={
@@ -247,6 +287,7 @@ export const ProviderDistrictProximityCard: React.FC<ProviderDistrictProximityCa
   maxTransportDistanceKm = null,
   ngos,
 }) => {
+  const { tr } = useLanguage();
   const [popupOpen, setPopupOpen] = useState(false);
 
   const ranked = ngos
@@ -287,14 +328,22 @@ export const ProviderDistrictProximityCard: React.FC<ProviderDistrictProximityCa
             <Navigation className="h-4 w-4 text-[#126B43]" />
             <div>
               <p className="font-semibold text-[#182329]">
-                Food Reach &amp; Eligible NGOs ({providerDistrict})
+                {tr('Food Reach & Eligible NGOs', 'உணவு சென்று சேரும் தகுதியான NGOs')} ({providerDistrict})
               </p>
               <p className="text-[11px] text-[#46524E]">
-                {sameDistrictCount} verified NGO(s) in <strong>{providerDistrict}</strong> always see
-                this listing.{' '}
+                {tr(
+                  `${sameDistrictCount} verified NGO(s) in ${providerDistrict} always see this listing.`,
+                  `${providerDistrict} மாவட்டத்தில் உள்ள ${sameDistrictCount} Verified NGO-களுக்கு இந்தப் பதிவு உடனே தெரியும்.`,
+                )}{' '}
                 {allowCrossDistrict && maxTransportDistanceKm
-                  ? `${eligibleCount - sameDistrictCount} additional NGO(s) in nearby districts within ${maxTransportDistanceKm} km will also see it.`
-                  : 'Other districts are hidden unless you enable cross-district transport above.'}
+                  ? tr(
+                      `${eligibleCount - sameDistrictCount} additional NGO(s) in nearby districts within ${maxTransportDistanceKm} km will also see it.`,
+                      `அருகிலுள்ள மாவட்டங்களில் ${maxTransportDistanceKm} km வரம்புக்குள் உள்ள ${eligibleCount - sameDistrictCount} NGO-களுக்கும் இது தெரியும்.`,
+                    )
+                  : tr(
+                      'Other districts are hidden unless you enable cross-district transport above.',
+                      'பிற மாவட்ட delivery தேர்வை இயக்காததால் பிற மாவட்டங்களுக்கு இது காட்டப்படாது.',
+                    )}
               </p>
             </div>
           </div>
@@ -304,7 +353,7 @@ export const ProviderDistrictProximityCard: React.FC<ProviderDistrictProximityCa
             onClick={() => setPopupOpen(true)}
             className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-semibold text-[#182329] hover:border-[#126B43] hover:text-[#126B43]"
           >
-            <Info className="h-3.5 w-3.5" /> View Eligible NGOs
+            <Info className="h-3.5 w-3.5" /> {tr('View Eligible NGOs', 'தகுதியான NGOs பார்க்க')}
           </button>
         </div>
 
@@ -339,24 +388,30 @@ export const ProviderDistrictProximityCard: React.FC<ProviderDistrictProximityCa
       <Modal
         open={popupOpen}
         onClose={() => setPopupOpen(false)}
-        title="Food Donation — Eligible Trust Reach"
-        subtitle={`Provider: ${providerName} • District: ${providerDistrict}`}
+        title={tr('Food Donation — Eligible Trust Reach', 'உணவு நன்கொடை — தகுதியான Trust / NGO விவரம்')}
+        subtitle={`Provider: ${providerName} • ${tr('District', 'மாவட்டம்')}: ${providerDistrict}`}
         maxWidth="lg"
       >
         <div className="space-y-4 text-xs">
           <div className="rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] p-3.5 space-y-1">
             <p className="text-[#46524E]">
-              <strong>Provider District:</strong> {providerDistrict}
+              <strong>{tr('Provider District:', 'Provider மாவட்டம்:')}</strong> {providerDistrict}
             </p>
             {pickupLocation && (
               <p className="text-[#64716D]">
-                <strong>Pickup Location:</strong> {pickupLocation}
+                <strong>{tr('Pickup Location:', 'பெறும் இடம்:')}</strong> {pickupLocation}
               </p>
             )}
             <p className="pt-1 text-[#46524E]">
               {allowCrossDistrict && maxTransportDistanceKm
-                ? `Trusts inside ${providerDistrict} plus nearby districts within ${maxTransportDistanceKm} km will see this food in their Available Food section.`
-                : `Restricted to ${providerDistrict} only. Only verified trusts inside ${providerDistrict} will see this food in Available Food.`}
+                ? tr(
+                    `Trusts inside ${providerDistrict} plus nearby districts within ${maxTransportDistanceKm} km will see this food in their Available Food section.`,
+                    `${providerDistrict} மற்றும் ${maxTransportDistanceKm} km வரம்புக்குள் உள்ள அருகிலுள்ள மாவட்ட Trusts-க்கு Available Food பகுதியில் இது தெரியும்.`,
+                  )
+                : tr(
+                    `Restricted to ${providerDistrict} only. Only verified trusts inside ${providerDistrict} will see this food in Available Food.`,
+                    `${providerDistrict} மாவட்டத்திற்குள் உள்ள Verified Trusts-க்கு மட்டுமே Available Food-ல் தெரியும்.`,
+                  )}
             </p>
           </div>
 

@@ -11,6 +11,7 @@ import {
   QrCode,
   ShieldCheck,
 } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { Organisation } from '../../types';
 import { fetchProtectedDataUrl } from '../../services/api/apiClient';
 import { Modal } from '../dialogs/Modal';
@@ -47,6 +48,7 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
   organisation,
   compact = false,
 }) => {
+  const { tr } = useLanguage();
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrDisplayUrl, setQrDisplayUrl] = useState<string>(organisation.upiQrCodeDataUrl || '');
@@ -119,7 +121,9 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
               <span className="inline-flex items-center gap-1.5">
                 <Phone className="h-3.5 w-3.5 text-[#64716D]" />
                 <span>
-                  <strong className="font-medium text-[#182329]">Contact:</strong>{' '}
+                  <strong className="font-medium text-[#182329]">
+                    {tr('Contact:', 'தொடர்பு:')}
+                  </strong>{' '}
                   {organisation.contactPerson} ({organisation.contactPhone})
                 </span>
               </span>
@@ -136,7 +140,9 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
                 </span>
               </span>
               <span className="text-[#46524E]">
-                <strong className="font-medium text-[#182329]">Official Trust Desk:</strong>{' '}
+                <strong className="font-medium text-[#182329]">
+                  {tr('Official Trust Desk:', 'அதிகாரப்பூர்வ Trust தொடர்பு:')}
+                </strong>{' '}
                 {organisation.contactPerson} ({organisation.contactPhone})
               </span>
             </div>
@@ -155,7 +161,9 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
                   : 'border-[#D8DFDA] bg-white text-[#5B6763]'
               }`}
             >
-              {acceptsMoney ? 'Accepts Money Donations' : 'Food & Goods Only'}
+              {acceptsMoney
+                ? tr('Accepts Money Donations', 'பண நன்கொடை ஏற்கிறது')
+                : tr('Food & Goods Only', 'உணவு & பொருட்கள் மட்டும்')}
             </span>
           </div>
         </div>
@@ -163,12 +171,16 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
         {!acceptsMoney ? (
           <div className="rounded-lg border border-dashed border-[#D8DFDA] bg-white p-4 text-xs text-[#46524E] space-y-1">
             <p className="font-semibold text-[#182329]">
-              Direct Money Donations Are Not Enabled for This Trust
+              {tr(
+                'Direct Money Donations Are Not Enabled for This Trust',
+                'இந்த Trust நேரடி பண நன்கொடை வசதியை இயக்கவில்லை',
+              )}
             </p>
             <p className="text-[#64716D]">
-              This trust currently coordinates Food &amp; Goods donations only and has not enabled
-              direct monetary contributions in its Trust Profile. Please reach out via the official
-              contact details above or share Food/Goods offers instead.
+              {tr(
+                'This trust currently coordinates Food & Goods donations only and has not enabled direct monetary contributions in its Trust Profile. Please reach out via the official contact details above or share Food/Goods offers instead.',
+                'இந்த Trust தற்போது உணவு மற்றும் பொருள் நன்கொடைகளை மட்டுமே ஒருங்கிணைக்கிறது. மேலே உள்ள தொடர்பு எண் மூலம் தொடர்பு கொள்ளலாம்.',
+              )}
             </p>
           </div>
         ) : (
@@ -178,13 +190,15 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
         <div className="rounded-lg border border-[#E5E9E6] bg-white p-3.5 space-y-2.5">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#46524E]">
             <Landmark className="h-3.5 w-3.5 text-[#126B43]" />
-            Bank Transfer Information
+            {tr('Bank Transfer Information', 'Bank பரிமாற்ற விவரங்கள்')}
           </div>
           <div className={`grid gap-2.5 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
             <div>
-              <span className="block text-[11px] text-[#64716D]">Bank &amp; Branch</span>
+              <span className="block text-[11px] text-[#64716D]">
+                {tr('Bank & Branch', 'Bank & கிளை')}
+              </span>
               <span className="font-semibold text-[#182329]">
-                {bankLine || 'Not specified by trust'}
+                {bankLine || tr('Not specified by trust', 'குறிப்பிடப்படவில்லை')}
               </span>
             </div>
             <div>
@@ -204,17 +218,17 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
                   >
                     {copiedField === 'account' ? (
                       <>
-                        <Check className="h-3 w-3 text-[#126B43]" /> Copied
+                        <Check className="h-3 w-3 text-[#126B43]" /> {tr('Copied', 'நகலெடுக்கப்பட்டது')}
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3" /> Copy
+                        <Copy className="h-3 w-3" /> {tr('Copy', 'நகலெடு')}
                       </>
                     )}
                   </button>
                 </div>
               ) : (
-                <span className="text-[#64716D]">Not specified</span>
+                <span className="text-[#64716D]">{tr('Not specified', 'குறிப்பிடப்படவில்லை')}</span>
               )}
             </div>
             <div>
@@ -230,17 +244,17 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
                   >
                     {copiedField === 'ifsc' ? (
                       <>
-                        <Check className="h-3 w-3 text-[#126B43]" /> Copied
+                        <Check className="h-3 w-3 text-[#126B43]" /> {tr('Copied', 'நகலெடுக்கப்பட்டது')}
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3" /> Copy
+                        <Copy className="h-3 w-3" /> {tr('Copy', 'நகலெடு')}
                       </>
                     )}
                   </button>
                 </div>
               ) : (
-                <span className="text-[#64716D]">Not specified</span>
+                <span className="text-[#64716D]">{tr('Not specified', 'குறிப்பிடப்படவில்லை')}</span>
               )}
             </div>
           </div>
@@ -250,11 +264,15 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
         <div className="rounded-lg border border-[#E5E9E6] bg-white p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="block text-[11px] font-medium text-[#64716D]">Official UPI ID</span>
+              <span className="block text-[11px] font-medium text-[#64716D]">
+                {tr('Official UPI ID', 'அதிகாரப்பூர்வ UPI ID')}
+              </span>
               {upiId ? (
                 <p className="mt-0.5 font-mono text-sm font-semibold text-[#182329]">{upiId}</p>
               ) : (
-                <p className="mt-0.5 text-xs text-[#64716D]">No UPI ID configured yet</p>
+                <p className="mt-0.5 text-xs text-[#64716D]">
+                  {tr('No UPI ID configured yet', 'UPI ID இன்னும் அமைக்கப்படவில்லை')}
+                </p>
               )}
             </div>
             {upiId && (
@@ -265,11 +283,11 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
               >
                 {copiedField === 'upi' ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#126B43]" /> Copied UPI ID
+                    <Check className="h-3.5 w-3.5 text-[#126B43]" /> {tr('Copied UPI ID', 'நகலெடுக்கப்பட்டது')}
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5" /> Copy UPI ID
+                    <Copy className="h-3.5 w-3.5" /> {tr('Copy UPI ID', 'UPI ID நகலெடு')}
                   </>
                 )}
               </button>
@@ -289,7 +307,7 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
                 />
                 <div className="space-y-2">
                   <p className="text-[11px] text-[#64716D]">
-                    Uploaded official trust UPI QR image
+                    {tr('Uploaded official trust UPI QR image', 'Trust-ன் அதிகாரப்பூர்வ UPI QR படம்')}
                     {organisation.upiQrCodeFileName ? ` (${organisation.upiQrCodeFileName})` : ''}.
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -298,14 +316,14 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
                       onClick={() => setQrModalOpen(true)}
                       className="inline-flex items-center gap-1 rounded-lg border border-[#D8DFDA] bg-white px-3 py-1.5 text-xs font-semibold text-[#182329] hover:bg-[#F7F8F6]"
                     >
-                      <Eye className="h-3.5 w-3.5" /> View QR
+                      <Eye className="h-3.5 w-3.5" /> {tr('View QR', 'QR பார்க்க')}
                     </button>
                     <a
                       href={qrDisplayUrl}
                       download={downloadName}
                       className="inline-flex items-center gap-1 rounded-lg bg-[#126B43] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0E5837]"
                     >
-                      <Download className="h-3.5 w-3.5" /> Download QR
+                      <Download className="h-3.5 w-3.5" /> {tr('Download QR', 'QR பதிவிறக்கு')}
                     </a>
                   </div>
                 </div>
@@ -314,8 +332,10 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
               <div className="flex items-center gap-3 rounded-lg border border-dashed border-[#D8DFDA] bg-[#F7F8F6] px-3 py-2.5 text-[11px] text-[#64716D]">
                 <QrCode className="h-4 w-4 shrink-0 text-[#64716D]" />
                 <span>
-                  No UPI QR code uploaded yet by this trust. You can still use the Official UPI ID or
-                  bank transfer details above.
+                  {tr(
+                    'No UPI QR code uploaded yet by this trust. You can still use the Official UPI ID or bank transfer details above.',
+                    'இந்த Trust இன்னும் UPI QR Code upload செய்யவில்லை. மேலே உள்ள UPI ID அல்லது Bank விவரங்களைப் பயன்படுத்தலாம்.',
+                  )}
                 </span>
               </div>
             )}
@@ -325,17 +345,22 @@ export const TrustDonationDetailsCard: React.FC<TrustDonationDetailsCardProps> =
         {/* Preferred Donation Payment Instructions */}
         <div className="rounded-lg border border-[#E5E9E6] bg-white p-3 text-[#46524E] leading-relaxed">
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#46524E] mb-1">
-            Payment Methods &amp; Instructions
+            {tr('Payment Methods & Instructions', 'பணப் பரிமாற்ற முறை & வழிமுறைகள்')}
           </span>
           <p>
             {organisation.officialDonationInstructions?.trim() ||
-              'Contact the trust office directly for preferred external payment instructions.'}
+              tr(
+                'Contact the trust office directly for preferred external payment instructions.',
+                'விருப்பமான பணப் பரிமாற்ற வழிமுறைகளுக்கு Trust அலுவலகத்தை நேரடியாகத் தொடர்பு கொள்ளவும்.',
+              )}
           </p>
         </div>
 
         <p className="text-[11px] text-[#64716D]">
-          Direct trust transfer occurs outside Pagirvu. Submitting the form only records your reported
-          contribution for trust verification — it does not process a payment.
+          {tr(
+            'Direct trust transfer occurs outside Pagirvu. Submitting the form only records your reported contribution for trust verification — it does not process a payment.',
+            'நேரடி பணப் பரிமாற்றம் Pagirvu-க்கு வெளியே நடைபெறும். இந்தப் படிவம் உங்கள் பதிவை Trust சரிபார்ப்புக்காகப் பதிவு செய்ய மட்டுமே.',
+          )}
         </p>
           </>
         )}

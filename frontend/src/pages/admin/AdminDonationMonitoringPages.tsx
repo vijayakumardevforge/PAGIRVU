@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   formatCurrency,
   formatDate,
+  formatGoodsCategoryLabel,
   formatGoodsCondition,
+  formatQuantityUnit,
   getEffectiveFoodStatus,
   getFoodRemainingQuantity,
   getGoodsRemainingQuantity,
@@ -13,6 +16,7 @@ import {
 
 export const AdminFoodMonitoringPage: React.FC = () => {
   const { state } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const getOrg = (id: string) => state.organisations.find((o) => o.id === id)?.name ?? id;
 
@@ -20,11 +24,23 @@ export const AdminFoodMonitoringPage: React.FC = () => {
     (f) => statusFilter === 'ALL' || getEffectiveFoodStatus(f, state.foodDonationRequests) === statusFilter,
   );
 
+  const filterLabels: Record<string, string> = {
+    ALL: tr('ALL', 'அனைத்தும்'),
+    AVAILABLE: tr('AVAILABLE', 'கிடைக்கிறது'),
+    PARTIALLY_ALLOCATED: tr('PARTIALLY ALLOCATED', 'பகுதி ஒதுக்கீடு'),
+    FULLY_ALLOCATED: tr('FULLY ALLOCATED', 'முழு ஒதுக்கீடு'),
+    EXPIRED: tr('EXPIRED', 'காலாவதி'),
+    CLOSED: tr('CLOSED', 'மூடப்பட்டது'),
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Food Donation Monitoring"
-        description="Monitor Surplus and Planned food listings, NGO allocations, and batch handover status."
+        title={tr('Food Donation Monitoring', 'உணவு நன்கொடை கண்காணிப்பு')}
+        description={tr(
+          'Monitor Surplus and Planned food listings, NGO allocations, and batch handover status.',
+          'Surplus மற்றும் Planned உணவுப் பட்டியல்கள், NGO ஒதுக்கீடுகள் மற்றும் தொகுப்பு ஒப்படைப்பு Status-ஐ கண்காணிக்கவும்.',
+        )}
       />
       <div className="flex flex-wrap gap-2">
         {['ALL', 'AVAILABLE', 'PARTIALLY_ALLOCATED', 'FULLY_ALLOCATED', 'EXPIRED', 'CLOSED'].map((st) => (
@@ -38,7 +54,7 @@ export const AdminFoodMonitoringPage: React.FC = () => {
                 : 'border border-[#E5E9E6] bg-white text-[#46524E]'
             }`}
           >
-            {st.replace('_', ' ')}
+            {filterLabels[st] ?? st.replace('_', ' ')}
           </button>
         ))}
       </div>
@@ -47,11 +63,11 @@ export const AdminFoodMonitoringPage: React.FC = () => {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#E5E9E6] bg-[#F7F8F6] text-xs font-semibold uppercase text-[#64716D]">
-                <th className="px-5 py-3">Food Offer</th>
+                <th className="px-5 py-3">{tr('Food Offer', 'உணவு வழங்கல்')}</th>
                 <th className="px-5 py-3">Provider</th>
-                <th className="px-5 py-3">Type</th>
-                <th className="px-5 py-3">Total / Remaining</th>
-                <th className="px-5 py-3">Requests / Handovers</th>
+                <th className="px-5 py-3">{tr('Type', 'வகை')}</th>
+                <th className="px-5 py-3">{tr('Total / Remaining', 'மொத்தம் / மீதம்')}</th>
+                <th className="px-5 py-3">{tr('Requests / Handovers', 'கோரிக்கைகள் / ஒப்படைப்புகள்')}</th>
                 <th className="px-5 py-3">Status</th>
               </tr>
             </thead>
@@ -75,10 +91,12 @@ export const AdminFoodMonitoringPage: React.FC = () => {
                       <StatusBadge status={f.foodType} />
                     </td>
                     <td className="px-5 py-3.5 text-xs font-medium">
-                      {f.totalQuantity} {f.quantityUnit} ({rem} left)
+                      {f.totalQuantity} {formatQuantityUnit(f.quantityUnit, language)} ({rem}{' '}
+                      {tr('left', 'மீதம்')})
                     </td>
                     <td className="px-5 py-3.5 text-xs text-[#64716D]">
-                      {reqs.length} requests • {handovers.length} handover batches
+                      {reqs.length} {tr('requests', 'கோரிக்கைகள்')} • {handovers.length}{' '}
+                      {tr('handover batches', 'ஒப்படைப்பு தொகுப்புகள்')}
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge status={getEffectiveFoodStatus(f, state.foodDonationRequests)} />
@@ -96,23 +114,27 @@ export const AdminFoodMonitoringPage: React.FC = () => {
 
 export const AdminGoodsMonitoringPage: React.FC = () => {
   const { state } = useDemoApp();
+  const { tr, language } = useLanguage();
   const getOrg = (id: string) => state.organisations.find((o) => o.id === id)?.name ?? id;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Goods Donation Monitoring"
-        description="Monitor essential goods listings, allocations, and condition confirmations."
+        title={tr('Goods Donation Monitoring', 'பொருட்கள் நன்கொடை கண்காணிப்பு')}
+        description={tr(
+          'Monitor essential goods listings, allocations, and condition confirmations.',
+          'அத்தியாவசிய பொருட்கள் பட்டியல்கள், ஒதுக்கீடுகள் மற்றும் பொருள் நிலை உறுதிப்படுத்தல்களைக் கண்காணிக்கவும்.',
+        )}
       />
       <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#E5E9E6] bg-[#F7F8F6] text-xs font-semibold uppercase text-[#64716D]">
-                <th className="px-5 py-3">Item</th>
+                <th className="px-5 py-3">{tr('Item', 'பொருள்')}</th>
                 <th className="px-5 py-3">Provider</th>
-                <th className="px-5 py-3">Category &amp; Condition</th>
-                <th className="px-5 py-3">Total / Remaining</th>
+                <th className="px-5 py-3">{tr('Category & Condition', 'பிரிவு & நிலை')}</th>
+                <th className="px-5 py-3">{tr('Total / Remaining', 'மொத்தம் / மீதம்')}</th>
                 <th className="px-5 py-3">Status</th>
               </tr>
             </thead>
@@ -126,10 +148,12 @@ export const AdminGoodsMonitoringPage: React.FC = () => {
                       {getOrg(g.providerOrganisationId)}
                     </td>
                     <td className="px-5 py-3.5 text-xs text-[#64716D]">
-                      {g.category} • {formatGoodsCondition(g.condition)}
+                      {formatGoodsCategoryLabel(g.category, language)} •{' '}
+                      {formatGoodsCondition(g.condition, language)}
                     </td>
                     <td className="px-5 py-3.5 text-xs font-medium">
-                      {g.totalQuantity} {g.quantityUnit} ({rem} left)
+                      {g.totalQuantity} {formatQuantityUnit(g.quantityUnit, language)} ({rem}{' '}
+                      {tr('left', 'மீதம்')})
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge status={g.status} />
@@ -147,24 +171,28 @@ export const AdminGoodsMonitoringPage: React.FC = () => {
 
 export const AdminMoneyMonitoringPage: React.FC = () => {
   const { state } = useDemoApp();
+  const { tr } = useLanguage();
   const getOrg = (id: string) => state.organisations.find((o) => o.id === id)?.name ?? id;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Money Contribution Records Monitoring"
-        description="Audit direct external money records. Pagirvu never processes or holds donated funds."
+        title={tr('Money Contribution Records Monitoring', 'நிதி பங்களிப்பு பதிவுகள் கண்காணிப்பு')}
+        description={tr(
+          'Audit direct external money records. Pagirvu never processes or holds donated funds.',
+          'நேரடி வெளிப்புற நிதி பதிவுகளை Audit செய்யவும். Pagirvu ஒருபோதும் நன்கொடை பணத்தை செயலாக்கவோ வைத்திருக்கவோ இல்லை.',
+        )}
       />
       <div className="overflow-hidden rounded-[10px] border border-[#E5E9E6] bg-white shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#E5E9E6] bg-[#F7F8F6] text-xs font-semibold uppercase text-[#64716D]">
-                <th className="px-5 py-3">Donor Provider</th>
-                <th className="px-5 py-3">Recipient NGO</th>
-                <th className="px-5 py-3">Donor-Reported</th>
-                <th className="px-5 py-3">NGO-Confirmed</th>
-                <th className="px-5 py-3">Date &amp; Ref</th>
+                <th className="px-5 py-3">{tr('Donor Provider', 'Donor / Provider')}</th>
+                <th className="px-5 py-3">{tr('Recipient NGO', 'பெறும் NGO')}</th>
+                <th className="px-5 py-3">{tr('Donor-Reported', 'Donor தெரிவித்தது')}</th>
+                <th className="px-5 py-3">{tr('NGO-Confirmed', 'NGO உறுதிப்படுத்தியது')}</th>
+                <th className="px-5 py-3">{tr('Date & Ref', 'தேதி & குறிப்பு')}</th>
                 <th className="px-5 py-3">Status</th>
               </tr>
             </thead>

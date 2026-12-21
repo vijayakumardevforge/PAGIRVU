@@ -3,6 +3,7 @@ import { Building2, CheckCircle2, FileText, FileUp, ShieldCheck, Trash2, Upload,
 import { useNavigate } from 'react-router-dom';
 import { TamilNaduDistrictSelect } from '../../components/common/TamilNaduDistrictSelect';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { trText, useLanguage } from '../../context/LanguageContext';
 import {
   AddressCheckBanner,
   LocationPickerMap,
@@ -16,7 +17,7 @@ import {
   OrganisationType,
   ProviderClassification,
 } from '../../types';
-import { DOCUMENT_TYPE_LABELS } from '../../utils/format';
+import { getDocumentTypeLabel } from '../../utils/format';
 import {
   createSamplePdfFile,
   createSamplePngFile,
@@ -61,6 +62,7 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
   onSelect,
   onError,
 }) => {
+  const { tr } = useLanguage();
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0];
     if (!picked) return;
@@ -69,7 +71,7 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
       const uploaded = await readVerificationFileAsDataUrl(picked);
       onSelect(uploaded);
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Unable to upload file.');
+      onError(err instanceof Error ? err.message : tr('Unable to upload file.', 'கோப்பை upload செய்ய முடியவில்லை.'));
     }
   };
 
@@ -101,8 +103,10 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
             <div className="min-w-0 text-xs">
               <p className="truncate font-semibold text-[#182329]">{file.fileName}</p>
               <p className="text-[11px] text-[#64716D]">
-                {file.contentType === 'application/pdf' ? 'PDF Document' : 'Image Preview Ready'} •
-                Pending Verification
+                {file.contentType === 'application/pdf'
+                  ? tr('PDF Document', 'PDF ஆவணம்')
+                  : tr('Image Preview Ready', 'படம் தயார்')} •{' '}
+                {tr('Pending Verification', 'Verification நிலுவையில்')}
               </p>
             </div>
           </div>
@@ -111,17 +115,17 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
             onClick={() => onSelect(null)}
             className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
           >
-            <Trash2 className="h-3 w-3" /> Remove
+            <Trash2 className="h-3 w-3" /> {tr('Remove', 'நீக்கு')}
           </button>
         </div>
       ) : (
         <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-[#D8DFDA] bg-[#F7F8F6] px-3 py-2.5 text-xs text-[#46524E] hover:border-[#126B43]">
           <span className="inline-flex items-center gap-2">
             <Upload className="h-4 w-4 text-[#126B43]" />
-            Choose JPG, PNG, or PDF file...
+            {tr('Choose JPG, PNG, or PDF file...', 'JPG, PNG அல்லது PDF கோப்பைத் தேர்வு செய்க...')}
           </span>
           <span className="rounded bg-white px-2 py-0.5 text-[11px] font-medium border border-[#D8DFDA]">
-            Browse
+            {tr('Browse', 'தேர்வு செய்க')}
           </span>
           <input
             type="file"
@@ -137,6 +141,7 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
 
 export const RegisterPage: React.FC = () => {
   const { runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const navigate = useNavigate();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -223,11 +228,11 @@ export const RegisterPage: React.FC = () => {
       'image/png',
     ];
     if (!allowed.includes(file.type as 'application/pdf' | 'image/jpeg' | 'image/png')) {
-      setError('Only PDF, JPG, or PNG files are allowed (max 2 MB).');
+      setError(tr('Only PDF, JPG, or PNG files are allowed (max 2 MB).', 'PDF, JPG அல்லது PNG கோப்புகள் மட்டுமே அனுமதிக்கப்படும் (அதிகபட்சம் 2 MB).'));
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setError('File size must not exceed 2 MB.');
+      setError(tr('File size must not exceed 2 MB.', 'கோப்பின் அளவு 2 MB-ஐத் தாண்டக் கூடாது.'));
       return;
     }
     setSelectedFile({
@@ -243,17 +248,17 @@ export const RegisterPage: React.FC = () => {
     setShowStep1Errors(true);
     if (isEventIndividual) {
       const checks = [
-        validatePersonName(fullName, 'Full Name'),
-        validateEmailFormat(loginEmail, 'Email Address'),
-        validatePhoneFormat(userPhone, 'Mobile Number'),
+        validatePersonName(fullName, trText('Full Name', 'முழுப் பெயர்')),
+        validateEmailFormat(loginEmail, trText('Email Address', 'Email முகவரி')),
+        validatePhoneFormat(userPhone, trText('Mobile Number', 'Mobile எண்')),
         validateEventName(eventName),
         !eventDate.trim()
-          ? 'Event Date is required.'
+          ? trText('Event Date is required.', 'நிகழ்வு தேதி அவசியம்.')
           : eventDate.trim() < getIstDateStr()
-            ? 'Event Date cannot be in the past.'
+            ? trText('Event Date cannot be in the past.', 'நிகழ்வு தேதி கடந்த நாளாக இருக்கக் கூடாது.')
             : null,
-        validateAddressOrLocation(eventLocation, 'Event Location'),
-        !city.trim() ? 'Please select a Tamil Nadu District.' : null,
+        validateAddressOrLocation(eventLocation, trText('Event Location', 'நிகழ்வு இடம்')),
+        !city.trim() ? trText('Please select a Tamil Nadu District.', 'தமிழ்நாடு மாவட்டத்தைத் தேர்ந்தெடுக்கவும்.') : null,
       ];
       const firstErr = checks.find(Boolean);
       if (firstErr) {
@@ -262,7 +267,12 @@ export const RegisterPage: React.FC = () => {
         return false;
       }
       if (!offersFood && !offersGoods) {
-        setError('Providers must enable at least Food or Goods donation capability.');
+        setError(
+          trText(
+            'Providers must enable at least Food or Goods donation capability.',
+            'Providers உணவு அல்லது பொருள் நன்கொடை வசதியில் ஒன்றையாவது தேர்வு செய்ய வேண்டும்.',
+          ),
+        );
         return false;
       }
       return true;
@@ -273,9 +283,11 @@ export const RegisterPage: React.FC = () => {
       validateRegistrationNumber(registrationNumber, organisationType === 'NGO'),
       validateAddressOrLocation(
         address,
-        organisationType === 'NGO' ? 'Registered Trust / NGO Address' : 'Business / Kitchen Address',
+        organisationType === 'NGO'
+          ? trText('Registered Trust / NGO Address', 'Trust / NGO முகவரி')
+          : trText('Business / Kitchen Address', 'நிறுவன / சமையலறை முகவரி'),
       ),
-      !city.trim() ? 'Please select a Tamil Nadu District.' : null,
+      !city.trim() ? trText('Please select a Tamil Nadu District.', 'தமிழ்நாடு மாவட்டத்தைத் தேர்ந்தெடுக்கவும்.') : null,
     ];
     const firstErr = checks.find(Boolean);
     if (firstErr) {
@@ -284,7 +296,12 @@ export const RegisterPage: React.FC = () => {
       return false;
     }
     if (organisationType === 'PROVIDER' && !offersFood && !offersGoods) {
-      setError('Providers must enable at least Food or Goods donation capability.');
+      setError(
+        trText(
+          'Providers must enable at least Food or Goods donation capability.',
+          'Providers உணவு அல்லது பொருள் நன்கொடை வசதியில் ஒன்றையாவது தேர்வு செய்ய வேண்டும்.',
+        ),
+      );
       return false;
     }
     return true;
@@ -295,9 +312,9 @@ export const RegisterPage: React.FC = () => {
     setShowStep2Errors(true);
     if (!isEventIndividual) {
       const contactChecks = [
-        validatePersonName(fullName, 'Primary User Name'),
+        validatePersonName(fullName, trText('Primary User Name', 'பயனர் பெயர்')),
         validateEmailFormat(loginEmail, 'Login Email'),
-        validatePhoneFormat(userPhone, 'User Phone'),
+        validatePhoneFormat(userPhone, trText('User Phone', 'பயனர் Phone எண்')),
         validateEmailFormat(
           contactEmail,
           organisationType === 'NGO' ? 'Trust Official Email' : 'Business Contact Email',
@@ -324,7 +341,10 @@ export const RegisterPage: React.FC = () => {
       }
       if (submitImmediately && !selectedFile) {
         setError(
-          'At least one supporting verification document is required to submit for Admin review (or uncheck submit immediately to save as PENDING draft).',
+          trText(
+            'At least one supporting verification document is required to submit for Admin review (or uncheck submit immediately to save as PENDING draft).',
+            'Admin ஆய்வுக்குச் சமர்ப்பிக்க குறைந்தது ஒரு ஆதார ஆவணம் அவசியம்.',
+          ),
         );
         return false;
       }
@@ -333,32 +353,48 @@ export const RegisterPage: React.FC = () => {
         docType === 'OTHER' &&
         !REGEX_PATTERNS.customDocLabel.test(customDocLabel.trim())
       ) {
-        setError('Enter a valid Custom Document Description (at least 4 characters with letters).');
+        setError(
+          trText(
+            'Enter a valid Custom Document Description (at least 4 characters with letters).',
+            'சரியான ஆவண விளக்கத்தை உள்ளிடவும் (குறைந்தது 4 எழுத்துகள்).',
+          ),
+        );
         scrollToFirstInvalidField();
         return false;
       }
     } else {
       if (!identityDeclarationAccepted) {
         setError(
-          'Please confirm the declaration that the submitted details and identity documents belong to you.',
+          trText(
+            'Please confirm the declaration that the submitted details and identity documents belong to you.',
+            'சமர்ப்பித்த விவரங்களும் அடையாள ஆவணங்களும் உங்களுடையவை என்பதை உறுதிப்படுத்தவும்.',
+          ),
         );
         return false;
       }
       if (submitImmediately && (!aadhaarDoc || !photoDoc)) {
         setError(
-          'Please upload your Aadhaar Card and a recent photograph / profile photo to submit for identity verification.',
+          trText(
+            'Please upload your Aadhaar Card and a recent photograph / profile photo to submit for identity verification.',
+            'Verification-க்கு உங்கள் Aadhaar Card மற்றும் சமீபத்திய புகைப்படத்தை upload செய்யவும்.',
+          ),
         );
         return false;
       }
     }
-    const pwdErr = validatePasswordStrength(password, 'Account password');
+    const pwdErr = validatePasswordStrength(password, 'Password');
     if (pwdErr) {
       setError(pwdErr);
       scrollToFirstInvalidField();
       return false;
     }
     if (password !== confirmPassword) {
-      setError('Password and Confirm Password do not match.');
+      setError(
+        trText(
+          'Password and Confirm Password do not match.',
+          'Password மற்றும் Confirm Password பொருந்தவில்லை.',
+        ),
+      );
       scrollToFirstInvalidField();
       return false;
     }
@@ -477,23 +513,25 @@ export const RegisterPage: React.FC = () => {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-6">
         <span className="text-xs font-semibold uppercase tracking-wider text-forest-800">
-          Organisation Onboarding
+          {tr('Organisation Onboarding', 'நிறுவனப் பதிவு')}
         </span>
         <h1 className="mt-1 text-3xl font-bold text-navy-900">
-          Register Your Organisation on Pagirvu
+          {tr('Register Your Organisation on Pagirvu', 'Pagirvu-ல் உங்கள் நிறுவனத்தைப் பதிவு செய்க')}
         </h1>
         <p className="mt-1 text-sm text-[#64716D]">
-          Public registration supports Provider and Trust / NGO organisations only (1 organisation +
-          1 primary user account). New registrations start in <strong>PENDING</strong> status.
+          {tr(
+            'Public registration supports Provider and Trust / NGO organisations only (1 organisation + 1 primary user account). New registrations start in PENDING status.',
+            'Provider மற்றும் Trust / NGO நிறுவனங்கள் மட்டுமே இங்கு பதிவு செய்ய முடியும். புதிய பதிவுகள் PENDING நிலையில் தொடங்கும்.',
+          )}
         </p>
       </div>
 
       {/* Stepper */}
       <div className="mb-6 grid grid-cols-3 gap-2">
         {[
-          { num: 1, label: '1. Organisation & Type' },
-          { num: 2, label: '2. Primary User & Docs' },
-          { num: 3, label: '3. Review & Submit' },
+          { num: 1, label: tr('1. Organisation & Type', '1. நிறுவனம் & வகை') },
+          { num: 2, label: tr('2. Primary User & Docs', '2. பயனர் & ஆவணங்கள்') },
+          { num: 3, label: tr('3. Review & Submit', '3. சரிபார் & சமர்ப்பி') },
         ].map((item) => (
           <div
             key={item.num}
@@ -525,7 +563,7 @@ export const RegisterPage: React.FC = () => {
           <div key="register-step-1" className="space-y-5">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#64716D]">
-                Select Organisation Type *
+                {tr('Select Organisation Type *', 'நிறுவன வகையைத் தேர்ந்தெடுக்கவும் *')}
               </label>
               <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <button
@@ -544,7 +582,10 @@ export const RegisterPage: React.FC = () => {
                   <div>
                     <p className="text-sm font-semibold text-navy-900">Donor / Provider</p>
                     <p className="mt-0.5 text-xs text-[#64716D]">
-                      Companies, cafeterias, hotels, caterers, or corporate goods donors.
+                      {tr(
+                        'Companies, cafeterias, hotels, caterers, or corporate goods donors.',
+                        'நிறுவனங்கள், உணவகங்கள், ஹோட்டல்கள், கேட்டரர்கள் அல்லது பொருள் நன்கொடையாளர்கள்.',
+                      )}
                     </p>
                   </div>
                 </button>
@@ -565,7 +606,10 @@ export const RegisterPage: React.FC = () => {
                   <div>
                     <p className="text-sm font-semibold text-navy-900">Trust / NGO</p>
                     <p className="mt-0.5 text-xs text-[#64716D]">
-                      Charitable trusts and non-governmental organisations publishing needs.
+                      {tr(
+                        'Charitable trusts and non-governmental organisations publishing needs.',
+                        'தேவைகளைப் பதிவிடும் பதிவு செய்யப்பட்ட Trusts மற்றும் NGOs.',
+                      )}
                     </p>
                   </div>
                 </button>
@@ -576,7 +620,7 @@ export const RegisterPage: React.FC = () => {
               <div className="space-y-4 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4">
                 <div>
                   <label className="block text-xs font-semibold text-navy-900">
-                    Donation Capabilities (Select one or both) *
+                    {tr('Donation Capabilities (Select one or both) *', 'நன்கொடைத் திறன்கள் (ஒன்று அல்லது இரண்டும்) *')}
                   </label>
                   <div className="mt-2 flex flex-wrap gap-4">
                     <label className="inline-flex items-center gap-2 text-sm text-[#46524E]">
@@ -594,7 +638,7 @@ export const RegisterPage: React.FC = () => {
                         }}
                         className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                       />
-                      Offers Prepared Food (Surplus / Planned)
+                      {tr('Offers Prepared Food (Surplus / Planned)', 'சமைத்த உணவு வழங்குதல் (உபரி / திட்டமிட்டது)')}
                     </label>
                     <label className="inline-flex items-center gap-2 text-sm text-[#46524E]">
                       <input
@@ -610,14 +654,17 @@ export const RegisterPage: React.FC = () => {
                         }}
                         className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                       />
-                      Offers Essential Goods &amp; Gifts
+                      {tr('Offers Essential Goods & Gifts', 'அத்தியாவசியப் பொருட்கள் வழங்குதல்')}
                     </label>
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-navy-900">
-                    Provider Classification (Optional for goods-only providers)
+                    {tr(
+                      'Provider Classification (Optional for goods-only providers)',
+                      'Provider வகை (பொருட்கள் மட்டும் வழங்கினால் விருப்பம்)',
+                    )}
                   </label>
                   <select
                     value={providerClassification}
@@ -629,12 +676,12 @@ export const RegisterPage: React.FC = () => {
                         setOffersGoods(true);
                       }
                     }}
-                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm sm:max-w-xs"
+                    className="mt-1 w-full rounded-lg border border-[#D8DFDA] bg-white px-3 py-2 text-sm sm:max-w-md"
                   >
-                    <option value="">Not applicable (Goods-only)</option>
-                    <option value="REGULAR">Regular (Cafeteria / Hotel / Kitchen)</option>
-                    <option value="EVENT_BASED">Event-Based (Caterer / Venue)</option>
-                    <option value="BOTH">Both Regular &amp; Event-Based</option>
+                    <option value="">{tr('Not applicable (Goods-only)', 'பொருந்தாது (பொருட்கள் மட்டும்)')}</option>
+                    <option value="REGULAR">{tr('Regular (Cafeteria / Hotel / Kitchen)', 'நிரந்தரம் (உணவகம் / ஹோட்டல் / சமையலறை)')}</option>
+                    <option value="EVENT_BASED">{tr('Event-Based (Caterer / Venue)', 'நிகழ்வு அடிப்படையில் (திருமணம் / விழா)')}</option>
+                    <option value="BOTH">{tr('Both Regular & Event-Based', 'இரண்டுமே (நிரந்தரம் & நிகழ்வு)')}</option>
                   </select>
                 </div>
               </div>
@@ -644,28 +691,30 @@ export const RegisterPage: React.FC = () => {
               <div className="space-y-4 rounded-xl border border-[#C6E6CC] bg-[#F2FAF5]/60 p-4 sm:p-5">
                 <div className="border-b border-[#DCE7DE] pb-2.5">
                   <h2 className="text-sm font-semibold text-navy-900">
-                    Event Organiser Details
+                    {tr('Event Organiser Details', 'நிகழ்வு ஏற்பாட்டாளர் விவரங்கள்')}
                   </h2>
                   <p className="mt-0.5 text-xs text-[#64716D]">
-                    Individual wedding, birthday, and family-function organisers register directly
-                    without company/organisation registration numbers.
+                    {tr(
+                      'Individual wedding, birthday, and family-function organisers register directly without company/organisation registration numbers.',
+                      'திருமணம், பிறந்தநாள், குடும்ப விழா ஏற்பாட்டாளர்கள் நிறுவன Registration எண் இல்லாமலேயே பதிவு செய்யலாம்.',
+                    )}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   {(() => {
                     const fnErr = showFieldErr(
-                      validatePersonName(fullName, 'Full Name'),
+                      validatePersonName(fullName, tr('Full Name', 'முழுப் பெயர்')),
                       fullName,
                       showStep1Errors,
                     );
                     const emErr = showFieldErr(
-                      validateEmailFormat(loginEmail, 'Email Address'),
+                      validateEmailFormat(loginEmail, tr('Email Address', 'Email முகவரி')),
                       loginEmail,
                       showStep1Errors,
                     );
                     const phErr = showFieldErr(
-                      validatePhoneFormat(userPhone, 'Mobile Number'),
+                      validatePhoneFormat(userPhone, tr('Mobile Number', 'Mobile எண்')),
                       userPhone,
                       showStep1Errors,
                     );
@@ -673,7 +722,7 @@ export const RegisterPage: React.FC = () => {
                       <>
                         <div>
                           <label className="block text-xs font-medium text-[#46524E]">
-                            Full Name *
+                            {tr('Full Name *', 'முழுப் பெயர் *')}
                           </label>
                           <input
                             id="reg-event-fullname"
@@ -684,13 +733,13 @@ export const RegisterPage: React.FC = () => {
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(Boolean(fnErr))}`}
-                            placeholder="Your full name"
+                            placeholder={tr('Your full name', 'உங்கள் முழுப் பெயர்')}
                           />
                           {fnErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{fnErr}</p>}
                         </div>
                         <div>
                           <label className="block text-xs font-medium text-[#46524E]">
-                            Email Address *
+                            Email {tr('Address *', 'முகவரி *')}
                           </label>
                           <input
                             id="reg-event-email"
@@ -707,7 +756,7 @@ export const RegisterPage: React.FC = () => {
                         </div>
                         <div>
                           <label className="block text-xs font-medium text-[#46524E]">
-                            Mobile Number *
+                            Mobile {tr('Number *', 'எண் *')}
                           </label>
                           <input
                             id="reg-event-phone"
@@ -730,7 +779,7 @@ export const RegisterPage: React.FC = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Event Name *
+                      {tr('Event Name *', 'நிகழ்வின் பெயர் *')}
                     </label>
                     <input
                       type="text"
@@ -744,7 +793,10 @@ export const RegisterPage: React.FC = () => {
                           showFieldErr(validateEventName(eventName), eventName, showStep1Errors),
                         ),
                       )}`}
-                      placeholder="e.g. Wedding, Birthday Party, Family Function, Corporate Event"
+                      placeholder={tr(
+                        'e.g. Wedding, Birthday Party, Family Function, Corporate Event',
+                        'எ.கா: திருமணம், பிறந்தநாள், குடும்ப விழா',
+                      )}
                     />
                     {showFieldErr(validateEventName(eventName), eventName, showStep1Errors) && (
                       <p className="mt-1 text-[11px] font-medium text-rose-700">
@@ -754,7 +806,7 @@ export const RegisterPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Event Date *
+                      {tr('Event Date *', 'நிகழ்வு தேதி *')}
                     </label>
                     <input
                       type="date"
@@ -768,12 +820,12 @@ export const RegisterPage: React.FC = () => {
                     />
                     {showStep1Errors && !eventDate.trim() && (
                       <p className="mt-1 text-[11px] font-medium text-rose-700">
-                        Event Date is required.
+                        {tr('Event Date is required.', 'நிகழ்வு தேதி அவசியம்.')}
                       </p>
                     )}
                     {showStep1Errors && eventDate.trim() && eventDate.trim() < getIstDateStr() && (
                       <p className="mt-1 text-[11px] font-medium text-rose-700">
-                        Event Date cannot be in the past.
+                        {tr('Event Date cannot be in the past.', 'நிகழ்வு தேதி கடந்த நாளாக இருக்கக் கூடாது.')}
                       </p>
                     )}
                   </div>
@@ -782,13 +834,13 @@ export const RegisterPage: React.FC = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Event Location *
+                      {tr('Event Location *', 'நிகழ்வு நடைபெறும் இடம் *')}
                     </label>
                     <input
                       type="text"
                       aria-invalid={Boolean(
                         showFieldErr(
-                          validateAddressOrLocation(eventLocation, 'Event Location'),
+                          validateAddressOrLocation(eventLocation, tr('Event Location', 'நிகழ்வு இடம்')),
                           eventLocation,
                           showStep1Errors,
                         ),
@@ -798,22 +850,22 @@ export const RegisterPage: React.FC = () => {
                       className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(
                         Boolean(
                           showFieldErr(
-                            validateAddressOrLocation(eventLocation, 'Event Location'),
+                            validateAddressOrLocation(eventLocation, tr('Event Location', 'நிகழ்வு இடம்')),
                             eventLocation,
                             showStep1Errors,
                           ),
                         ),
                       )}`}
-                      placeholder="Hall / venue name, street, landmark"
+                      placeholder={tr('Hall / venue name, street, landmark', 'மண்டபம் / இடத்தின் பெயர், தெரு, பகுதி')}
                     />
                     {showFieldErr(
-                      validateAddressOrLocation(eventLocation, 'Event Location'),
+                      validateAddressOrLocation(eventLocation, tr('Event Location', 'நிகழ்வு இடம்')),
                       eventLocation,
                       showStep1Errors,
                     ) && (
                       <p className="mt-1 text-[11px] font-medium text-rose-700">
                         {showFieldErr(
-                          validateAddressOrLocation(eventLocation, 'Event Location'),
+                          validateAddressOrLocation(eventLocation, tr('Event Location', 'நிகழ்வு இடம்')),
                           eventLocation,
                           showStep1Errors,
                         )}
@@ -823,7 +875,7 @@ export const RegisterPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Tamil Nadu District *
+                      {tr('Tamil Nadu District *', 'தமிழ்நாடு மாவட்டம் *')}
                     </label>
                     <TamilNaduDistrictSelect
                       value={city}
@@ -850,9 +902,12 @@ export const RegisterPage: React.FC = () => {
                     setAddressAutoDetected(true);
                   }}
                   onDistrictDetected={(detectedDist) => setCity(detectedDist)}
-                  title="Pin Event Venue on Map (Optional)"
-                  subtitle='Click "Use Current Location" or drop a pin at the wedding hall / event venue to detect District & exact coordinates.'
-                  pinLabel="Event Venue Pin"
+                  title={tr('Pin Event Venue on Map (Optional)', 'நிகழ்வு இடத்தை Map-ல் குறிக்கவும் (விருப்பம்)')}
+                  subtitle={tr(
+                    'Click "Use Current Location" or drop a pin at the wedding hall / event venue to detect District & exact coordinates.',
+                    'மாவட்டம் மற்றும் GPS இடத்தைக் கண்டறிய "தற்போதைய இடம் (Location)" அல்லது Map Pin பயன்படுத்தவும்.',
+                  )}
+                  pinLabel={tr('Event Venue Pin', 'நிகழ்வு இடம் Pin')}
                   heightClass="h-56"
                 />
               </div>
@@ -862,8 +917,8 @@ export const RegisterPage: React.FC = () => {
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
                       {organisationType === 'NGO'
-                        ? 'Trust / NGO Name *'
-                        : 'Organisation / Business Name *'}
+                        ? tr('Trust / NGO Name *', 'Trust / NGO பெயர் *')
+                        : tr('Organisation / Business Name *', 'நிறுவனம் / வணிக பெயர் *')}
                     </label>
                     <input
                       id="reg-org-name"
@@ -899,14 +954,14 @@ export const RegisterPage: React.FC = () => {
                       {(showStep1Errors || orgName.trim()) &&
                       validateOrganisationName(orgName, organisationType === 'NGO')
                         ? validateOrganisationName(orgName, organisationType === 'NGO')
-                        : 'Minimum 5 characters (letters required).'}
+                        : tr('Minimum 5 characters (letters required).', 'குறைந்தது 5 எழுத்துகள் தேவை.')}
                     </p>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
                       {organisationType === 'NGO'
-                        ? 'Trust Deed / Society / NGO Darpan Number *'
-                        : 'Company / Udyam / FSSAI Registration Number *'}
+                        ? tr('Trust Deed / Society / NGO Darpan Number *', 'Trust / Society / NGO Darpan எண் *')
+                        : tr('Company / Udyam / FSSAI Registration Number *', 'Company / UDYAM / FSSAI Registration எண் *')}
                     </label>
                     <input
                       id="reg-registration-number"
@@ -946,8 +1001,8 @@ export const RegisterPage: React.FC = () => {
                       validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
                         ? validateRegistrationNumber(registrationNumber, organisationType === 'NGO')
                         : organisationType === 'NGO'
-                          ? 'Format: 6–40 chars with at least 4 digits (e.g., TN/2021/0045218).'
-                          : 'Format: 6–40 chars with at least 4 digits (e.g., UDYAM-TN-02-001122).'}
+                          ? tr('Format: 6–40 chars with at least 4 digits (e.g., TN/2021/0045218).', '6–40 எழுத்துகள், குறைந்தது 4 எண்கள் (எ.கா: TN/2021/0045218).')
+                          : tr('Format: 6–40 chars with at least 4 digits (e.g., UDYAM-TN-02-001122).', '6–40 எழுத்துகள், குறைந்தது 4 எண்கள் (எ.கா: UDYAM-TN-02-001122).')}
                     </p>
                   </div>
                 </div>
@@ -956,8 +1011,8 @@ export const RegisterPage: React.FC = () => {
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-[#46524E]">
                       {organisationType === 'NGO'
-                        ? 'Registered Trust / NGO Address *'
-                        : 'Business / Kitchen Address *'}
+                        ? tr('Registered Trust / NGO Address *', 'பதிவு செய்யப்பட்ட Trust / NGO முகவரி *')
+                        : tr('Business / Kitchen Address *', 'நிறுவன / சமையலறை முகவரி *')}
                     </label>
                     <input
                       id="reg-org-address"
@@ -966,13 +1021,13 @@ export const RegisterPage: React.FC = () => {
                       autoComplete="off"
                       aria-invalid={Boolean(
                         (showStep1Errors || address.trim()) &&
-                          validateAddressOrLocation(address, 'Address'),
+                          validateAddressOrLocation(address, tr('Address', 'முகவரி')),
                       )}
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:border-forest-700 focus:outline-none ${
                         (showStep1Errors || address.trim()) &&
-                        validateAddressOrLocation(address, 'Address')
+                        validateAddressOrLocation(address, tr('Address', 'முகவரி'))
                           ? 'border-rose-500 bg-rose-50/40'
                           : 'border-[#D8DFDA]'
                       }`}
@@ -981,21 +1036,24 @@ export const RegisterPage: React.FC = () => {
                     <p
                       className={`mt-1 text-[11px] ${
                         (showStep1Errors || address.trim()) &&
-                        validateAddressOrLocation(address, 'Address')
+                        validateAddressOrLocation(address, tr('Address', 'முகவரி'))
                           ? 'text-rose-700 font-medium'
                           : 'text-[#64716D]'
                       }`}
                     >
                       {(showStep1Errors || address.trim()) &&
-                      validateAddressOrLocation(address, 'Address')
-                        ? validateAddressOrLocation(address, 'Address')
-                        : 'Enter complete street, area, and PIN code (min 10 characters).'}
+                      validateAddressOrLocation(address, tr('Address', 'முகவரி'))
+                        ? validateAddressOrLocation(address, tr('Address', 'முகவரி'))
+                        : tr(
+                            'Enter complete street, area, and PIN code (min 10 characters).',
+                            'தெரு, பகுதி மற்றும் PIN Code உடன் முழு முகவரியை உள்ளிடவும் (குறைந்தது 10 எழுத்துகள்).',
+                          )}
                     </p>
                     <AddressCheckBanner visible={addressAutoDetected} detectedDistrict={city} />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-[#46524E]">
-                      Tamil Nadu District *
+                      {tr('Tamil Nadu District *', 'தமிழ்நாடு மாவட்டம் *')}
                     </label>
                     <TamilNaduDistrictSelect
                       value={city}
@@ -1024,10 +1082,13 @@ export const RegisterPage: React.FC = () => {
                   onDistrictDetected={(detectedDist) => setCity(detectedDist)}
                   title={
                     organisationType === 'NGO'
-                      ? 'Pin Trust / NGO Location on Map (Optional)'
-                      : 'Pin Business / Kitchen Location on Map (Optional)'
+                      ? tr('Pin Trust / NGO Location on Map (Optional)', 'Trust / NGO இடத்தை Map-ல் குறிக்கவும் (விருப்பம்)')
+                      : tr('Pin Business / Kitchen Location on Map (Optional)', 'நிறுவன இடத்தை Map-ல் குறிக்கவும் (விருப்பம்)')
                   }
-                  subtitle='Click "Use Current Location" or drop a pin to auto-select your Tamil Nadu District and get accurate food distance matching.'
+                  subtitle={tr(
+                    'Click "Use Current Location" or drop a pin to auto-select your Tamil Nadu District and get accurate food distance matching.',
+                    'உங்கள் தமிழ்நாடு மாவட்டத்தைத் தேர்ந்தெடுக்க மற்றும் துல்லிய தூரக் கணக்கீட்டுக்கு "தற்போதைய இடம் (Location)" அல்லது Map Pin பயன்படுத்துக.',
+                  )}
                   pinLabel={organisationType === 'NGO' ? 'Trust / NGO Pin' : 'Provider Pin'}
                   heightClass="h-56"
                 />
@@ -1040,7 +1101,7 @@ export const RegisterPage: React.FC = () => {
                 onClick={() => validateStep1() && setStep(2)}
                 className="rounded-lg bg-[#126B43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837]"
               >
-                Continue to User &amp; Documents →
+                {tr('Continue to User & Documents →', 'பயனர் & ஆவணங்களுக்குத் தொடர்க →')}
               </button>
             </div>
           </div>
@@ -1051,20 +1112,22 @@ export const RegisterPage: React.FC = () => {
             {isEventIndividual ? (
               <>
                 <div className="rounded-lg border border-[#E5E9E6] bg-[#F7F8F6] px-4 py-3 text-xs text-[#46524E]">
-                  Registering as <strong className="text-navy-900">{fullName}</strong> ({loginEmail} •{' '}
-                  {userPhone}) for <strong className="text-navy-900">{eventName}</strong> in{' '}
-                  <strong className="text-navy-900">{city}</strong>.
+                  {tr('Registering as', 'பதிவு செய்பவர்:')}{' '}
+                  <strong className="text-navy-900">{fullName}</strong> ({loginEmail} • {userPhone}){' '}
+                  • <strong className="text-navy-900">{eventName}</strong> ({city})
                 </div>
 
                 <div className="space-y-4 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E5E9E6] pb-3">
                     <div>
                       <h3 className="text-sm font-semibold text-navy-900">
-                        Identity Verification Documents
+                        {tr('Identity Verification Documents', 'அடையாள Verification ஆவணங்கள்')}
                       </h3>
                       <p className="mt-0.5 text-xs text-[#64716D]">
-                        Accepted formats: <strong>JPG, PNG, PDF</strong> (max 2 MB each). Files are
-                        stored privately for Admin review only and are never displayed publicly.
+                        {tr(
+                          'Accepted formats: JPG, PNG, PDF (max 2 MB each). Files are stored privately for Admin review only and are never displayed publicly.',
+                          'ஏற்கப்படும் கோப்புகள்: JPG, PNG, PDF (அதிகபட்சம் 2 MB). இவை Admin சரிபார்ப்புக்கு மட்டுமே; பொதுவில் காட்டப்படாது.',
+                        )}
                       </p>
                     </div>
                     <span className="inline-flex items-center rounded-full border border-[#F6DFB0] bg-[#FFF0D2] px-2.5 py-0.5 text-[11px] font-semibold text-[#94600A]">
@@ -1073,34 +1136,46 @@ export const RegisterPage: React.FC = () => {
                   </div>
 
                   <div className="rounded-lg border border-[#E5E9E6] bg-white px-3.5 py-2.5 text-[11px] text-[#46524E]">
-                    Verification lifecycle:{' '}
+                    {tr('Verification lifecycle:', 'Verification நிலைகள்:')}{' '}
                     <span className="font-semibold text-[#94600A]">Pending</span> →{' '}
                     <span className="font-semibold text-[#285D99]">Under Review</span> →{' '}
                     <span className="font-semibold text-[#176B3C]">Verified</span> /{' '}
-                    <span className="font-semibold text-[#B83D35]">Rejected</span>. Uploading files
-                    submits your details to an authorised Admin; it does not auto-verify your account.
+                    <span className="font-semibold text-[#B83D35]">Rejected</span>.{' '}
+                    {tr(
+                      'Uploading files submits your details to an authorised Admin; it does not auto-verify your account.',
+                      'ஆவணங்களை upload செய்வது Admin ஆய்வுக்கு அனுப்ப மட்டுமே; தானாக Verified ஆகாது.',
+                    )}
                   </div>
 
                   <div className="space-y-3">
                     <IdentityDocUploadSlot
-                      label="Aadhaar Card (Identity Verification)"
+                      label={tr('Aadhaar Card (Identity Verification)', 'Aadhaar Card (அடையாளச் சரிபார்ப்பு)')}
                       required={submitImmediately}
-                      optionalNote="Private identity verification only — never exposed in public profiles."
+                      optionalNote={tr(
+                        'Private identity verification only — never exposed in public profiles.',
+                        'Admin சரிபார்ப்புக்கு மட்டுமே — பொதுவில் காட்டப்படாது.',
+                      )}
                       file={aadhaarDoc}
                       onSelect={setAadhaarDoc}
                       onError={setError}
                     />
                     <IdentityDocUploadSlot
                       label="PAN Card"
-                      optionalNote="Optional, unless legally required for a specific purpose."
+                      optionalNote={tr(
+                        'Optional, unless legally required for a specific purpose.',
+                        'விருப்பத்திற்குரியது.',
+                      )}
                       file={panDoc}
                       onSelect={setPanDoc}
                       onError={setError}
                     />
                     <IdentityDocUploadSlot
-                      label="Recent Photograph / Profile Photo"
+                      label={tr('Recent Photograph / Profile Photo', 'சமீபத்திய புகைப்படம் / Profile Photo')}
                       required={submitImmediately}
-                      optionalNote="Recent clear photograph of the event organiser."
+                      optionalNote={tr(
+                        'Recent clear photograph of the event organiser.',
+                        'நிகழ்வு ஏற்பாட்டாளரின் தெளிவான புகைப்படம்.',
+                      )}
                       file={photoDoc}
                       onSelect={setPhotoDoc}
                       onError={setError}
@@ -1115,8 +1190,10 @@ export const RegisterPage: React.FC = () => {
                       className="mt-0.5 h-4 w-4 rounded border-[#D8DFDA] text-[#126B43]"
                     />
                     <span>
-                      I confirm and declare that the submitted details and identity documents belong
-                      to me (the person registering) and are genuine. *
+                      {tr(
+                        'I confirm and declare that the submitted details and identity documents belong to me (the person registering) and are genuine. *',
+                        'சமர்ப்பித்த விவரங்களும் அடையாள ஆவணங்களும் என்னுடையவை மற்றும் உண்மையானவை என உறுதி கூறுகிறேன். *',
+                      )}
                     </span>
                   </label>
 
@@ -1127,7 +1204,10 @@ export const RegisterPage: React.FC = () => {
                       onChange={(e) => setSubmitImmediately(e.target.checked)}
                       className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                     />
-                    Submit immediately to Admin verification queue
+                    {tr(
+                      'Submit immediately to Admin verification queue',
+                      'உடனடியாக Admin Verification வரிசைக்கு அனுப்பு',
+                    )}
                   </label>
                 </div>
               </>
@@ -1136,7 +1216,7 @@ export const RegisterPage: React.FC = () => {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   {(() => {
                     const pnErr = showFieldErr(
-                      validatePersonName(fullName, 'Primary User Name'),
+                      validatePersonName(fullName, tr('Primary User Name', 'பயனர் பெயர்')),
                       fullName,
                       showStep2Errors,
                     );
@@ -1146,7 +1226,7 @@ export const RegisterPage: React.FC = () => {
                       showStep2Errors,
                     );
                     const upErr = showFieldErr(
-                      validatePhoneFormat(userPhone, 'User Phone'),
+                      validatePhoneFormat(userPhone, tr('User Phone', 'பயனர் Phone')),
                       userPhone,
                       showStep2Errors,
                     );
@@ -1154,7 +1234,7 @@ export const RegisterPage: React.FC = () => {
                       <>
                         <div>
                           <label htmlFor="reg-primary-name" className="block text-xs font-medium text-[#46524E]">
-                            Primary User Name *
+                            {tr('Primary User Name *', 'முதன்மை பயனர் பெயர் *')}
                           </label>
                           <input
                             id="reg-primary-name"
@@ -1165,7 +1245,7 @@ export const RegisterPage: React.FC = () => {
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${regErrCls(Boolean(pnErr))}`}
-                            placeholder="Full name"
+                            placeholder={tr('Full name', 'முழுப் பெயர்')}
                           />
                           {pnErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{pnErr}</p>}
                         </div>
@@ -1188,7 +1268,7 @@ export const RegisterPage: React.FC = () => {
                         </div>
                         <div>
                           <label htmlFor="reg-user-phone" className="block text-xs font-medium text-[#46524E]">
-                            User Phone *
+                            {tr('User Phone *', 'பயனர் Phone *')}
                           </label>
                           <input
                             id="reg-user-phone"
@@ -1298,20 +1378,29 @@ export const RegisterPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-semibold text-navy-900">
                       <FileUp className="h-4 w-4 text-forest-800" />
-                      Supporting Verification Document (PDF / JPG / PNG, max 2 MB)
+                      {tr(
+                        'Supporting Verification Document (PDF / JPG / PNG, max 2 MB)',
+                        'ஆதார Verification ஆவணம் (PDF / JPG / PNG, அதிகபட்சம் 2 MB)',
+                      )}
                       {submitImmediately ? ' *' : ''}
                     </div>
                   </div>
                   <p className="text-xs text-[#64716D]">
                     {organisationType === 'PROVIDER' && offersFood
-                      ? 'FSSAI license options are shown because food donation capability is enabled.'
-                      : 'Select an appropriate supporting document for your organisation type.'}
+                      ? tr(
+                          'FSSAI license options are shown because food donation capability is enabled.',
+                          'உணவு நன்கொடை தேர்வு செய்யப்பட்டதால் FSSAI License விருப்பம் காட்டப்படுகிறது.',
+                        )
+                      : tr(
+                          'Select an appropriate supporting document for your organisation type.',
+                          'உங்கள் நிறுவன வகைக்குப் பொருத்தமான ஆதார ஆவணத்தைத் தேர்ந்தெடுக்கவும்.',
+                        )}
                   </p>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-medium text-[#46524E]">
-                        Document Type{submitImmediately ? ' *' : ''}
+                        {tr('Document Type', 'ஆவண வகை')}{submitImmediately ? ' *' : ''}
                       </label>
                       <select
                         value={docType}
@@ -1320,14 +1409,14 @@ export const RegisterPage: React.FC = () => {
                       >
                         {availableDocTypes.map((dt) => (
                           <option key={dt} value={dt}>
-                            {DOCUMENT_TYPE_LABELS[dt]}
+                            {getDocumentTypeLabel(dt, language)}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-[#46524E]">
-                        Choose File{submitImmediately ? ' *' : ''}
+                        {tr('Choose File', 'கோப்பைத் தேர்வு செய்க')}{submitImmediately ? ' *' : ''}
                       </label>
                       <input
                         type="file"
@@ -1341,7 +1430,7 @@ export const RegisterPage: React.FC = () => {
                   {docType === 'OTHER' && (
                     <div>
                       <label className="block text-xs font-medium text-[#46524E]">
-                        Custom Document Description{submitImmediately ? ' *' : ''}
+                        {tr('Custom Document Description', 'மற்ற ஆவணத்தின் விளக்கம்')}{submitImmediately ? ' *' : ''}
                       </label>
                       <input
                         type="text"
@@ -1356,7 +1445,7 @@ export const RegisterPage: React.FC = () => {
                   {selectedFile && (
                     <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
-                      Attached: <strong>{selectedFile.fileName}</strong>
+                      {tr('Attached:', 'இணைக்கப்பட்டது:')} <strong>{selectedFile.fileName}</strong>
                     </div>
                   )}
 
@@ -1367,7 +1456,10 @@ export const RegisterPage: React.FC = () => {
                       onChange={(e) => setSubmitImmediately(e.target.checked)}
                       className="h-4 w-4 rounded border-[#D8DFDA] text-forest-900"
                     />
-                    Submit immediately for Admin verification queue (requires at least 1 document)
+                    {tr(
+                      'Submit immediately for Admin verification queue (requires at least 1 document)',
+                      'உடனடியாக Admin Verification வரிசைக்கு அனுப்பு (குறைந்தது 1 ஆவணம் அவசியம்)',
+                    )}
                   </label>
                 </div>
               </>
@@ -1376,7 +1468,7 @@ export const RegisterPage: React.FC = () => {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-xl border border-[#E5E9E6] bg-white p-4">
               <div>
                 <label htmlFor="reg-account-password" className="block text-xs font-medium text-[#46524E]">
-                  Account Password (min 8 chars) *
+                  {tr('Account Password (min 8 chars) *', 'கணக்கு Password (குறைந்தது 8 எழுத்துகள்) *')}
                 </label>
                 <input
                   id="reg-account-password"
@@ -1388,7 +1480,7 @@ export const RegisterPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder="Create a secure password"
+                  placeholder={tr('Create a secure password', 'பாதுகாப்பான Password உருவாக்குக')}
                 />
               </div>
               <div>
@@ -1405,7 +1497,7 @@ export const RegisterPage: React.FC = () => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder="Re-enter password"
+                  placeholder={tr('Re-enter password', 'Password-ஐ மீண்டும் உள்ளிடவும்')}
                 />
               </div>
             </div>
@@ -1416,14 +1508,14 @@ export const RegisterPage: React.FC = () => {
                 onClick={() => setStep(1)}
                 className="rounded-lg border border-[#D8DFDA] bg-white px-4 py-2 text-sm font-medium text-[#46524E] hover:bg-[#F7F8F6]"
               >
-                ← Back
+                {tr('← Back', '← பின்செல்')}
               </button>
               <button
                 type="button"
                 onClick={() => validateStep2() && setStep(3)}
                 className="rounded-lg bg-[#126B43] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837]"
               >
-                Review &amp; Submit →
+                {tr('Review & Submit →', 'சரிபார் & சமர்ப்பி →')}
               </button>
             </div>
           </div>
@@ -1433,36 +1525,41 @@ export const RegisterPage: React.FC = () => {
           <div key="register-step-3" className="space-y-5">
             <div className="flex items-center gap-2 text-sm font-semibold text-forest-900">
               <ShieldCheck className="h-5 w-5" />
-              Review Organisation Application Before Submitting
+              {tr(
+                'Review Organisation Application Before Submitting',
+                'சமர்ப்பிப்பதற்கு முன் விண்ணப்ப விவரங்களைச் சரிபார்க்கவும்',
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E9E6] bg-[#F7F8F6] p-4 text-sm sm:grid-cols-2">
               {isEventIndividual ? (
                 <>
                   <div>
-                    <p className="text-xs text-[#64716D]">Registration Category</p>
+                    <p className="text-xs text-[#64716D]">{tr('Registration Category', 'பதிவு வகை')}</p>
                     <p className="font-semibold text-navy-900">
-                      Event-Based Individual Organiser
+                      {tr('Event-Based Individual Organiser', 'தனிநபர் நிகழ்வு ஏற்பாட்டாளர்')}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#64716D]">Full Name</p>
+                    <p className="text-xs text-[#64716D]">{tr('Full Name', 'முழுப் பெயர்')}</p>
                     <p className="font-semibold text-navy-900">{fullName}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#64716D]">Email Address &amp; Mobile</p>
+                    <p className="text-xs text-[#64716D]">Email &amp; Mobile</p>
                     <p className="font-medium text-navy-900">
                       {loginEmail} • {userPhone}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#64716D]">Event Name &amp; Date</p>
+                    <p className="text-xs text-[#64716D]">{tr('Event Name & Date', 'நிகழ்வு & தேதி')}</p>
                     <p className="font-medium text-navy-900">
                       {eventName} ({eventDate})
                     </p>
                   </div>
                   <div className="sm:col-span-2">
-                    <p className="text-xs text-[#64716D]">Event Location &amp; Tamil Nadu District</p>
+                    <p className="text-xs text-[#64716D]">
+                      {tr('Event Location & Tamil Nadu District', 'நிகழ்வு இடம் & மாவட்டம்')}
+                    </p>
                     <p className="font-medium text-navy-900">
                       {eventLocation} • {city}
                     </p>
@@ -1474,7 +1571,10 @@ export const RegisterPage: React.FC = () => {
                   </div>
                   <div className="sm:col-span-2">
                     <p className="text-xs text-[#64716D]">
-                      Private Identity Documents &amp; Initial Status
+                      {tr(
+                        'Private Identity Documents & Initial Status',
+                        'அடையாள ஆவணங்கள் & ஆரம்ப Status',
+                      )}
                     </p>
                     <p className="font-medium text-navy-900">
                       {[
@@ -1483,41 +1583,41 @@ export const RegisterPage: React.FC = () => {
                         photoDoc ? `Photo: ${photoDoc.fileName}` : null,
                       ]
                         .filter(Boolean)
-                        .join(' • ') || 'None uploaded yet'}{' '}
-                      • Initial Status: <strong>Pending</strong>
+                        .join(' • ') || tr('None uploaded yet', 'எதுவும் இல்லை')}{' '}
+                      • {tr('Initial Status:', 'தொடக்க Status:')} <strong>Pending</strong>
                     </p>
                   </div>
                 </>
               ) : (
                 <>
                   <div>
-                    <p className="text-xs text-[#64716D]">Organisation Type</p>
+                    <p className="text-xs text-[#64716D]">{tr('Organisation Type', 'நிறுவன வகை')}</p>
                     <p className="font-semibold text-navy-900">{organisationType}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#64716D]">
                       {organisationType === 'NGO'
-                        ? 'Trust / NGO Name'
-                        : 'Organisation / Business Name'}
+                        ? tr('Trust / NGO Name', 'Trust / NGO பெயர்')
+                        : tr('Organisation / Business Name', 'நிறுவனம் / வணிக பெயர்')}
                     </p>
                     <p className="font-semibold text-navy-900">{orgName}</p>
                   </div>
                   <div>
                     <p className="text-xs text-[#64716D]">
                       {organisationType === 'NGO'
-                        ? 'Trust / Darpan Registration Number'
-                        : 'Business Registration Number'}
+                        ? tr('Trust / Darpan Registration Number', 'Trust / Darpan Registration எண்')
+                        : tr('Business Registration Number', 'நிறுவன Registration எண்')}
                     </p>
                     <p className="font-medium text-navy-900">{registrationNumber}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-[#64716D]">Primary User &amp; Login Email</p>
+                    <p className="text-xs text-[#64716D]">{tr('Primary User & Login Email', 'பயனர் & Login Email')}</p>
                     <p className="font-medium text-navy-900">
                       {fullName} ({loginEmail})
                     </p>
                   </div>
                   <div className="sm:col-span-2">
-                    <p className="text-xs text-[#64716D]">Address &amp; Tamil Nadu District</p>
+                    <p className="text-xs text-[#64716D]">{tr('Address & Tamil Nadu District', 'முகவரி & மாவட்டம்')}</p>
                     <p className="font-medium text-navy-900">
                       {address}, {city}
                     </p>
@@ -1530,9 +1630,11 @@ export const RegisterPage: React.FC = () => {
                   {organisationType === 'NGO' && (
                     <div className="sm:col-span-2 rounded-lg border border-[#E5E9E6] bg-white p-3 text-xs space-y-1">
                       <p className="font-semibold text-navy-900">
-                        Direct Money Donations:{' '}
+                        {tr('Direct Money Donations:', 'நேரடி பண நன்கொடை:')}{' '}
                         <span className={acceptsMoneyDonations ? 'text-[#126B43]' : 'text-[#5B6763]'}>
-                          {acceptsMoneyDonations ? 'Enabled' : 'Optional (Not Enabled)'}
+                          {acceptsMoneyDonations
+                            ? tr('Enabled', 'இயக்கப்பட்டது')
+                            : tr('Optional (Not Enabled)', 'இயக்கப்படவில்லை (விருப்பம்)')}
                         </span>
                       </p>
                       {acceptsMoneyDonations ? (
@@ -1546,24 +1648,37 @@ export const RegisterPage: React.FC = () => {
                             UPI ID: <span className="font-mono">{trustPayment.upiId}</span> • UPI QR:{' '}
                             {trustPayment.upiQrCodeDataUrl
                               ? trustPayment.upiQrCodeFileName || 'Uploaded'
-                              : 'Not uploaded'}
+                              : tr('Not uploaded', 'Upload செய்யப்படவில்லை')}
                           </p>
                         </>
                       ) : (
                         <p className="text-[#64716D]">
-                          Coordinating Food &amp; Goods donations only. You can enable money
-                          donations and add bank/UPI details later from Trust Profile Settings.
+                          {tr(
+                            'Coordinating Food & Goods donations only. You can enable money donations and add bank/UPI details later from Trust Profile Settings.',
+                            'உணவு & பொருள் நன்கொடைகள் மட்டும். தேவைப்பட்டால் பிறகு Trust Profile-ல் Bank/UPI விவரங்களைச் சேர்க்கலாம்.',
+                          )}
                         </p>
                       )}
                     </div>
                   )}
                   <div className="sm:col-span-2">
-                    <p className="text-xs text-[#64716D]">Document &amp; Initial Status</p>
+                    <p className="text-xs text-[#64716D]">
+                      {tr('Document & Initial Status', 'ஆவணம் & ஆரம்ப Status')}
+                    </p>
                     <p className="font-medium text-navy-900">
-                      {selectedFile ? `${selectedFile.fileName} (${DOCUMENT_TYPE_LABELS[docType]})` : 'None yet (Draft)'} •{' '}
+                      {selectedFile
+                        ? `${selectedFile.fileName} (${getDocumentTypeLabel(docType, language)})`
+                        : tr('None yet (Draft)', 'இன்னும் இல்லை (வரைவு)')}{' '}
+                      •{' '}
                       {submitImmediately
-                        ? 'Will enter Admin Pending Queue immediately'
-                        : 'Saved as PENDING Draft (not yet in Admin queue)'}
+                        ? tr(
+                            'Will enter Admin Pending Queue immediately',
+                            'உடனடியாக Admin Pending வரிசைக்குச் செல்லும்',
+                          )
+                        : tr(
+                            'Saved as PENDING Draft (not yet in Admin queue)',
+                            'PENDING வரைவாகச் சேமிக்கப்படும்',
+                          )}
                     </p>
                   </div>
                 </>
@@ -1576,14 +1691,16 @@ export const RegisterPage: React.FC = () => {
                 onClick={() => setStep(2)}
                 className="rounded-lg border border-[#D8DFDA] bg-white px-4 py-2 text-sm font-medium text-[#46524E] hover:bg-[#F7F8F6]"
               >
-                ← Back
+                {tr('← Back', '← பின்செல்')}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
                 className="rounded-lg bg-[#126B43] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837] disabled:opacity-60"
               >
-                {submitting ? 'Creating Account...' : 'Create Account'}
+                {submitting
+                  ? tr('Creating Account...', 'கணக்கு உருவாக்கப்படுகிறது...')
+                  : tr('Create Account', 'கணக்கை உருவாக்குக')}
               </button>
             </div>
           </div>

@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Modal } from '../../components/dialogs/Modal';
 import { useDemoApp } from '../../context/DemoAppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { MoneyDonationRecord } from '../../types';
 import {
@@ -13,6 +14,8 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
+  formatEnumLabel,
+  formatQuantityUnit,
   NumericInputValue,
   parseNumericInput,
   toDateInputValue,
@@ -20,6 +23,7 @@ import {
 
 export const NgoMoneyContributionsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr } = useLanguage();
   const [actionTarget, setActionTarget] = useState<{
     record: MoneyDonationRecord;
     mode: 'CONFIRM' | 'DISPUTE';
@@ -66,43 +70,57 @@ export const NgoMoneyContributionsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Direct Money Contributions (NGO Verification)"
-        description="Confirm, update, or dispute direct external contributions reported by donor organisations."
+        title={tr(
+          'Direct Money Contributions (NGO Verification)',
+          'நேரடி நிதி பங்களிப்புகள் (NGO சரிபார்ப்பு)',
+        )}
+        description={tr(
+          'Confirm, update, or dispute direct external contributions reported by donor organisations.',
+          'Donor நிறுவனங்கள் தெரிவித்த நேரடி வெளிப்புற நிதி பங்களிப்புகளை உறுதிப்படுத்தவும், புதுப்பிக்கவும் அல்லது மறுக்கவும்.',
+        )}
       />
       <OrgStatusGateBanner />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E5E9E6] bg-white px-5 py-3.5 text-xs shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="space-y-0.5">
           <p className="font-semibold text-[#182329]">
-            Direct Money Donation Status:{' '}
+            {tr('Direct Money Donation Status:', 'நேரடி நிதி நன்கொடை நிலை:')}{' '}
             <span
               className={
                 currentOrganisation.acceptsMoneyDonations ? 'text-[#126B43]' : 'text-[#5B6763]'
               }
             >
               {currentOrganisation.acceptsMoneyDonations
-                ? 'Enabled (Accepting Money Donations)'
-                : 'Disabled (Optional — Food & Goods Only)'}
+                ? tr('Enabled (Accepting Money Donations)', 'இயக்கப்பட்டது (நிதி நன்கொடைகள் ஏற்கப்படுகிறது)')
+                : tr('Disabled (Optional — Food & Goods Only)', 'முடக்கப்பட்டது (விருப்பத் தேர்வு — உணவு & பொருட்கள் மட்டும்)')}
             </span>
           </p>
           <p className="text-[#64716D]">
             {currentOrganisation.acceptsMoneyDonations
-              ? 'Donors can view your official bank & UPI instructions and report external contributions.'
-              : 'Enable direct money donations and add bank/UPI details in Trust Profile whenever your trust wishes to accept funds.'}
+              ? tr(
+                  'Donors can view your official bank & UPI instructions and report external contributions.',
+                  'Donors உங்கள் அதிகாரப்பூர்வ Bank & UPI விவரங்களைப் பார்த்து வெளிப்புற பங்களிப்புகளைப் பதிவு செய்யலாம்.',
+                )
+              : tr(
+                  'Enable direct money donations and add bank/UPI details in Trust Profile whenever your trust wishes to accept funds.',
+                  'உங்கள் Trust நிதி உதவிகளைப் பெற விரும்பும்போது Trust Profile-இல் நேரடி நிதி நன்கொடையை இயக்கி Bank/UPI விவரங்களைச் சேர்க்கவும்.',
+                )}
           </p>
         </div>
         <Link
           to="/ngo/profile"
           className="rounded-lg border border-[#D8DFDA] bg-[#F7F8F6] px-3 py-1.5 font-semibold text-[#182329] hover:border-[#126B43] hover:text-[#126B43]"
         >
-          Update in Trust Profile →
+          {tr('Update in Trust Profile →', 'Trust Profile-இல் புதுப்பி →')}
         </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <div className="flex items-center justify-between">
-            <p className="text-[12px] font-medium text-[#64716D]">Donor-Reported Total (Unverified + Verified)</p>
+            <p className="text-[12px] font-medium text-[#64716D]">
+              {tr('Donor-Reported Total (Unverified + Verified)', 'Donor தெரிவித்த மொத்தம் (சரிபார்க்கப்பட்டது + நிலுவை)')}
+            </p>
             <span className="h-2.5 w-2.5 rounded-full bg-[#94600A]" />
           </div>
           <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#94600A] tabular-nums">
@@ -111,7 +129,9 @@ export const NgoMoneyContributionsPage: React.FC = () => {
         </div>
         <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
           <div className="flex items-center justify-between">
-            <p className="text-[12px] font-medium text-[#64716D]">NGO-Confirmed Total (Verified Receipt)</p>
+            <p className="text-[12px] font-medium text-[#64716D]">
+              {tr('NGO-Confirmed Total (Verified Receipt)', 'NGO உறுதிப்படுத்திய மொத்தம்')}
+            </p>
             <span className="h-2.5 w-2.5 rounded-full bg-[#285D99]" />
           </div>
           <p className="mt-1.5 text-[24px] font-bold tracking-tight text-[#285D99] tabular-nums">
@@ -134,20 +154,27 @@ export const NgoMoneyContributionsPage: React.FC = () => {
                   <StatusBadge status={m.confirmationStatus} />
                 </div>
                 <p className="text-[#182329]">
-                  Donor Reported: <strong>{formatCurrency(m.reportedAmount)}</strong>
+                  {tr('Donor Reported:', 'Donor தெரிவித்தது:')}{' '}
+                  <strong>{formatCurrency(m.reportedAmount)}</strong>
                   {m.confirmedAmount !== null && (
                     <>
                       {' '}
-                      • NGO Confirmed:{' '}
+                      • {tr('NGO Confirmed:', 'NGO உறுதிப்படுத்தியது:')}{' '}
                       <strong className="text-[#285D99]">
                         {formatCurrency(m.confirmedAmount)}
                       </strong>
                     </>
                   )}{' '}
-                  • Date: {formatDate(m.contributionDate)}
+                  • {tr('Date:', 'தேதி:')} {formatDate(m.contributionDate)}
                 </p>
-                <p className="text-[12px] text-[#64716D]">Ref: {m.referenceNote}</p>
-                {m.ngoNote && <p className="text-[12px] text-[#46524E]">Note: {m.ngoNote}</p>}
+                <p className="text-[12px] text-[#64716D]">
+                  {tr('Ref:', 'குறிப்பு:')} {m.referenceNote}
+                </p>
+                {m.ngoNote && (
+                  <p className="text-[12px] text-[#46524E]">
+                    {tr('Note:', 'குறிப்பு:')} {m.ngoNote}
+                  </p>
+                )}
               </div>
 
               {m.confirmationStatus !== 'CONFIRMED' && (
@@ -161,7 +188,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
                     }}
                     className="pg-btn-primary text-[12px] px-3 py-1.5"
                   >
-                    <Check className="h-3.5 w-3.5" /> Confirm / Update
+                    <Check className="h-3.5 w-3.5" /> {tr('Confirm / Update', 'உறுதிசெய் / புதுப்பி')}
                   </button>
                   <button
                     type="button"
@@ -172,7 +199,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-[#F4C8C4] bg-[#FCE5E3] px-3 py-1.5 text-[12px] font-semibold text-[#B83D35] hover:bg-[#FAD6D3]"
                   >
-                    <AlertTriangle className="h-3.5 w-3.5" /> Dispute
+                    <AlertTriangle className="h-3.5 w-3.5" /> {tr('Dispute', 'மறுப்பு தெரிவி')}
                   </button>
                 </div>
               )}
@@ -186,8 +213,8 @@ export const NgoMoneyContributionsPage: React.FC = () => {
         onClose={() => setActionTarget(null)}
         title={
           actionTarget?.mode === 'CONFIRM'
-            ? 'Confirm / Update Direct Contribution'
-            : 'Dispute Reported Contribution'
+            ? tr('Confirm / Update Direct Contribution', 'நேரடி பங்களிப்பை உறுதிசெய் / புதுப்பி')
+            : tr('Dispute Reported Contribution', 'தெரிவித்த பங்களிப்பை மறுக்கவும்')
         }
         maxWidth="md"
       >
@@ -196,7 +223,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
             {actionTarget.mode === 'CONFIRM' && (
               <div>
                 <label className="block text-xs font-medium text-[#46524E]">
-                  Actual Confirmed Amount (INR) *
+                  {tr('Actual Confirmed Amount (INR) *', 'உறுதிப்படுத்தப்பட்ட உண்மைத் தொகை (INR) *')}
                 </label>
                 <input
                   type="number"
@@ -218,7 +245,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
             )}
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
-                NGO Verification / Dispute Note *
+                {tr('NGO Verification / Dispute Note *', 'NGO சரிபார்ப்பு / மறுப்பு குறிப்பு *')}
               </label>
               <textarea
                 rows={3}
@@ -234,7 +261,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
                 onClick={() => setActionTarget(null)}
                 className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
               >
-                Cancel
+                {tr('Cancel', 'ரத்து')}
               </button>
               <button
                 type="submit"
@@ -242,7 +269,9 @@ export const NgoMoneyContributionsPage: React.FC = () => {
                   actionTarget.mode === 'CONFIRM' ? 'bg-[#126B43]' : 'bg-rose-600'
                 }`}
               >
-                {actionTarget.mode === 'CONFIRM' ? 'Confirm Amount' : 'Mark Disputed'}
+                {actionTarget.mode === 'CONFIRM'
+                  ? tr('Confirm Amount', 'தொகையை உறுதிசெய்')
+                  : tr('Mark Disputed', 'மறுத்ததாகக் குறி')}
               </button>
             </div>
           </form>
@@ -254,6 +283,7 @@ export const NgoMoneyContributionsPage: React.FC = () => {
 
 export const NgoDistributionRecordsPage: React.FC = () => {
   const { state, currentUser, currentOrganisation, runAsyncAction } = useDemoApp();
+  const { tr, language } = useLanguage();
   const [modalTarget, setModalTarget] = useState<{
     category: 'FOOD' | 'GOODS';
     handoverId: string;
@@ -314,14 +344,17 @@ export const NgoDistributionRecordsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Beneficiary Distribution Records"
-        description="Uses confirmed Food and Goods handover receipts. Cumulative distributed quantity can never exceed quantity actually received."
+        title={tr('Beneficiary Distribution Records', 'பயனாளி விநியோகப் பதிவுகள்')}
+        description={tr(
+          'Uses confirmed Food and Goods handover receipts. Cumulative distributed quantity can never exceed quantity actually received.',
+          'உறுதிப்படுத்தப்பட்ட உணவு மற்றும் பொருட்கள் ஒப்படைப்பு ரசீதுகளைப் பயன்படுத்துகிறது. விநியோகித்த மொத்த அளவு உண்மையில் பெற்ற அளவை விட அதிகமாக இருக்க முடியாது.',
+        )}
       />
       <OrgStatusGateBanner />
 
       <div className="space-y-4">
         <h2 className="text-base font-semibold text-navy-900">
-          Confirmed Food Receipts Eligible for Distribution ({confirmedFood.length})
+          {tr('Confirmed Food Receipts Eligible for Distribution', 'விநியோகத்திற்கு தகுதியான உணவு ரசீதுகள்')} ({confirmedFood.length})
         </h2>
         {confirmedFood.map((ho) => {
           const req = state.foodDonationRequests.find((r) => r.id === ho.foodDonationRequestId);
@@ -334,6 +367,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
           );
           const alreadyDist = dists.reduce((s, d) => s + d.distributedQuantity, 0);
           const remaining = (ho.quantityReceived ?? 0) - alreadyDist;
+          const unitLabel = formatQuantityUnit(offer.quantityUnit, language);
 
           return (
             <div
@@ -346,8 +380,10 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                     {offer.foodName} ({ho.batchLabel})
                   </h3>
                   <p className="text-xs text-[#64716D]">
-                    Actually Received: <strong>{ho.quantityReceived} {offer.quantityUnit}</strong> •
-                    Distributed: <strong>{alreadyDist}</strong> • Remaining Available:{' '}
+                    {tr('Actually Received:', 'உண்மையில் பெற்றது:')}{' '}
+                    <strong>{ho.quantityReceived} {unitLabel}</strong> •{' '}
+                    {tr('Distributed:', 'விநியோகித்தது:')} <strong>{alreadyDist}</strong> •{' '}
+                    {tr('Remaining Available:', 'மீதமுள்ள அளவு:')}{' '}
                     <strong className="text-forest-800">{remaining}</strong>
                   </p>
                 </div>
@@ -366,7 +402,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                   >
-                    <Plus className="h-3.5 w-3.5" /> Record Distribution
+                    <Plus className="h-3.5 w-3.5" /> {tr('Record Distribution', 'விநியோகம் பதிவு செய்')}
                   </button>
                 )}
               </div>
@@ -381,7 +417,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                       <span>
                         <HandHeart className="mr-1.5 inline h-3.5 w-3.5 text-forest-800" />
                         <strong>
-                          {d.distributedQuantity} {offer.quantityUnit}
+                          {d.distributedQuantity} {unitLabel}
                         </strong>{' '}
                         — {d.beneficiarySummary}
                       </span>
@@ -395,7 +431,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
         })}
 
         <h2 className="pt-2 text-base font-semibold text-navy-900">
-          Confirmed Goods Receipts Eligible for Distribution ({confirmedGoods.length})
+          {tr('Confirmed Goods Receipts Eligible for Distribution', 'விநியோகத்திற்கு தகுதியான பொருட்கள் ரசீதுகள்')} ({confirmedGoods.length})
         </h2>
         {confirmedGoods.map((ho) => {
           const req = state.goodsDonationRequests.find((r) => r.id === ho.goodsDonationRequestId);
@@ -408,6 +444,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
           );
           const alreadyDist = dists.reduce((s, d) => s + d.distributedQuantity, 0);
           const remaining = (ho.quantityReceived ?? 0) - alreadyDist;
+          const unitLabel = formatQuantityUnit(offer.quantityUnit, language);
 
           return (
             <div
@@ -420,8 +457,10 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                     {offer.itemName} ({ho.batchLabel})
                   </h3>
                   <p className="text-xs text-[#64716D]">
-                    Actually Received: <strong>{ho.quantityReceived} {offer.quantityUnit}</strong> •
-                    Distributed: <strong>{alreadyDist}</strong> • Remaining:{' '}
+                    {tr('Actually Received:', 'உண்மையில் பெற்றது:')}{' '}
+                    <strong>{ho.quantityReceived} {unitLabel}</strong> •{' '}
+                    {tr('Distributed:', 'விநியோகித்தது:')} <strong>{alreadyDist}</strong> •{' '}
+                    {tr('Remaining:', 'மீதம்:')}{' '}
                     <strong className="text-forest-800">{remaining}</strong>
                   </p>
                 </div>
@@ -440,7 +479,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#126B43] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E5837]"
                   >
-                    <Plus className="h-3.5 w-3.5" /> Record Distribution
+                    <Plus className="h-3.5 w-3.5" /> {tr('Record Distribution', 'விநியோகம் பதிவு செய்')}
                   </button>
                 )}
               </div>
@@ -454,7 +493,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                     >
                       <span>
                         <strong>
-                          {d.distributedQuantity} {offer.quantityUnit}
+                          {d.distributedQuantity} {unitLabel}
                         </strong>{' '}
                         — {d.beneficiarySummary}
                       </span>
@@ -471,8 +510,14 @@ export const NgoDistributionRecordsPage: React.FC = () => {
       <Modal
         open={Boolean(modalTarget)}
         onClose={() => setModalTarget(null)}
-        title={`Record Distribution – ${modalTarget?.title}`}
-        subtitle={`Max remaining from received quantity: ${modalTarget?.remainingDistributable} ${modalTarget?.unit}`}
+        title={tr(
+          `Record Distribution – ${modalTarget?.title}`,
+          `விநியோகம் பதிவு செய் – ${modalTarget?.title}`,
+        )}
+        subtitle={tr(
+          `Max remaining from received quantity: ${modalTarget?.remainingDistributable} ${modalTarget ? formatQuantityUnit(modalTarget.unit, language) : ''}`,
+          `பெற்ற அளவிலிருந்து அதிகபட்ச மீதம்: ${modalTarget?.remainingDistributable} ${modalTarget ? formatQuantityUnit(modalTarget.unit, language) : ''}`,
+        )}
         maxWidth="md"
       >
         {modalTarget && (
@@ -480,7 +525,8 @@ export const NgoDistributionRecordsPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-[#46524E]">
-                  Distributed Qty ({modalTarget.unit}) *
+                  {tr('Distributed Qty', 'விநியோகித்த அளவு')} (
+                  {formatQuantityUnit(modalTarget.unit, language)}) *
                 </label>
                 <input
                   type="number"
@@ -501,7 +547,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#46524E]">
-                  Distribution Date *
+                  {tr('Distribution Date *', 'விநியோக தேதி *')}
                 </label>
                 <input
                   type="date"
@@ -514,19 +560,24 @@ export const NgoDistributionRecordsPage: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs font-medium text-[#46524E]">
-                Beneficiary Group / Summary *
+                {tr('Beneficiary Group / Summary *', 'பயனாளி குழு / சுருக்கம் *')}
               </label>
               <input
                 type="text"
                 required
                 value={beneficiarySummary}
                 onChange={(e) => setBeneficiarySummary(e.target.value)}
-                placeholder="e.g., 15 elderly residents at Mylapore day-care shelter"
+                placeholder={tr(
+                  'e.g., 15 elderly residents at Mylapore day-care shelter',
+                  'எ.கா., மயிலாப்பூர் காப்பகத்தில் உள்ள 15 முதியோர்கள்',
+                )}
                 className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#46524E]">Notes</label>
+              <label className="block text-xs font-medium text-[#46524E]">
+                {tr('Notes', 'குறிப்புகள்')}
+              </label>
               <textarea
                 rows={2}
                 value={notes}
@@ -540,13 +591,13 @@ export const NgoDistributionRecordsPage: React.FC = () => {
                 onClick={() => setModalTarget(null)}
                 className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-xs font-medium"
               >
-                Cancel
+                {tr('Cancel', 'ரத்து')}
               </button>
               <button
                 type="submit"
                 className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white"
               >
-                Save Distribution Record
+                {tr('Save Distribution Record', 'விநியோகப் பதிவைச் சேமி')}
               </button>
             </div>
           </form>
@@ -558,6 +609,7 @@ export const NgoDistributionRecordsPage: React.FC = () => {
 
 export const NgoHistoryPage: React.FC = () => {
   const { state, currentOrganisation } = useDemoApp();
+  const { tr } = useLanguage();
   if (!currentOrganisation) return null;
 
   const myAudit = state.auditRecords.filter(
@@ -570,19 +622,26 @@ export const NgoHistoryPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="NGO Donation History"
-        description="Chronological log of requirements, requests, receipt confirmations, distributions, and money verifications."
+        title={tr('NGO Donation History', 'NGO நன்கொடை வரலாறு')}
+        description={tr(
+          'Chronological log of requirements, requests, receipt confirmations, distributions, and money verifications.',
+          'தேவைகள், கோரிக்கைகள், ரசீது உறுதிப்படுத்தல்கள், விநியோகங்கள் மற்றும் நிதி சரிபார்ப்புகளின் காலவரிசைப் பதிவு.',
+        )}
       />
       <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy-900">
           <History className="h-4 w-4 text-forest-800" />
-          Activity Timeline ({myAudit.length})
+          {tr('Activity Timeline', 'செயல்பாட்டு காலவரிசை')} ({myAudit.length})
         </div>
         <div className="divide-y divide-[#F1F5F3]">
           {myAudit.map((rec) => (
             <div key={rec.id} className="flex flex-wrap justify-between gap-2 py-3 text-xs">
               <div>
-                <StatusBadge status="PENDING" label={rec.actionType} className="mr-2" />
+                <StatusBadge
+                  status="PENDING"
+                  label={formatEnumLabel(rec.actionType)}
+                  className="mr-2"
+                />
                 <span className="text-[#46524E]">{rec.summary}</span>
               </div>
               <span className="text-[#7E8985]">{formatDateTime(rec.actionTime)}</span>

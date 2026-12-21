@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { PAGIRVU_IMAGES } from '../../assets/images';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface BrandLogoProps {
   to?: string;
@@ -10,6 +11,7 @@ interface BrandLogoProps {
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({ to = '/', dark = false, compact = false }) => {
   const strokeGradId = `pg-wordmark-${useId().replace(/:/g, '')}`;
+  const { tr } = useLanguage();
   return (
     <Link
       to={to}
@@ -69,7 +71,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ to = '/', dark = false, co
               dark ? 'text-[#B9D8CE]' : 'text-[#64716D]'
             }`}
           >
-            Resource Donation Platform
+            {tr('Resource Donation Platform', 'உணவு & பொருள் நன்கொடை தளம்')}
           </div>
         </div>
       )}
