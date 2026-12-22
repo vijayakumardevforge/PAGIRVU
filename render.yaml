@@ -41,7 +41,7 @@ services:
       - key: JPA_DDL_AUTO
         value: "none"
       - key: JPA_BOOTSTRAP_MODE
-        value: lazy
+        value: default
       - key: SPRING_LAZY_INIT
         value: "true"
       - key: SPRINGDOC_ENABLED
