@@ -75,11 +75,21 @@ public class ExtendedWorkflowService {
 
     @Transactional(readOnly = true)
     public PublicSummaryResponse getPublicSummary() {
-        long verifiedProviders = providerProfileRepository.countByVerificationStatus(VerificationStatus.VERIFIED);
-        long verifiedNgos = ngoProfileRepository.countByVerificationStatus(VerificationStatus.VERIFIED);
-        long foodServings = donationRepository.sumAllFoodServings();
-        long goodsUnits = donationRepository.sumAllGoodsUnits();
-        BigDecimal confirmedMoney = moneyRepository.sumConfirmedAmountByStatus(MoneyConfirmationStatus.CONFIRMED);
+        List<Object[]> rows = donationRepository.fetchPublicSummaryAggregates(
+                VerificationStatus.VERIFIED.name(),
+                MoneyConfirmationStatus.CONFIRMED.name()
+        );
+        if (rows.isEmpty()) {
+            return new PublicSummaryResponse(0L, 0L, 0L, 0L, BigDecimal.ZERO);
+        }
+        Object[] row = rows.get(0);
+        long verifiedProviders = ((Number) row[0]).longValue();
+        long verifiedNgos = ((Number) row[1]).longValue();
+        long foodServings = ((Number) row[2]).longValue();
+        long goodsUnits = ((Number) row[3]).longValue();
+        BigDecimal confirmedMoney = row[4] instanceof BigDecimal bd
+                ? bd
+                : (row[4] != null ? new BigDecimal(row[4].toString()) : BigDecimal.ZERO);
         return new PublicSummaryResponse(verifiedProviders, verifiedNgos, foodServings, goodsUnits, confirmedMoney);
     }
 

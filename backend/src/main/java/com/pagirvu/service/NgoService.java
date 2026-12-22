@@ -187,10 +187,13 @@ public class NgoService {
         doc.setVerificationStatus(VerificationStatus.PENDING);
         VerificationDocument savedDoc = verificationDocumentRepository.save(doc);
 
-        if (submitForReview
-                || ngo.getVerificationStatus() == VerificationStatus.VERIFIED
-                || ngo.getVerificationStatus() == VerificationStatus.REJECTED
-                || ngo.getVerificationStatus() == VerificationStatus.UNDER_REVIEW) {
+        boolean shouldUpdateProfileStatus =
+                ngo.getVerificationStatus() == VerificationStatus.VERIFIED
+                        || ngo.getVerificationStatus() == VerificationStatus.REJECTED
+                        || ngo.getVerificationStatus() == VerificationStatus.UNDER_REVIEW
+                        || (submitForReview && (ngo.getVerificationStatus() != VerificationStatus.PENDING
+                                || ngo.getSubmittedForReviewAt() == null));
+        if (shouldUpdateProfileStatus) {
             ngo.setVerificationStatus(VerificationStatus.PENDING);
             ngo.setRejectionReason(null);
             ngo.setReviewedAt(null);

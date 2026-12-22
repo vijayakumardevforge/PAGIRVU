@@ -3,13 +3,14 @@ package com.pagirvu.entity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "stored_private_files")
-public class StoredPrivateFile {
+public class StoredPrivateFile implements Persistable<String> {
 
     @Id
     @Column(name = "file_reference", nullable = false, length = 500)
@@ -28,11 +29,30 @@ public class StoredPrivateFile {
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
+    @Transient
+    private boolean isNew = true;
+
     @PrePersist
     protected void onCreate() {
         if (this.createdAt == null) {
             this.createdAt = IstClock.now();
         }
+    }
+
+    @PostPersist
+    @PostLoad
+    void markNotNew() {
+        this.isNew = false;
+    }
+
+    @Override
+    public String getId() {
+        return fileReference;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
     }
 
     public String getFileReference() { return fileReference; }

@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 
 import com.pagirvu.util.IstClock;
 import java.time.OffsetDateTime;
+import java.util.Locale;
 import java.util.UUID;
 
 @Entity
@@ -44,6 +45,7 @@ public class User {
 
     @PrePersist
     protected void onCreate() {
+        normalizeEmailField();
         OffsetDateTime now = IstClock.now();
         if (this.id == null) {
             this.id = UUID.randomUUID();
@@ -54,7 +56,14 @@ public class User {
 
     @PreUpdate
     protected void onUpdate() {
+        normalizeEmailField();
         this.updatedAt = IstClock.now();
+    }
+
+    private void normalizeEmailField() {
+        if (this.email != null) {
+            this.email = this.email.trim().toLowerCase(Locale.ROOT);
+        }
     }
 
     public UUID getId() { return id; }
@@ -62,7 +71,9 @@ public class User {
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) {
+        this.email = email != null ? email.trim().toLowerCase(Locale.ROOT) : null;
+    }
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
     public String getPasswordHash() { return passwordHash; }

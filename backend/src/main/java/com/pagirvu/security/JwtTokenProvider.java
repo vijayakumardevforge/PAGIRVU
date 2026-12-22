@@ -1,6 +1,7 @@
 package com.pagirvu.security;
 
 import com.pagirvu.entity.User;
+import com.pagirvu.enums.UserRole;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -49,13 +50,17 @@ public class JwtTokenProvider {
     }
 
     public String generateAccessToken(User user) {
+        return generateAccessToken(user.getId(), user.getEmail(), user.getRole());
+    }
+
+    public String generateAccessToken(UUID userId, String email, UserRole role) {
         Instant now = Instant.now();
         Instant expiry = now.plusMillis(accessExpirationMs);
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
-                .subject(user.getEmail())
-                .claim(CLAIM_USER_ID, user.getId().toString())
-                .claim(CLAIM_ROLE, user.getRole().name())
+                .subject(email)
+                .claim(CLAIM_USER_ID, userId.toString())
+                .claim(CLAIM_ROLE, role.name())
                 .claim(CLAIM_TOKEN_TYPE, TYPE_ACCESS)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))
@@ -64,12 +69,16 @@ public class JwtTokenProvider {
     }
 
     public String generateRefreshToken(User user) {
+        return generateRefreshToken(user.getId(), user.getEmail(), user.getRole());
+    }
+
+    public String generateRefreshToken(UUID userId, String email, UserRole role) {
         Instant now = Instant.now();
         Instant expiry = now.plusMillis(refreshExpirationMs);
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
-                .subject(user.getEmail())
-                .claim(CLAIM_USER_ID, user.getId().toString())
+                .subject(email)
+                .claim(CLAIM_USER_ID, userId.toString())
                 .claim(CLAIM_TOKEN_TYPE, TYPE_REFRESH)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))

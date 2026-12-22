@@ -27,6 +27,52 @@ public interface DonationRequestRepository extends JpaRepository<DonationRequest
     List<DonationRequest> findByDonation_Provider_IdOrderByRequestedAtDesc(UUID providerId);
     List<DonationRequest> findByNgo_IdOrderByRequestedAtDesc(UUID ngoId);
     Page<DonationRequest> findByNgoIdOrderByRequestedAtDesc(UUID ngoId, Pageable pageable);
+
+    @Query("""
+            SELECT DISTINCT r FROM DonationRequest r
+            JOIN FETCH r.donation d
+            LEFT JOIN FETCH d.foodDetails
+            LEFT JOIN FETCH d.goodsDetails
+            JOIN FETCH d.district
+            JOIN FETCH d.provider p
+            LEFT JOIN FETCH p.district
+            JOIN FETCH r.ngo n
+            LEFT JOIN FETCH n.district
+            LEFT JOIN FETCH r.requirement
+            """)
+    List<DonationRequest> findAllWithDetails();
+
+    @Query("""
+            SELECT DISTINCT r FROM DonationRequest r
+            JOIN FETCH r.donation d
+            LEFT JOIN FETCH d.foodDetails
+            LEFT JOIN FETCH d.goodsDetails
+            JOIN FETCH d.district
+            JOIN FETCH d.provider p
+            LEFT JOIN FETCH p.district
+            JOIN FETCH r.ngo n
+            LEFT JOIN FETCH n.district
+            LEFT JOIN FETCH r.requirement
+            WHERE p.id = :providerId
+            ORDER BY r.requestedAt DESC
+            """)
+    List<DonationRequest> findByProviderIdWithDetails(@Param("providerId") UUID providerId);
+
+    @Query("""
+            SELECT DISTINCT r FROM DonationRequest r
+            JOIN FETCH r.donation d
+            LEFT JOIN FETCH d.foodDetails
+            LEFT JOIN FETCH d.goodsDetails
+            JOIN FETCH d.district
+            JOIN FETCH d.provider p
+            LEFT JOIN FETCH p.district
+            JOIN FETCH r.ngo n
+            LEFT JOIN FETCH n.district
+            LEFT JOIN FETCH r.requirement
+            WHERE n.id = :ngoId
+            ORDER BY r.requestedAt DESC
+            """)
+    List<DonationRequest> findByNgoIdWithDetails(@Param("ngoId") UUID ngoId);
     boolean existsByDonationIdAndNgoIdAndRequestStatusIn(UUID donationId, UUID ngoId, Collection<RequestStatus> statuses);
     long countByDonationIdAndRequestStatusIn(UUID donationId, Collection<RequestStatus> statuses);
 

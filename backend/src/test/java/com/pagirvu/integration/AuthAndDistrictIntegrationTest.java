@@ -200,4 +200,60 @@ class AuthAndDistrictIntegrationTest extends BaseIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of("refreshToken", rotatedRefresh))))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void normalizesMixedCaseEmailAndServesPublicSummaryAndPendingWorkspaceSync() throws Exception {
+        String baseEmail = uniqueEmail("MixedCaseUser");
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("fullName", "Case Test Provider");
+        body.put("email", baseEmail.toUpperCase());
+        body.put("phoneNumber", "+919840099988");
+        body.put("password", "StrongPass@123");
+        body.put("providerClassification", "REGULAR");
+        body.put("providerName", "Tenkasi Community Kitchen");
+        body.put("registrationNumber", "REG-TKS-1001");
+        body.put("contactEmail", baseEmail.toLowerCase());
+        body.put("contactPhone", "+919840099988");
+        body.put("districtName", "tenkasi");
+        body.put("address", "12 Main Road, Tenkasi");
+
+        MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register/provider")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.email").value(baseEmail.toLowerCase()))
+                .andReturn();
+
+        String regToken = objectMapper.readTree(regResult.getResponse().getContentAsString()).get("accessToken").asText();
+
+        // Exact-index login works regardless of uppercase input
+        MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", baseEmail.toUpperCase(),
+                                "password", "StrongPass@123"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value(baseEmail.toLowerCase()))
+                .andExpect(jsonPath("$.user.phoneNumber").value("+919840099988"))
+                .andReturn();
+        assertThat(objectMapper.readTree(loginResult.getResponse().getContentAsString()).get("accessToken").asText())
+                .isNotBlank();
+
+        // Pending workspace sync succeeds immediately with currentUser & organisation
+        mockMvc.perform(get("/api/v1/workspace/sync")
+                        .header("Authorization", "Bearer " + regToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentUser.email").value(baseEmail.toLowerCase()))
+                .andExpect(jsonPath("$.providers[0].providerName").value("Tenkasi Community Kitchen"))
+                .andExpect(jsonPath("$.providers[0].district.districtName").value("Tenkasi"));
+
+        // Single-roundtrip public summary endpoint returns valid aggregate counts
+        mockMvc.perform(get("/api/v1/public/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verifiedProvidersCount").isNumber())
+                .andExpect(jsonPath("$.verifiedNgosCount").isNumber())
+                .andExpect(jsonPath("$.totalFoodServingsShared").isNumber())
+                .andExpect(jsonPath("$.totalGoodsUnitsDonated").isNumber())
+                .andExpect(jsonPath("$.confirmedMoneyTotal").isNumber());
+    }
 }

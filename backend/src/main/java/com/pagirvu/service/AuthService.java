@@ -14,6 +14,7 @@ import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.exception.UnauthorizedException;
 import com.pagirvu.mapper.UserMapper;
 import com.pagirvu.repository.*;
+import com.pagirvu.security.AuthenticatedUser;
 import com.pagirvu.security.JwtTokenProvider;
 import com.pagirvu.util.AesEncryptionUtil;
 import com.pagirvu.util.CoordinateUtils;
@@ -21,6 +22,7 @@ import com.pagirvu.util.HashUtil;
 import com.pagirvu.util.IstClock;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,7 +80,7 @@ public class AuthService {
     @Transactional
     public AuthResponse registerProvider(ProviderRegistrationRequest request) {
         String email = normalizeEmail(request.email());
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+        if (userRepository.existsByEmail(email)) {
             throw new ConflictException("An account with this email already exists.");
         }
 
@@ -100,7 +102,7 @@ public class AuthService {
             if (eventReq.eventDate().isBefore(IstClock.today())) {
                 throw new BadRequestException("Event date cannot be in the past.");
             }
-            District eventDistrict = districtService.resolveDistrict(
+            District eventDistrict = districtService.resolveDistrictReference(
                     eventReq.districtId() != null ? eventReq.districtId() : request.districtId(),
                     StringUtils.hasText(eventReq.districtName()) ? eventReq.districtName() : request.districtName()
             );
@@ -140,7 +142,7 @@ public class AuthService {
                     savedProfile.getId().toString(),
                     "Registered Event-Based provider pending identity verification.");
         } else {
-            District district = districtService.resolveDistrict(request.districtId(), request.districtName());
+            District district = districtService.resolveDistrictReference(request.districtId(), request.districtName());
             if (request.eventOrganiserDetails() != null
                     && request.eventOrganiserDetails().eventDate().isBefore(IstClock.today())) {
                 throw new BadRequestException("Event date cannot be in the past.");
@@ -171,7 +173,7 @@ public class AuthService {
 
             if (classification == ProviderClassification.BOTH && request.eventOrganiserDetails() != null) {
                 EventOrganiserDetailsRequest eventReq = request.eventOrganiserDetails();
-                District eventDistrict = districtService.resolveDistrict(
+                District eventDistrict = districtService.resolveDistrictReference(
                         eventReq.districtId() != null ? eventReq.districtId() : district.getId(),
                         eventReq.districtName()
                 );
@@ -199,11 +201,11 @@ public class AuthService {
     @Transactional
     public AuthResponse registerNgo(NgoRegistrationRequest request) {
         String email = normalizeEmail(request.email());
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+        if (userRepository.existsByEmail(email)) {
             throw new ConflictException("An account with this email already exists.");
         }
 
-        District district = districtService.resolveDistrict(request.districtId(), request.districtName());
+        District district = districtService.resolveDistrictReference(request.districtId(), request.districtName());
         CoordinateUtils.validatePair(request.latitude(), request.longitude());
         User user = createUser(request.fullName(), email, request.phoneNumber(), request.password(), UserRole.NGO);
 
@@ -256,18 +258,24 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         String email = normalizeEmail(request.email());
-        authenticationManager.authenticate(
+        Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(email, request.password())
         );
+        AuthenticatedUser principal = (AuthenticatedUser) authentication.getPrincipal();
 
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new UnauthorizedException("Invalid credentials."));
-
-        if (user.getAccountStatus() != AccountStatus.ACTIVE) {
-            throw new UnauthorizedException("Account is currently " + user.getAccountStatus().name() + ".");
+        if (principal.getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new UnauthorizedException("Account is currently " + principal.getAccountStatus().name() + ".");
         }
 
-        return issueTokens(user, null);
+        User userRef = userRepository.getReferenceById(principal.getId());
+        return issueTokens(
+                userRef,
+                principal.getId(),
+                principal.getEmail(),
+                principal.getRole(),
+                principal.toUserSummary(),
+                null
+        );
     }
 
     @Transactional
@@ -339,11 +347,29 @@ public class AuthService {
     }
 
     private AuthResponse issueTokens(User user, String notice) {
-        String accessToken = jwtTokenProvider.generateAccessToken(user);
-        String refreshTokenValue = jwtTokenProvider.generateRefreshToken(user);
+        return issueTokens(
+                user,
+                user.getId(),
+                user.getEmail(),
+                user.getRole(),
+                userMapper.toSummary(user),
+                notice
+        );
+    }
+
+    private AuthResponse issueTokens(
+            User userRef,
+            UUID userId,
+            String email,
+            UserRole role,
+            UserSummaryResponse userSummary,
+            String notice
+    ) {
+        String accessToken = jwtTokenProvider.generateAccessToken(userId, email, role);
+        String refreshTokenValue = jwtTokenProvider.generateRefreshToken(userId, email, role);
 
         RefreshToken tokenEntity = new RefreshToken();
-        tokenEntity.setUser(user);
+        tokenEntity.setUser(userRef);
         tokenEntity.setTokenHash(HashUtil.sha256Hex(refreshTokenValue));
         tokenEntity.setExpiresAt(IstClock.now()
                 .plusNanos(jwtTokenProvider.getRefreshExpirationMs() * 1_000_000L));
@@ -355,7 +381,7 @@ public class AuthService {
                 refreshTokenValue,
                 "Bearer",
                 jwtTokenProvider.getAccessExpirationSeconds(),
-                userMapper.toSummary(user),
+                userSummary,
                 notice
         );
     }

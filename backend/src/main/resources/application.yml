@@ -29,9 +29,12 @@ spring:
       hibernate:
         format_sql: false
         default_batch_fetch_size: 50
+        order_inserts: true
+        order_updates: true
         boot:
           allow_jdbc_metadata_access: ${HIBERNATE_JDBC_METADATA_ACCESS:true}
         jdbc:
+          batch_size: 25
           time_zone: Asia/Kolkata
   jackson:
     time-zone: Asia/Kolkata

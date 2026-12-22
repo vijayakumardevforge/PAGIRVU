@@ -241,10 +241,13 @@ public class ProviderService {
         doc.setVerificationStatus(VerificationStatus.PENDING);
         VerificationDocument savedDoc = verificationDocumentRepository.save(doc);
 
-        if (submitForReview
-                || provider.getVerificationStatus() == VerificationStatus.VERIFIED
-                || provider.getVerificationStatus() == VerificationStatus.REJECTED
-                || provider.getVerificationStatus() == VerificationStatus.UNDER_REVIEW) {
+        boolean shouldUpdateProfileStatus =
+                provider.getVerificationStatus() == VerificationStatus.VERIFIED
+                        || provider.getVerificationStatus() == VerificationStatus.REJECTED
+                        || provider.getVerificationStatus() == VerificationStatus.UNDER_REVIEW
+                        || (submitForReview && (provider.getVerificationStatus() != VerificationStatus.PENDING
+                                || provider.getSubmittedForReviewAt() == null));
+        if (shouldUpdateProfileStatus) {
             provider.setVerificationStatus(VerificationStatus.PENDING);
             provider.setRejectionReason(null);
             provider.setReviewedBy(null);

@@ -81,8 +81,7 @@ public class WorkspaceSyncService {
 
     @Transactional(readOnly = true)
     public WorkspaceSyncResponse syncWorkspace(AuthenticatedUser viewer) {
-        User currentUserEntity = userRepository.findById(viewer.getId()).orElseThrow();
-        UserSummaryResponse currentUser = userMapper.toSummary(currentUserEntity);
+        UserSummaryResponse currentUser = viewer.toUserSummary();
 
         if (viewer.getRole() == UserRole.ADMIN || viewer.getRole() == UserRole.MANAGER_OWNER) {
             return syncForOversightRole(currentUser, viewer.getRole() == UserRole.ADMIN);
@@ -95,47 +94,47 @@ public class WorkspaceSyncService {
 
     private WorkspaceSyncResponse syncForOversightRole(UserSummaryResponse currentUser, boolean includeDocuments) {
         List<UserSummaryResponse> users = userRepository.findAll().stream().map(userMapper::toSummary).toList();
-        Map<UUID, EventProviderDetails> eventByProviderId = eventDetailsRepository.findAll().stream()
+        Map<UUID, EventProviderDetails> eventByProviderId = eventDetailsRepository.findAllWithDistrict().stream()
                 .collect(Collectors.toMap(ev -> ev.getProvider().getId(), Function.identity(), (a, b) -> a));
-        List<ProviderProfileResponse> providers = providerRepository.findAll().stream()
+        List<ProviderProfileResponse> providers = providerRepository.findAllWithDetails().stream()
                 .map(p -> profileMapper.toProviderResponse(p, eventByProviderId.get(p.getId())))
                 .toList();
-        List<NgoProfileResponse> ngos = ngoRepository.findAll().stream()
+        List<NgoProfileResponse> ngos = ngoRepository.findAllWithDetails().stream()
                 .map(profileMapper::toNgoResponse)
                 .toList();
-        List<NgoPaymentDetailsResponse> payments = paymentDetailsRepository.findAll().stream()
+        List<NgoPaymentDetailsResponse> payments = paymentDetailsRepository.findAllWithNgo().stream()
                 .map(p -> profileMapper.toPaymentResponse(p, includeDocuments))
                 .toList();
         // Enforce privacy policy: Manager / Owner cannot view or download private identity documents
         List<VerificationDocumentResponse> docs = includeDocuments
                 ? documentRepository.findAll().stream().map(profileMapper::toDocumentResponse).toList()
                 : List.of();
-        List<Donation> allDonations = donationRepository.findAll();
+        List<Donation> allDonations = donationRepository.findAllWithDetails();
         Map<UUID, Integer> activeRequestCounts = requestRepository.countActivePendingByDonationIds(
                 allDonations.stream().map(Donation::getId).toList());
         List<DonationResponse> donations = allDonations.stream()
                 .map(d -> donationMapper.toDonationResponse(
                         d, d.getTargetNgo(), activeRequestCounts.getOrDefault(d.getId(), 0)))
                 .toList();
-        List<RequirementResponse> requirements = requirementRepository.findAllByOrderByCreatedAtDesc().stream()
+        List<RequirementResponse> requirements = requirementRepository.findAllWithNgoOrderByCreatedAtDesc().stream()
                 .map(donationMapper::toRequirementResponse)
                 .toList();
-        List<Delivery> allDeliveries = deliveryRepository.findAll();
+        List<Delivery> allDeliveries = deliveryRepository.findAllWithDetails();
         Map<UUID, Delivery> latestDeliveryByReqId = buildLatestDeliveryMap(allDeliveries);
-        List<DonationRequestResponse> requests = requestRepository.findAll().stream()
+        List<DonationRequestResponse> requests = requestRepository.findAllWithDetails().stream()
                 .map(r -> donationMapper.toRequestResponse(r, latestDeliveryByReqId.get(r.getId())))
                 .toList();
         List<DeliveryResponse> deliveries = allDeliveries.stream()
                 .map(donationMapper::toDeliveryResponse)
                 .toList();
-        List<DistributionRecordResponse> distributions = distributionRepository.findAllByOrderByCreatedAtDesc().stream()
+        List<DistributionRecordResponse> distributions = distributionRepository.findAllWithDetails().stream()
                 .map(donationMapper::toDistributionResponse)
                 .toList();
-        List<MoneyDonationResponse> money = moneyRepository.findAllByOrderByCreatedAtDesc().stream()
+        List<MoneyDonationResponse> money = moneyRepository.findAllWithDetails().stream()
                 .map(donationMapper::toMoneyDonationResponse)
                 .toList();
-        List<AuditLogResponse> audits = auditLogRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 100))
-                .getContent().stream()
+        List<AuditLogResponse> audits = auditLogRepository.findRecentWithActor(PageRequest.of(0, 100))
+                .stream()
                 .map(profileMapper::toAuditLogResponse)
                 .toList();
         List<ContactMessageResponse> contacts = contactRepository.findAllByOrderBySubmittedAtDesc().stream()
@@ -160,9 +159,7 @@ public class WorkspaceSyncService {
         List<VerificationDocumentResponse> docs = documentRepository.findByProviderIdOrderByUploadedAtDesc(me.getId())
                 .stream().map(profileMapper::toDocumentResponse).toList();
 
-        List<Donation> myDonations = donationRepository
-                .findByProviderIdOrderByCreatedAtDesc(me.getId(), Pageable.unpaged())
-                .getContent();
+        List<Donation> myDonations = donationRepository.findByProviderIdWithDetails(me.getId());
         Map<UUID, Integer> activeRequestCounts = requestRepository.countActivePendingByDonationIds(
                 myDonations.stream().map(Donation::getId).toList());
         List<DonationResponse> donations = myDonations.stream()
@@ -171,17 +168,19 @@ public class WorkspaceSyncService {
                 .toList();
 
         List<RequirementResponse> requirements = isVerifiedAndActive
-                ? requirementRepository.findAllByOrderByCreatedAtDesc().stream()
+                ? requirementRepository.findAllWithNgoOrderByCreatedAtDesc().stream()
                         .map(donationMapper::toRequirementResponse)
                         .toList()
                 : List.of();
 
-        List<Delivery> myDeliveries = deliveryRepository
-                .findByDonationRequest_Donation_Provider_IdOrderByUpdatedAtDesc(me.getId());
+        List<Delivery> myDeliveries = myDonations.isEmpty()
+                ? List.of()
+                : deliveryRepository.findByProviderIdWithDetails(me.getId());
         Map<UUID, Delivery> latestDeliveryByReqId = buildLatestDeliveryMap(myDeliveries);
 
-        List<DonationRequest> myDonationRequests = requestRepository
-                .findByDonation_Provider_IdOrderByRequestedAtDesc(me.getId());
+        List<DonationRequest> myDonationRequests = myDonations.isEmpty()
+                ? List.of()
+                : requestRepository.findByProviderIdWithDetails(me.getId());
         List<DonationRequestResponse> requests = myDonationRequests.stream()
                 .map(r -> donationMapper.toRequestResponse(r, latestDeliveryByReqId.get(r.getId())))
                 .toList();
@@ -189,39 +188,49 @@ public class WorkspaceSyncService {
         List<DeliveryResponse> deliveries = myDeliveries.stream()
                 .map(donationMapper::toDeliveryResponse)
                 .toList();
-        List<DistributionRecordResponse> distributions = distributionRepository
-                .findByDelivery_DonationRequest_Donation_Provider_IdOrderByCreatedAtDesc(me.getId()).stream()
-                .map(donationMapper::toDistributionResponse)
-                .toList();
-        List<MoneyDonation> myMoneyEntities = moneyRepository.findByDonorProviderIdOrderByCreatedAtDesc(me.getId());
+        List<DistributionRecordResponse> distributions = myDonations.isEmpty()
+                ? List.of()
+                : distributionRepository.findByProviderIdWithDetails(me.getId()).stream()
+                        .map(donationMapper::toDistributionResponse)
+                        .toList();
+        List<MoneyDonation> myMoneyEntities = moneyRepository.findByDonorProviderIdWithDetails(me.getId());
         List<MoneyDonationResponse> money = myMoneyEntities.stream()
                 .map(donationMapper::toMoneyDonationResponse)
                 .toList();
 
         // Verified NGOs (only visible to verified+active providers) + NGOs linked via existing requests/money
-        Set<UUID> visibleNgoIds = new LinkedHashSet<>();
-        List<NgoProfile> verifiedNgos = isVerifiedAndActive
-                ? ngoRepository.findByVerificationStatusAndUser_AccountStatusOrderByTrustNameAsc(
-                        VerificationStatus.VERIFIED, AccountStatus.ACTIVE)
-                : List.of();
-        verifiedNgos.forEach(n -> visibleNgoIds.add(n.getId()));
-        myDonationRequests.forEach(r -> visibleNgoIds.add(r.getNgo().getId()));
-        myMoneyEntities.forEach(m -> visibleNgoIds.add(m.getNgo().getId()));
+        Map<UUID, NgoProfile> visibleNgoById = new LinkedHashMap<>();
+        if (isVerifiedAndActive) {
+            ngoRepository.findVerifiedActiveWithDetails(VerificationStatus.VERIFIED, AccountStatus.ACTIVE)
+                    .forEach(n -> visibleNgoById.put(n.getId(), n));
+        }
+        Set<UUID> missingNgoIds = new LinkedHashSet<>();
+        myDonationRequests.forEach(r -> {
+            if (!visibleNgoById.containsKey(r.getNgo().getId())) {
+                missingNgoIds.add(r.getNgo().getId());
+            }
+        });
+        myMoneyEntities.forEach(m -> {
+            if (!visibleNgoById.containsKey(m.getNgo().getId())) {
+                missingNgoIds.add(m.getNgo().getId());
+            }
+        });
+        if (!missingNgoIds.isEmpty()) {
+            ngoRepository.findByIdInWithDetails(missingNgoIds).forEach(n -> visibleNgoById.put(n.getId(), n));
+        }
 
-        List<NgoProfileResponse> ngos = visibleNgoIds.isEmpty()
+        List<NgoProfileResponse> ngos = visibleNgoById.values().stream()
+                .map(profileMapper::toNgoResponse)
+                .toList();
+        List<NgoPaymentDetailsResponse> payments = visibleNgoById.isEmpty()
                 ? List.of()
-                : ngoRepository.findAllById(visibleNgoIds).stream()
-                        .map(profileMapper::toNgoResponse)
-                        .toList();
-        List<NgoPaymentDetailsResponse> payments = visibleNgoIds.isEmpty()
-                ? List.of()
-                : paymentDetailsRepository.findByNgoIdIn(visibleNgoIds).stream()
+                : paymentDetailsRepository.findByNgoIdIn(visibleNgoById.keySet()).stream()
                         .map(p -> profileMapper.toPaymentResponse(p, true))
                         .toList();
 
         List<AuditLogResponse> myAudits = auditLogRepository
-                .findScopedLogs(currentUser.id(), me.getId().toString(), PageRequest.of(0, 100))
-                .getContent().stream()
+                .findScopedLogsRecent(currentUser.id(), me.getId().toString(), PageRequest.of(0, 100))
+                .stream()
                 .map(profileMapper::toAuditLogResponse)
                 .toList();
 
@@ -242,18 +251,34 @@ public class WorkspaceSyncService {
                 .map(p -> List.of(profileMapper.toPaymentResponse(p, true)))
                 .orElse(List.of());
 
-        List<DonationRequest> myNgoRequests = requestRepository.findByNgo_IdOrderByRequestedAtDesc(me.getId());
+        List<DonationRequest> myNgoRequests = requestRepository.findByNgoIdWithDetails(me.getId());
         Set<UUID> myRequestedDonationIds = new LinkedHashSet<>();
         myNgoRequests.forEach(r -> myRequestedDonationIds.add(r.getDonation().getId()));
 
-        List<Donation> visibleDonations = donationRepository.findAll().stream()
-                .filter(d -> myRequestedDonationIds.contains(d.getId())
-                        || ((d.getTargetNgo() == null || d.getTargetNgo().getId().equals(me.getId()))
-                                && isVerifiedAndActive
-                                && d.getProvider().getVerificationStatus() == VerificationStatus.VERIFIED
-                                && d.getProvider().getUser().getAccountStatus() == AccountStatus.ACTIVE
-                                && donationMapper.isNgoEligibleForFoodDonation(d, me)))
-                .toList();
+        List<Donation> visibleDonations;
+        if (!isVerifiedAndActive && myRequestedDonationIds.isEmpty()) {
+            visibleDonations = List.of();
+        } else {
+            Map<UUID, Donation> byId = new LinkedHashMap<>();
+            if (isVerifiedAndActive) {
+                for (Donation d : donationRepository.findEligibleOpenDonationsWithDetails(
+                        me.getId(), VerificationStatus.VERIFIED, AccountStatus.ACTIVE)) {
+                    if (myRequestedDonationIds.contains(d.getId()) || donationMapper.isNgoEligibleForFoodDonation(d, me)) {
+                        byId.put(d.getId(), d);
+                    }
+                }
+            }
+            Set<UUID> missingDonationIds = new LinkedHashSet<>();
+            for (UUID reqDonationId : myRequestedDonationIds) {
+                if (!byId.containsKey(reqDonationId)) {
+                    missingDonationIds.add(reqDonationId);
+                }
+            }
+            if (!missingDonationIds.isEmpty()) {
+                donationRepository.findByIdInWithDetails(missingDonationIds).forEach(d -> byId.put(d.getId(), d));
+            }
+            visibleDonations = new ArrayList<>(byId.values());
+        }
 
         Map<UUID, Integer> activeRequestCounts = requestRepository.countActivePendingByDonationIds(
                 visibleDonations.stream().map(Donation::getId).toList());
@@ -269,22 +294,31 @@ public class WorkspaceSyncService {
                         activeRequestCounts.getOrDefault(d.getId(), 0)))
                 .toList();
 
-        Set<UUID> visibleProviderIds = new LinkedHashSet<>();
-        visibleDonations.forEach(d -> visibleProviderIds.add(d.getProvider().getId()));
-        List<MoneyDonation> myMoney = moneyRepository.findByNgoIdOrderByCreatedAtDesc(me.getId());
-        myMoney.forEach(m -> visibleProviderIds.add(m.getDonorProvider().getId()));
+        Map<UUID, ProviderProfile> visibleProviderById = new LinkedHashMap<>();
+        visibleDonations.forEach(d -> visibleProviderById.put(d.getProvider().getId(), d.getProvider()));
+        List<MoneyDonation> myMoney = moneyRepository.findByNgoIdWithDetails(me.getId());
+        Set<UUID> missingProviderIds = new LinkedHashSet<>();
+        myMoney.forEach(m -> {
+            UUID pid = m.getDonorProvider().getId();
+            if (!visibleProviderById.containsKey(pid)) {
+                missingProviderIds.add(pid);
+            }
+        });
+        if (!missingProviderIds.isEmpty()) {
+            providerRepository.findByIdInWithDetails(missingProviderIds)
+                    .forEach(p -> visibleProviderById.put(p.getId(), p));
+        }
 
-        List<ProviderProfileResponse> providers = visibleProviderIds.isEmpty()
-                ? List.of()
-                : providerRepository.findAllById(visibleProviderIds).stream()
-                        .map(p -> profileMapper.toProviderResponse(p, null)) // Never expose event private details to NGOs
-                        .toList();
+        List<ProviderProfileResponse> providers = visibleProviderById.values().stream()
+                .map(p -> profileMapper.toProviderResponse(p, null)) // Never expose event private details to NGOs
+                .toList();
 
-        List<RequirementResponse> requirements = requirementRepository.findByNgoIdOrderByCreatedAtDesc(me.getId())
+        List<RequirementResponse> requirements = requirementRepository.findByNgoIdWithNgoOrderByCreatedAtDesc(me.getId())
                 .stream().map(donationMapper::toRequirementResponse).toList();
 
-        List<Delivery> myDeliveries = deliveryRepository
-                .findByDonationRequest_Ngo_IdOrderByUpdatedAtDesc(me.getId());
+        List<Delivery> myDeliveries = myNgoRequests.isEmpty()
+                ? List.of()
+                : deliveryRepository.findByNgoIdWithDetails(me.getId());
         Map<UUID, Delivery> latestDeliveryByReqId = buildLatestDeliveryMap(myDeliveries);
 
         List<DonationRequestResponse> requests = myNgoRequests.stream()
@@ -294,17 +328,18 @@ public class WorkspaceSyncService {
         List<DeliveryResponse> deliveries = myDeliveries.stream()
                 .map(donationMapper::toDeliveryResponse)
                 .toList();
-        List<DistributionRecordResponse> distributions = distributionRepository
-                .findByNgoIdOrderByCreatedAtDesc(me.getId()).stream()
-                .map(donationMapper::toDistributionResponse)
-                .toList();
+        List<DistributionRecordResponse> distributions = myNgoRequests.isEmpty()
+                ? List.of()
+                : distributionRepository.findByNgoIdWithDetails(me.getId()).stream()
+                        .map(donationMapper::toDistributionResponse)
+                        .toList();
         List<MoneyDonationResponse> money = myMoney.stream()
                 .map(donationMapper::toMoneyDonationResponse)
                 .toList();
 
         List<AuditLogResponse> myAudits = auditLogRepository
-                .findScopedLogs(currentUser.id(), me.getId().toString(), PageRequest.of(0, 100))
-                .getContent().stream()
+                .findScopedLogsRecent(currentUser.id(), me.getId().toString(), PageRequest.of(0, 100))
+                .stream()
                 .map(profileMapper::toAuditLogResponse)
                 .toList();
 

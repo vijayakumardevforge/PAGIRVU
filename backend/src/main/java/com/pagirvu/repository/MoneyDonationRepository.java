@@ -15,6 +15,15 @@ public interface MoneyDonationRepository extends JpaRepository<MoneyDonation, UU
     List<MoneyDonation> findByNgoIdOrderByCreatedAtDesc(UUID ngoId);
     List<MoneyDonation> findAllByOrderByCreatedAtDesc();
 
+    @Query("SELECT m FROM MoneyDonation m JOIN FETCH m.donorProvider JOIN FETCH m.ngo ORDER BY m.createdAt DESC")
+    List<MoneyDonation> findAllWithDetails();
+
+    @Query("SELECT m FROM MoneyDonation m JOIN FETCH m.donorProvider dp JOIN FETCH m.ngo WHERE dp.id = :donorProviderId ORDER BY m.createdAt DESC")
+    List<MoneyDonation> findByDonorProviderIdWithDetails(@Param("donorProviderId") UUID donorProviderId);
+
+    @Query("SELECT m FROM MoneyDonation m JOIN FETCH m.donorProvider JOIN FETCH m.ngo n WHERE n.id = :ngoId ORDER BY m.createdAt DESC")
+    List<MoneyDonation> findByNgoIdWithDetails(@Param("ngoId") UUID ngoId);
+
     @Query("SELECT COALESCE(SUM(m.confirmedAmount), 0) FROM MoneyDonation m WHERE m.confirmationStatus = :status AND m.confirmedAmount IS NOT NULL")
     BigDecimal sumConfirmedAmountByStatus(@Param("status") MoneyConfirmationStatus status);
 }
