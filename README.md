@@ -1,5 +1,7 @@
 # Pagirvu
 
+[![CI](https://github.com/vijayakumardevforge/PAGIRVU/actions/workflows/ci.yml/badge.svg)](https://github.com/vijayakumardevforge/PAGIRVU/actions/workflows/ci.yml)
+
 **Food and Essential Resource Donation Management Platform**
 
 Pagirvu ("sharing" in Tamil) is a full-stack organisation-to-NGO coordination platform built with **React, TypeScript, Vite, and Tailwind CSS** on the frontend, backed by a **Java 21 + Spring Boot 4.2.0 REST API** and **PostgreSQL / Supabase** persistence managed through **Flyway (`V1`–`V14`)**.
@@ -19,6 +21,19 @@ Pagirvu connects verified food and essential-goods donors with approved charitab
 - **External Trust Money Instructions (Zero In-App Payment Processing):** Verified NGOs may optionally enable monetary support and publish AES-256-GCM encrypted bank instructions, UPI IDs, and QR codes. Financial transfers happen externally; donors record transfer details and trusts independently confirm or dispute receipts.
 - **Bilingual Experience (English & Tamil):** Instant language toggle across public pages, onboarding flows, alerts, and operational dashboards.
 - **Oversight, Analytics & Support Inquiries:** Dedicated Administrator and Manager/Owner dashboards monitor verification queues, donation volumes, visitor metrics, submitted Contact page inquiries, and immutable action audit trails while restricting private identity document access strictly to authorized reviewers.
+
+---
+
+## Interface Preview
+
+### Admin Verification Dashboard, Analytics & Oversight
+![Admin Verification Queue, Monitoring Analytics, and Audit Dashboard](.github/assets/pagirvu-admin-dashboard.png)
+
+### Interactive Map & Road-Route Estimation (Leaflet + OSRM)
+![Food Donation Road Route Distance Map](.github/assets/pagirvu-map-routing.png)
+
+### Bilingual Interface (English & Tamil Toggle)
+![Pagirvu Bilingual Tamil Landing Interface](.github/assets/pagirvu-bilingual-ui.png)
 
 ---
 
@@ -50,6 +65,9 @@ Pagirvu connects verified food and essential-goods donors with approved charitab
 
 ```text
 PAGIRVU/
+├── .github/
+│   ├── assets/                  # Application UI screenshots displayed in documentation
+│   └── workflows/ci.yml         # GitHub Actions CI (Java 21 Maven tests + Node 20 frontend build)
 ├── backend/                     # Java 21 + Spring Boot API, Flyway V1-V14 SQL, Dockerfile, test suites
 ├── frontend/                    # React + TypeScript + Vite web application
 ├── API_DOCUMENTATION.md         # REST API endpoint contracts and request/response schemas
