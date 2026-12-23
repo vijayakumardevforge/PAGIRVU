@@ -24,9 +24,11 @@ const NAV_LINKS = [
 
 export const PublicLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { currentUser } = useDemoApp();
+  const { currentUser, onboardingInProgress } = useDemoApp();
   const { tr } = useLanguage();
   const location = useLocation();
+  const hideOnboardingHeaderAuth =
+    !currentUser && onboardingInProgress && location.pathname === '/register';
 
   useEffect(() => {
     setMobileOpen(false);
@@ -75,7 +77,7 @@ export const PublicLayout: React.FC = () => {
               >
                 {tr('Open Dashboard', 'Dashboard திறக்க')}
               </Link>
-            ) : (
+            ) : hideOnboardingHeaderAuth ? null : (
               <>
                 <Link
                   to="/login"
@@ -134,37 +136,39 @@ export const PublicLayout: React.FC = () => {
                     {tr(link.label, link.labelTa)}
                   </NavLink>
                 ))}
-                <div className="mt-2 flex flex-col gap-2 border-t border-[#F1F5F3] pt-3">
-                  {currentUser ? (
-                    <Link
-                      to={ROLE_HOME[currentUser.role]}
-                      tabIndex={mobileOpen ? 0 : -1}
-                      onClick={() => setMobileOpen(false)}
-                      className="rounded-lg bg-[#126B43] px-4 py-2.5 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
-                    >
-                      {tr('Open Dashboard', 'Dashboard திறக்க')}
-                    </Link>
-                  ) : (
-                    <>
+                {(currentUser || !hideOnboardingHeaderAuth) && (
+                  <div className="mt-2 flex flex-col gap-2 border-t border-[#F1F5F3] pt-3">
+                    {currentUser ? (
                       <Link
-                        to="/login"
+                        to={ROLE_HOME[currentUser.role]}
                         tabIndex={mobileOpen ? 0 : -1}
                         onClick={() => setMobileOpen(false)}
-                        className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-center text-sm font-medium text-navy-900 active:scale-[0.99] transition-transform"
+                        className="rounded-lg bg-[#126B43] px-4 py-2.5 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
                       >
-                        Login
+                        {tr('Open Dashboard', 'Dashboard திறக்க')}
                       </Link>
-                      <Link
-                        to="/register"
-                        tabIndex={mobileOpen ? 0 : -1}
-                        onClick={() => setMobileOpen(false)}
-                        className="rounded-lg bg-[#126B43] px-4 py-2 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
-                      >
-                        {tr('Register Organisation', 'நிறுவனம் பதிவு செய்க')}
-                      </Link>
-                    </>
-                  )}
-                </div>
+                    ) : (
+                      <>
+                        <Link
+                          to="/login"
+                          tabIndex={mobileOpen ? 0 : -1}
+                          onClick={() => setMobileOpen(false)}
+                          className="rounded-lg border border-[#D8DFDA] px-4 py-2 text-center text-sm font-medium text-navy-900 active:scale-[0.99] transition-transform"
+                        >
+                          Login
+                        </Link>
+                        <Link
+                          to="/register"
+                          tabIndex={mobileOpen ? 0 : -1}
+                          onClick={() => setMobileOpen(false)}
+                          className="rounded-lg bg-[#126B43] px-4 py-2 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
+                        >
+                          {tr('Register Organisation', 'நிறுவனம் பதிவு செய்க')}
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -143,7 +143,7 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
 };
 
 export const RegisterPage: React.FC = () => {
-  const { runAsyncAction, refreshWorkspace } = useDemoApp();
+  const { runAsyncAction, refreshWorkspace, setOnboardingInProgress } = useDemoApp();
   const { tr, language } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -155,6 +155,11 @@ export const RegisterPage: React.FC = () => {
     )?.googlePrefill ?? null;
 
   const [step, setStep] = useState<0 | 1 | 2 | 3>(() => (initialGooglePrefill ? 1 : 0));
+
+  useEffect(() => {
+    setOnboardingInProgress(step > 0);
+    return () => setOnboardingInProgress(false);
+  }, [step, setOnboardingInProgress]);
   const [organisationType, setOrganisationType] = useState<OrganisationType>(() =>
     new URLSearchParams(location.search).get('type') === 'NGO' ? 'NGO' : 'PROVIDER',
   );

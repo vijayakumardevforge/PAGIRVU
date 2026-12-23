@@ -1,0 +1,58 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 Vijayakumar (Pagirvu). All Rights Reserved.
+
+Notice: This software and all associated files in this repository — including,
+without limitation, source code, compiled binaries, database schemas and Flyway
+migrations, SQL scripts, UI designs, styles, icons, brand marks, documentation,
+API specifications, configuration templates, and tests (collectively, the
+"Software") — are the exclusive proprietary intellectual property of
+Vijayakumar ("Copyright Holder").
+
+1. NO LICENSE GRANTED
+No license or right is granted, either expressly, by implication, or by
+estoppel, to any person or entity under any copyright, patent, trademark, or
+trade secret in the Software. Viewing this repository on GitHub or any other
+code-hosting platform does NOT grant permission to use, copy, clone, fork,
+modify, distribute, or deploy the Software.
+
+2. STRICT PROHIBITIONS
+Except where explicitly authorized in a prior written agreement signed by the
+Copyright Holder, you are strictly prohibited from doing any of the following,
+in whole or in part, for commercial, non-commercial, educational, internal, or
+public purposes:
+  (a) Using, executing, compiling, hosting, deploying, or operating the Software;
+  (b) Copying, cloning, forking, mirroring, archiving, scraping, downloading, or
+      reproducing any portion of the Software for reuse or redistribution;
+  (c) Modifying, altering, editing, adapting, translating, reverse-engineering,
+      decompiling, disassembling, or creating derivative works from the Software;
+  (d) Publishing, redistributing, selling, licensing, sublicensing, renting,
+      leasing, transferring, or otherwise making the Software or any derivative
+      work available to any third party;
+  (e) Removing, obscuring, or altering any copyright notice, license header, or
+      proprietary attribution contained within the Software.
+
+3. AUTHORIZED SCOPE
+Access to, execution of, modification of, or deployment of this Software is
+restricted exclusively to the Copyright Holder and explicitly authorized
+project collaborators operating strictly within the boundaries of their written
+authorization.
+
+4. TRADEMARKS AND BRANDING
+"Pagirvu", its logos, domain references, and associated visual branding remain
+the sole property of the Copyright Holder and may not be used without prior
+written consent.
+
+5. DISCLAIMER OF WARRANTY AND LIMITATION OF LIABILITY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, OR ACCURACY. IN NO EVENT
+SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
+OF, OR INABILITY TO USE, THE SOFTWARE.
+
+6. ENFORCEMENT
+Any unauthorized reproduction, cloning for reuse, modification, distribution,
+or deployment of the Software constitutes copyright infringement and
+misappropriation of proprietary rights and is subject to DMCA takedown requests
+and all available civil and statutory legal remedies.

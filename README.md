@@ -1,65 +1,115 @@
-# Pagirvu – Food and Essential Resource Donation Management Platform
+# Pagirvu
 
-Pagirvu (*"sharing"* in Tamil) is a full-stack organisation-to-NGO donation coordination platform built with **React, TypeScript, Vite, and Tailwind CSS** on the frontend, backed by a **Java 21 + Spring Boot 4.2.0 REST API** and **PostgreSQL / Supabase** persistence (`Flyway` migrations `V1`–`V5`).
+**Food and Essential Resource Donation Management Platform**
 
-- **Live Frontend (Render Static Site):** `https://pagirvu.onrender.com`
-- **Live Backend API (Render Docker):** `https://pagirvu-backend.onrender.com/api/v1`
+Pagirvu ("sharing" in Tamil) is a full-stack organisation-to-NGO coordination platform built with **React, TypeScript, Vite, and Tailwind CSS** on the frontend, backed by a **Java 21 + Spring Boot 4.2.0 REST API** and **PostgreSQL / Supabase** persistence managed through **Flyway (`V1`–`V14`)**.
 
-## Key Capabilities
+Pagirvu connects verified food and essential-goods donors with approved charitable trusts and NGOs across all 38 districts of Tamil Nadu using auditable verification workflows, geospatial route visualization, direct handover tracking, and bilingual English/Tamil support.
 
-- **Verification & District-Based Onboarding:** All 38 districts of Tamil Nadu are available as a searchable dropdown during registration. Regular corporate/kitchen providers, goods-only providers, and NGOs/Trusts upload verification proofs for manual Admin review (`PENDING`, `UNDER_REVIEW`, `VERIFIED`, `REJECTED`).
-- **Event-Based Individual Organiser Workflow:** Individual event organisers (weddings, family functions, corporate events) register without organisation registration fields and upload private Aadhaar, optional PAN, and profile photograph documents accessible only to the owner and `ADMIN` reviewers.
-- **Food Donations (Servings, Serving Method & Transport Radius):** Captures meal category, packaging description, serving arrangement (`Trust/NGO serves`, `Individually packed`, `Ready-to-serve`, `Other`), servings/meal portions (no KG/Litres for food), preparation/best-before timestamps, Haversine straight-line distance display, and optional cross-district maximum transport distance (`allowCrossDistrict`, `maxTransportDistanceKm`).
-- **Essential Goods & Direct Handovers:** Supports clothes, blankets, books, stationery, toys, and household essentials coordinated strictly by Tamil Nadu district (no distance calculations), with revision negotiation, dispatch batches, and NGO condition confirmation.
-- **Optional Trust Payment & Direct Money Tracking:** Verified NGOs optionally enable money donations (`acceptsMoneyDonations`) and manage their own bank account (AES-256-GCM encrypted at rest), UPI ID, QR code image, and external payment instructions. Pagirvu never processes payments; donors transfer funds externally and NGOs independently confirm or dispute logged entries.
-- **Beneficiary Distribution & Oversight:** NGOs record distributions within confirmed received totals; Admin and Manager/Owner dashboards provide analytics, role management, and audit logs.
+- **Production Web App:** https://pagirvu.onrender.com
+- **Production API Base:** https://pagirvu-backend.onrender.com/api/v1
 
-## User Roles
+---
 
-| Role | Responsibilities |
+## Core Capabilities
+
+- **Dual Authentication & Account Security:** Supports standard Email + Password registration (protected by a 6-digit Brevo email OTP check) as well as one-click **Google Sign-In / Sign-Up** (`OAuth2` + Google Identity Services ID-token verification). Includes single-use Forgot Password links (capped at 2 requests per IST day per account) and strict password complexity rules (8–128 characters, at least 1 uppercase letter and 1 special character).
+- **Document Verification & Onboarding:** Supports Regular Providers (corporate kitchens, caterers, hotels), Goods-Only Providers, Event-Based Individual Organisers (Aadhaar, optional PAN, and profile photo stored privately), and Charitable Trusts / NGOs across all 38 districts of Tamil Nadu. New organisations start in `PENDING` status pending manual Administrator review (`PENDING`, `UNDER_REVIEW`, `VERIFIED`, `REJECTED`).
+- **Food Donation Coordination & Mapping:** Captures meal category, packaging details, serving arrangement, portion count, preparation and best-before windows (IST), interactive OpenStreetMap/Leaflet coordinate selection, OSRM road-route geometry with Haversine fallback, direct Google Maps navigation deep links, and optional cross-district transport radius rules.
+- **Essential Goods & Requirement Matching:** Covers clothes, blankets, books, stationery, toys, and household essentials coordinated strictly within district scope, complete with request negotiation, dispatch batches, and recipient condition confirmation.
+- **External Trust Money Instructions (Zero In-App Payment Processing):** Verified NGOs may optionally enable monetary support and publish AES-256-GCM encrypted bank instructions, UPI IDs, and QR codes. Financial transfers happen externally; donors record transfer details and trusts independently confirm or dispute receipts.
+- **Bilingual Experience (English & Tamil):** Instant language toggle across public pages, onboarding flows, alerts, and operational dashboards.
+- **Oversight, Analytics & Audit Logs:** Dedicated Administrator and Manager/Owner dashboards monitor verification queues, donation volumes, visitor metrics, and immutable action audit trails while restricting private identity document access strictly to authorized reviewers.
+
+---
+
+## Role Architecture
+
+| Role | Scope & Responsibilities |
 | :--- | :--- |
-| **Manager / Owner (`MANAGER_OWNER`)** | Creates and manages Admin accounts, oversees organisation verification health, platform donation totals, analytics charts, and audit logs (blocked from viewing private verification files). |
-| **Admin (`ADMIN`)** | Reviews private verification documents, approves or rejects organisations with reasons, manages account status, monitors Food/Goods/Money records, and views audit logs. |
-| **Donor / Provider (`PROVIDER`)** | Registers as Regular, Event-Based, or Goods-Only; publishes Food/Goods offers, responds to NGO requirements, accepts/revises/rejects requests, dispatches handovers, and logs external transfers. |
-| **Trust / NGO (`NGO`)** | Browses district-matched Food & Goods offers, publishes requirements, requests donations, confirms batch receipts, optionally shares Bank/UPI instructions, confirms/disputes money reports, and logs distributions. |
+| **Manager / Owner (`MANAGER_OWNER`)** | Provisions and manages Administrator accounts, monitors platform verification health, donation analytics, reports, and audit trails (restricted from viewing private KYC documents). |
+| **Admin (`ADMIN`)** | Reviews submitted verification documents, approves or rejects organisations with recorded reasons, manages account active/suspended states, monitors all Food/Goods/Money flows, and audits system logs. |
+| **Donor / Provider (`PROVIDER`)** | Publishes Food surplus or Essential Goods offers, fulfills Trust/NGO requirements, negotiates/accepts requests, records dispatches, logs external financial contributions, and tracks full handover history. |
+| **Trust / NGO (`NGO`)** | Discovers district-eligible offers, posts Food/Goods needs, manages incoming batches, confirms handover condition, publishes optional official bank/UPI details, confirms money logs, and records beneficiary distributions. |
 
-## Tech Stack
+---
 
-- **Frontend:** React 18, TypeScript 5.7, Vite 7, Tailwind CSS 3.4, React Router DOM 7, Recharts, Lucide React
-- **Backend:** Java 21, Spring Boot 4.2.0 (`Web`, `Data JPA`, `Security`, `Validation`, `Flyway`), stateless JWT + BCrypt, AES-256-GCM bank encryption, OpenAPI / Swagger UI
-- **Database:** PostgreSQL 17/18 (`pagirvu_db` locally, `Supabase` Session Pooler in production), Flyway migrations (`V1`–`V5`) with 38 seeded Tamil Nadu districts
-- **Deployment:** Render Blueprint (`render.yaml` + `backend/Dockerfile`) & Supabase PostgreSQL
+## Architecture & Technology Stack
 
-## Running Locally
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18.3, TypeScript 5.7, Vite 7.3, Tailwind CSS 3.4, React Router DOM 7, Recharts, Leaflet + OpenStreetMap / OSRM, Lucide React |
+| **Backend** | Java 21 LTS, Spring Boot 4.2.0 (`Web`, `Data JPA`, `Security`, `Validation`, `Flyway`), HikariCP, JJWT 0.13.0, BCrypt, AES-256-GCM encryption |
+| **Database** | PostgreSQL 17 / 18 (`pagirvu_db` locally; Supabase Session Pooler in production), Hibernate `validate` mode, Flyway migrations `V1`–`V14` |
+| **Integrations** | Google Identity Services & OAuth2 (`tokeninfo` / JWKS verification), Brevo Transactional Email HTTPS API, OpenStreetMap Nominatim & OSRM |
+| **Hosting** | Render Static Site (`pagirvu`), Render Docker Web Service (`pagirvu-backend`), Supabase Managed PostgreSQL |
+| **Testing** | JUnit 5, Mockito, Spring Boot `MockMvc` Integration Suite (`56` automated backend tests against PostgreSQL-mode H2), TypeScript `tsc --noEmit`, Vite build |
 
-### 1. Backend (`backend/`)
-1. Ensure **JDK 21** and **PostgreSQL 18** (`CREATE DATABASE pagirvu_db;`) are running locally.
-2. Copy `backend/.env.example` to `backend/.env` and set database, JWT, encryption, and initial Admin/Manager credentials.
-3. Run tests and start the server:
-   ```powershell
-   cd backend
-   .\mvnw.cmd clean test
-   .\mvnw.cmd spring-boot:run
-   ```
-   API runs at `http://localhost:8080/api/v1` (Swagger UI at `http://localhost:8080/swagger-ui.html`).
+---
+
+## Repository Layout
+
+```text
+PAGIRVU/
+├── backend/                     # Java 21 + Spring Boot API, Flyway V1-V14 SQL, Dockerfile, test suites
+├── frontend/                    # React + TypeScript + Vite web application
+├── API_DOCUMENTATION.md         # REST API endpoint contracts and request/response schemas
+├── render.yaml                  # Render Blueprint definition (backend Docker + frontend static site)
+├── LICENSE                      # Proprietary All Rights Reserved license
+└── README.md                    # Project documentation
+```
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+- **JDK 21** and **PostgreSQL 17/18** running locally on port `5432`
+- **Node.js 20+** and `npm`
+
+### 1. Database & Backend (`backend/`)
+1. Create the PostgreSQL database (`CREATE DATABASE pagirvu_db;`).
+2. Copy `backend/.env.example` to `backend/.env` and populate local database, JWT (`>= 32` chars), AES-256 encryption key (`32` chars), initial Admin/Manager credentials, optional `GOOGLE_CLIENT_ID`, and optional `BREVO_API_KEY` / `MAIL_FROM_EMAIL`.
+3. Run verification tests and start the API server:
+
+```powershell
+cd backend
+.\mvnw.cmd -B clean test
+.\mvnw.cmd -B spring-boot:run
+```
+
+Backend API runs on `http://localhost:8080/api/v1` and applies Flyway migrations `V1`–`V14` automatically on startup.
 
 ### 2. Frontend (`frontend/`)
+1. Optionally copy `frontend/.env.example` to `frontend/.env` and set `VITE_GOOGLE_CLIENT_ID` (if omitted, the frontend automatically reads the public client ID from `/api/v1/public/auth-config`).
+2. Install dependencies and start the Vite development server:
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173/` (Vite proxies `/api` to `http://localhost:8080`). For production bundle: `npm run build`.
 
-## Project Structure
+Open `http://localhost:3000/` (Vite proxies `/api` requests to `http://localhost:8080`). To create an optimized production bundle:
 
-```text
-PAGIRVU/
-├── backend/                 # Java 21 Spring Boot REST API, Flyway SQL (V1-V5), Dockerfile, tests
-├── frontend/                # React + TypeScript + Vite web application
-├── API_DOCUMENTATION.md     # Complete REST API reference & sample payloads
-├── render.yaml              # Render Blueprint (pagirvu-backend Docker + pagirvu Static Site)
-└── .gitignore
+```bash
+npm run build
 ```
 
-See [backend/README.md](backend/README.md) for PostgreSQL, Render, and Supabase configuration, and [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for endpoint contracts.
+---
+
+## Security & Deployment Notes
+
+- Environment files (`backend/.env`, `frontend/.env`) and local secret vaults are strictly excluded via `.gitignore` and never tracked in version control.
+- Bank account numbers are encrypted at rest with AES-256-GCM; user passwords are salted and hashed with BCrypt; password reset tokens and email OTP verification codes/proofs are persisted solely as SHA-256 digests with single-use atomic consumption.
+- See [backend/README.md](backend/README.md) and [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for deployment environment configuration and endpoint references.
+
+---
+
+## License
+
+**Proprietary — All Rights Reserved.**
+
+Copyright (c) 2026 Vijayakumar (Pagirvu). All rights reserved.
+
+No permission is granted to use, copy, clone for reuse, modify, alter, distribute, publish, sublicense, or deploy any portion of this repository's source code, assets, schemas, or documentation without prior written authorization from the Copyright Holder. See [LICENSE](LICENSE) for full legal terms.

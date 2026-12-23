@@ -28,6 +28,8 @@ interface DemoAppContextValue {
   isInitializing: boolean;
   isSyncing: boolean;
   sessionError: string | null;
+  onboardingInProgress: boolean;
+  setOnboardingInProgress: (active: boolean) => void;
   runAction: (fn: (s: PagirvuDemoState) => ServiceResult) => boolean;
   runAsyncAction: (fn: () => Promise<string>, options?: { skipSync?: boolean }) => Promise<boolean>;
   refreshWorkspace: () => Promise<PagirvuDemoState | null>;
@@ -52,6 +54,7 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isInitializing, setIsInitializing] = useState<boolean>(() => Boolean(getAuthSession()));
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
+  const [onboardingInProgress, setOnboardingInProgress] = useState<boolean>(false);
   const { addToast } = useToast();
 
   const refreshPublicSummary = useCallback(async () => {
@@ -233,6 +236,8 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isInitializing,
         isSyncing,
         sessionError,
+        onboardingInProgress,
+        setOnboardingInProgress,
         runAction,
         runAsyncAction,
         refreshWorkspace,
