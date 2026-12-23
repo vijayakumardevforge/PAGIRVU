@@ -13,6 +13,7 @@ import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.mapper.UserMapper;
 import com.pagirvu.repository.RefreshTokenRepository;
 import com.pagirvu.repository.UserRepository;
+import com.pagirvu.util.PasswordPolicyValidator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +54,7 @@ public class ManagerService {
 
     @Transactional
     public UserSummaryResponse createAdminAccount(UUID managerUserId, CreateAdminRequest request) {
+        PasswordPolicyValidator.validateStrongPassword(request.password(), "Admin password");
         String normalizedEmail = request.email().trim().toLowerCase();
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new ConflictException("An account with email " + normalizedEmail + " already exists.");

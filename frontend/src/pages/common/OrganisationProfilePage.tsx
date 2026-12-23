@@ -907,6 +907,12 @@ export const OrganisationProfilePage: React.FC = () => {
                 onChange={(e) => setNewPassword(e.target.value)}
                 className="pg-input mt-1"
               />
+              <p className="mt-1 text-[11px] text-[#64716D]">
+                {tr(
+                  'Must contain 8+ chars, 1 uppercase (A-Z) & 1 special character (@, #, $, !).',
+                  'குறைந்தது 8 எழுத்துகள், 1 பெரிய எழுத்து (A-Z) மற்றும் 1 சிறப்புக் குறியீடு (@, #, $, !) அவசியம்.',
+                )}
+              </p>
             </div>
             <button type="submit" className="pg-btn-secondary text-xs">
               {tr('Update Password', 'Password புதுப்பி')}

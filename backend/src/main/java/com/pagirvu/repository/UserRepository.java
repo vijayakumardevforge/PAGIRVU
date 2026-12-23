@@ -16,6 +16,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByEmail(String email);
     Optional<User> findByEmailIgnoreCase(String email);
     boolean existsByEmailIgnoreCase(String email);
+    Optional<User> findByGoogleSub(String googleSub);
     List<User> findByRoleOrderByCreatedAtDesc(UserRole role);
     Page<User> findByRole(UserRole role, Pageable pageable);
     Page<User> findByAccountStatus(AccountStatus accountStatus, Pageable pageable);

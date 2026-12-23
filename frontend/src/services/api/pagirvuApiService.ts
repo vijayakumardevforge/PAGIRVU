@@ -56,6 +56,24 @@ export interface LoginResponseDto {
   registrationNotice?: string | null;
 }
 
+export interface PublicAuthConfigDto {
+  googleLoginEnabled: boolean;
+  googleClientId: string | null;
+}
+
+export interface GooglePrefillDto {
+  email: string;
+  fullName: string;
+  pictureUrl?: string | null;
+}
+
+export interface GoogleAuthResult {
+  authenticated: boolean;
+  auth: LoginResponseDto | null;
+  googlePrefill: GooglePrefillDto | null;
+  notice: string | null;
+}
+
 export interface RegisterOrganisationPayload {
   organisationType: OrganisationType;
   orgName: string;
@@ -73,7 +91,9 @@ export interface RegisterOrganisationPayload {
   fullName: string;
   loginEmail: string;
   userPhone: string;
-  password: string;
+  password?: string;
+  googleIdToken?: string;
+  emailVerificationToken?: string;
   isEventIndividual?: boolean;
   eventName?: string;
   eventDate?: string;
@@ -141,6 +161,28 @@ export const pagirvuApiService = {
     return mapWorkspaceToFrontendState(sync);
   },
 
+  async fetchPublicAuthConfig(): Promise<PublicAuthConfigDto> {
+    return apiRequest<PublicAuthConfigDto>('/public/auth-config', { skipAuth: true });
+  },
+
+  async loginWithGoogle(idToken: string): Promise<GoogleAuthResult> {
+    const data = await apiRequest<GoogleAuthResult>('/auth/google', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ idToken }),
+    });
+    if (data.authenticated && data.auth) {
+      saveAuthSession({
+        accessToken: data.auth.accessToken,
+        refreshToken: data.auth.refreshToken,
+        userId: data.auth.user.id,
+        email: data.auth.user.email,
+        role: data.auth.user.role,
+      });
+    }
+    return data;
+  },
+
   async login(email: string, password: string): Promise<LoginResponseDto> {
     const data = await apiRequest<LoginResponseDto>('/auth/login', {
       method: 'POST',
@@ -170,6 +212,7 @@ export const pagirvuApiService = {
     } catch {
       // Ignore logout network error and clear local session anyway
     } finally {
+      window.google?.accounts?.id?.disableAutoSelect?.();
       clearAuthSession();
     }
   },
@@ -180,6 +223,47 @@ export const pagirvuApiService = {
       body: JSON.stringify({ currentPassword, newPassword }),
     });
     return 'Account password updated successfully.';
+  },
+
+  async requestPasswordReset(email: string): Promise<string> {
+    const data = await apiRequest<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ email: email.trim() }),
+    });
+    return data.message;
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<string> {
+    const data = await apiRequest<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ token: token.trim(), newPassword }),
+    });
+    return data.message;
+  },
+
+  async sendRegistrationEmailOtp(email: string): Promise<string> {
+    const data = await apiRequest<{ message: string }>('/auth/register/send-email-otp', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ email: email.trim() }),
+    });
+    return data.message;
+  },
+
+  async verifyRegistrationEmailOtp(
+    email: string,
+    otpCode: string,
+  ): Promise<{ verifiedEmail: string; verificationToken: string; message: string }> {
+    return apiRequest<{ verifiedEmail: string; verificationToken: string; message: string }>(
+      '/auth/register/verify-email-otp',
+      {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify({ email: email.trim(), otpCode: otpCode.trim() }),
+      },
+    );
   },
 
   async submitContactForm(payload: {
@@ -209,7 +293,9 @@ export const pagirvuApiService = {
         fullName: payload.fullName.trim(),
         email: payload.loginEmail.trim(),
         phoneNumber: payload.userPhone.trim(),
-        password: payload.password,
+        ...(payload.password ? { password: payload.password } : {}),
+        ...(payload.googleIdToken ? { googleIdToken: payload.googleIdToken } : {}),
+        ...(payload.emailVerificationToken ? { emailVerificationToken: payload.emailVerificationToken } : {}),
         providerClassification: payload.providerClassification ?? 'REGULAR',
         offersFood: payload.offersFood,
         offersGoods: payload.offersGoods,
@@ -250,7 +336,9 @@ export const pagirvuApiService = {
         fullName: payload.fullName.trim(),
         email: payload.loginEmail.trim(),
         phoneNumber: payload.userPhone.trim(),
-        password: payload.password,
+        ...(payload.password ? { password: payload.password } : {}),
+        ...(payload.googleIdToken ? { googleIdToken: payload.googleIdToken } : {}),
+        ...(payload.emailVerificationToken ? { emailVerificationToken: payload.emailVerificationToken } : {}),
         trustName: payload.orgName.trim(),
         contactPerson: payload.contactPerson.trim() || payload.fullName.trim(),
         contactEmail: payload.contactEmail.trim() || payload.loginEmail.trim(),
@@ -534,7 +622,9 @@ export const pagirvuApiService = {
     fullName: string;
     email: string;
     phoneNumber: string;
-    password: string;
+    password?: string;
+  googleIdToken?: string;
+  emailVerificationToken?: string;
   }): Promise<string> {
     await apiRequest('/manager/admins', {
       method: 'POST',

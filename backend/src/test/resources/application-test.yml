@@ -12,6 +12,8 @@ spring:
     locations: classpath:db/migration
 
 app:
+  mail:
+    require-email-verification-on-register: false
   jwt:
     secret: test-jwt-secret-key-at-least-32-characters-long-for-hs256
     access-expiration-ms: 900000

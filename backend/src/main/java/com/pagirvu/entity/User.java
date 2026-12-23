@@ -1,5 +1,7 @@
 package com.pagirvu.entity;
 
+import com.pagirvu.enums.AuthProvider;
+
 import com.pagirvu.enums.AccountStatus;
 import com.pagirvu.enums.UserRole;
 import jakarta.persistence.*;
@@ -26,8 +28,18 @@ public class User {
     @Column(name = "phone_number", nullable = false, length = 32)
     private String phoneNumber;
 
-    @Column(name = "password_hash", nullable = false, length = 255)
+    @Column(name = "password_hash", nullable = true, length = 255)
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_provider", nullable = false, length = 30)
+    private AuthProvider authProvider = AuthProvider.LOCAL;
+
+    @Column(name = "google_sub", length = 255)
+    private String googleSub;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = true;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -78,6 +90,12 @@ public class User {
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public AuthProvider getAuthProvider() { return authProvider; }
+    public void setAuthProvider(AuthProvider authProvider) { this.authProvider = authProvider; }
+    public String getGoogleSub() { return googleSub; }
+    public void setGoogleSub(String googleSub) { this.googleSub = googleSub; }
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
     public UserRole getRole() { return role; }
     public void setRole(UserRole role) { this.role = role; }
     public AccountStatus getAccountStatus() { return accountStatus; }

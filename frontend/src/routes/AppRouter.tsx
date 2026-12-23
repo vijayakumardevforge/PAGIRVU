@@ -15,6 +15,8 @@ import { HelpFaqPage } from '../pages/public/HelpFaqPage';
 import { PolicyPage } from '../pages/public/PolicyPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { AccessDeniedPage } from '../pages/errors/AccessDeniedPage';
 import { NotFoundPage } from '../pages/errors/NotFoundPage';
 import { OrganisationProfilePage } from '../pages/common/OrganisationProfilePage';
@@ -180,6 +182,8 @@ export const AppRouter: React.FC = () => {
         <Route path="/policy" element={<PolicyPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
 
       {/* Manager / Owner Routes */}

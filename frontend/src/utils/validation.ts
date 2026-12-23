@@ -119,6 +119,12 @@ export function validatePasswordStrength(value: string, label = 'Password'): str
       `${label} குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.`,
     );
   }
+  if (!/[A-Z]/.test(value) || !/[^A-Za-z0-9\s]/.test(value)) {
+    return trText(
+      `${label} must include at least 1 uppercase letter (A-Z) and 1 special character (e.g. @, #, $, !).`,
+      `${label}-ல் குறைந்தது 1 பெரிய எழுத்து (A-Z) மற்றும் 1 சிறப்புக் குறியீடு (எ.கா: @, #, $, !) இருக்க வேண்டும்.`,
+    );
+  }
   return null;
 }
 

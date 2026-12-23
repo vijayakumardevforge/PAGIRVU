@@ -26,8 +26,7 @@ public record ProviderRegistrationRequest(
         @ValidPhoneNumber
         String phoneNumber,
 
-        @NotBlank(message = "Password is required")
-        @Size(min = 8, max = 128, message = "Password must be between 8 and 128 characters")
+        @Size(max = 128, message = "Password must not exceed 128 characters")
         String password,
 
         @NotNull(message = "Provider classification is required")
@@ -72,6 +71,10 @@ public record ProviderRegistrationRequest(
 
         Boolean identityDeclarationAccepted,
 
-        Boolean submitForReview
+        Boolean submitForReview,
+
+        String googleIdToken,
+
+        String emailVerificationToken
 ) {
 }

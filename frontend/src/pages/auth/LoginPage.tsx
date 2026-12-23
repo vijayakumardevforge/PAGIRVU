@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, Eye, EyeOff, Lock, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { pagirvuApiService } from '../../services/api/pagirvuApiService';
+import { GoogleAuthResult, pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { UserRole } from '../../types';
 
 const ROLE_HOME: Record<UserRole, string> = {
@@ -52,22 +53,76 @@ export const LoginPage: React.FC = () => {
     let loggedInRole: UserRole = 'PROVIDER';
     const ok = await runAsyncAction(
       async () => {
-        const res = await pagirvuApiService.login(email.trim(), password);
-        loggedInRole = res.user.role as UserRole;
-        return tr(`Welcome back, ${res.user.fullName}`, `நல்வரவு, ${res.user.fullName}`);
+        try {
+          const res = await pagirvuApiService.login(email.trim(), password);
+          loggedInRole = res.user.role as UserRole;
+          return tr(`Welcome back, ${res.user.fullName}`, `நல்வரவு, ${res.user.fullName}`);
+        } catch (err) {
+          setFormError(
+            err instanceof Error && err.message
+              ? err.message
+              : tr(
+                  'Invalid email or password, or account is suspended.',
+                  'Email அல்லது Password தவறு, அல்லது கணக்கு நிறுத்தப்பட்டுள்ளது.',
+                ),
+          );
+          throw err;
+        }
       },
       { skipSync: true },
     );
     if (ok) {
       await refreshWorkspace();
       navigate(resolvePostLoginPath(loggedInRole, fromPath), { replace: true });
-    } else {
-      setFormError(
-        tr(
-          'Invalid email or password, or account is suspended.',
-          'Email அல்லது Password தவறு, அல்லது கணக்கு நிறுத்தப்பட்டுள்ளது.',
-        ),
-      );
+    }
+    setSubmitting(false);
+  };
+
+  const handleGoogleCredential = async (idToken: string) => {
+    setFormError('');
+    setSubmitting(true);
+    let destination: string | null = null;
+    let googlePrefill: { email: string; fullName: string; idToken: string } | null = null;
+
+    const ok = await runAsyncAction(
+      async () => {
+        try {
+          const res: GoogleAuthResult = await pagirvuApiService.loginWithGoogle(idToken);
+          if (res.authenticated && res.auth) {
+            destination = resolvePostLoginPath(res.auth.user.role as UserRole, fromPath);
+            return tr(`Welcome back, ${res.auth.user.fullName}`, `நல்வரவு, ${res.auth.user.fullName}`);
+          }
+          if (res.googlePrefill) {
+            googlePrefill = {
+              email: res.googlePrefill.email,
+              fullName: res.googlePrefill.fullName,
+              idToken,
+            };
+          }
+          return tr(
+            'Google account verified! Complete organisation registration to finish creating your account.',
+            'Google கணக்கு சரிபார்க்கப்பட்டது! உங்கள் கணக்கை முடிக்க பதிவு விவரங்களை பூர்த்தி செய்யவும்.',
+          );
+        } catch (err) {
+          setFormError(
+            err instanceof Error && err.message
+              ? err.message
+              : tr(
+                  'Google Sign-In failed. Please try again or use Email & Password.',
+                  'Google Sign-In தோல்வியடைந்தது. மீண்டும் முயற்சிக்கவும் அல்லது Email & Password பயன்படுத்தவும்.',
+                ),
+          );
+          throw err;
+        }
+      },
+      { skipSync: true },
+    );
+
+    if (ok && destination) {
+      await refreshWorkspace();
+      navigate(destination, { replace: true });
+    } else if (ok && googlePrefill) {
+      navigate('/register', { state: { googlePrefill } });
     }
     setSubmitting(false);
   };
@@ -117,12 +172,20 @@ export const LoginPage: React.FC = () => {
               </div>
 
               <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-medium text-[#46524E]"
-                >
-                  Password
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="login-password"
+                    className="block text-xs font-medium text-[#46524E]"
+                  >
+                    Password
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-semibold text-[#126B43] hover:underline"
+                  >
+                    {tr('Forgot password?', 'Password மறந்துவிட்டதா?')}
+                  </Link>
+                </div>
                 <div className="relative mt-1">
                   <input
                     id="login-password"
@@ -154,6 +217,21 @@ export const LoginPage: React.FC = () => {
                 {submitting ? tr('Signing In...', 'Login ஆகிறது...') : tr('Sign In', 'Login செய்க')}
               </button>
             </form>
+
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-[#E5E9E6]" />
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64716D]">
+                {tr('or', 'அல்லது')}
+              </span>
+              <div className="h-px flex-1 bg-[#E5E9E6]" />
+            </div>
+
+            <GoogleSignInButton
+              mode="signin"
+              disabled={submitting}
+              onCredential={handleGoogleCredential}
+              onError={(msg) => setFormError(msg)}
+            />
 
             <div className="mt-5 border-t border-[#E5E9E6] pt-4 text-xs text-[#64716D]">
               {tr('New Donor / Provider or Trust / NGO?', 'புதிய Donor / Provider அல்லது Trust / NGO?')}{' '}

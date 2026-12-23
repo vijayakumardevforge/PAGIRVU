@@ -4,6 +4,7 @@ import { SharedAuditLogsView, SharedReportsPanel } from '../../components/common
 import { useDemoApp } from '../../context/DemoAppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
+import { validatePasswordStrength } from '../../utils/validation';
 
 export const AdminReportsPage: React.FC = () => {
   const { tr } = useLanguage();
@@ -42,12 +43,18 @@ export const AdminProfilePage: React.FC = () => {
   const { tr } = useLanguage();
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
+  const [pwError, setPwError] = useState('');
 
   if (!currentUser) return null;
 
   const handlePw = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPw.length < 8) return;
+    setPwError('');
+    const pwdErr = validatePasswordStrength(newPw, 'New Password');
+    if (pwdErr) {
+      setPwError(pwdErr);
+      return;
+    }
     const ok = await runAsyncAction(() => pagirvuApiService.changePassword(currentPw, newPw));
     if (ok) {
       setCurrentPw('');
@@ -92,6 +99,11 @@ export const AdminProfilePage: React.FC = () => {
           <h2 className="text-base font-semibold text-navy-900">
             {tr('Change Password', 'Password மாற்று')}
           </h2>
+          {pwError && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              {pwError}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-[#46524E]">Current Password</label>
             <input
@@ -111,9 +123,18 @@ export const AdminProfilePage: React.FC = () => {
               required
               minLength={8}
               value={newPw}
-              onChange={(e) => setNewPw(e.target.value)}
+              onChange={(e) => {
+                setNewPw(e.target.value);
+                if (pwError) setPwError('');
+              }}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
             />
+            <p className="mt-1 text-[11px] text-[#64716D]">
+              {tr(
+                'At least 8 chars, 1 uppercase letter (A-Z) and 1 special character (@, #, $, !).',
+                'குறைந்தது 8 எழுத்துகள், 1 பெரிய எழுத்து (A-Z) மற்றும் 1 சிறப்புக் குறியீடு (@, #, $, !).',
+              )}
+            </p>
           </div>
           <button
             type="submit"

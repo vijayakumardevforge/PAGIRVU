@@ -2,9 +2,11 @@ package com.pagirvu.service;
 
 import com.pagirvu.dto.request.*;
 import com.pagirvu.dto.response.AuthResponse;
+import com.pagirvu.dto.response.GoogleAuthResponse;
 import com.pagirvu.dto.response.UserSummaryResponse;
 import com.pagirvu.entity.*;
 import com.pagirvu.enums.AccountStatus;
+import com.pagirvu.enums.AuthProvider;
 import com.pagirvu.enums.ProviderClassification;
 import com.pagirvu.enums.UserRole;
 import com.pagirvu.enums.VerificationStatus;
@@ -14,20 +16,21 @@ import com.pagirvu.exception.ResourceNotFoundException;
 import com.pagirvu.exception.UnauthorizedException;
 import com.pagirvu.mapper.UserMapper;
 import com.pagirvu.repository.*;
-import com.pagirvu.security.AuthenticatedUser;
+import com.pagirvu.security.GoogleTokenVerifier;
 import com.pagirvu.security.JwtTokenProvider;
+import com.pagirvu.security.VerifiedGoogleUser;
 import com.pagirvu.util.AesEncryptionUtil;
 import com.pagirvu.util.CoordinateUtils;
 import com.pagirvu.util.HashUtil;
 import com.pagirvu.util.IstClock;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
+import com.pagirvu.util.PasswordPolicyValidator;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -42,10 +45,12 @@ public class AuthService {
     private final DistrictService districtService;
     private final AuditLogService auditLogService;
     private final PasswordEncoder passwordEncoder;
-    private final AuthenticationManager authenticationManager;
     private final JwtTokenProvider jwtTokenProvider;
     private final AesEncryptionUtil aesEncryptionUtil;
     private final UserMapper userMapper;
+    private final GoogleTokenVerifier googleTokenVerifier;
+    private final EmailVerificationOtpTokenService emailVerificationOtpTokenService;
+    private final boolean requireEmailVerificationOnRegister;
 
     public AuthService(
             UserRepository userRepository,
@@ -57,10 +62,12 @@ public class AuthService {
             DistrictService districtService,
             AuditLogService auditLogService,
             PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager,
             JwtTokenProvider jwtTokenProvider,
             AesEncryptionUtil aesEncryptionUtil,
-            UserMapper userMapper
+            UserMapper userMapper,
+            GoogleTokenVerifier googleTokenVerifier,
+            EmailVerificationOtpTokenService emailVerificationOtpTokenService,
+            @Value("${app.mail.require-email-verification-on-register:true}") boolean requireEmailVerificationOnRegister
     ) {
         this.userRepository = userRepository;
         this.providerProfileRepository = providerProfileRepository;
@@ -71,10 +78,12 @@ public class AuthService {
         this.districtService = districtService;
         this.auditLogService = auditLogService;
         this.passwordEncoder = passwordEncoder;
-        this.authenticationManager = authenticationManager;
         this.jwtTokenProvider = jwtTokenProvider;
         this.aesEncryptionUtil = aesEncryptionUtil;
         this.userMapper = userMapper;
+        this.googleTokenVerifier = googleTokenVerifier;
+        this.emailVerificationOtpTokenService = emailVerificationOtpTokenService;
+        this.requireEmailVerificationOnRegister = requireEmailVerificationOnRegister;
     }
 
     @Transactional
@@ -84,11 +93,31 @@ public class AuthService {
             throw new ConflictException("An account with this email already exists.");
         }
 
+        VerifiedGoogleUser verifiedGoogle = verifyRegistrationGoogleToken(request.googleIdToken(), email);
+        String validPassword = validateRegistrationPassword(request.password(), verifiedGoogle != null);
+        if (verifiedGoogle != null && userRepository.findByGoogleSub(verifiedGoogle.sub()).isPresent()) {
+            throw new ConflictException("This Google account is already registered on Pagirvu.");
+        }
+
         ProviderClassification classification = request.providerClassification();
         validateProviderRegistration(request, classification);
         CoordinateUtils.validatePair(request.latitude(), request.longitude());
 
-        User user = createUser(request.fullName(), email, request.phoneNumber(), request.password(), UserRole.PROVIDER);
+        if (verifiedGoogle == null && requireEmailVerificationOnRegister) {
+            emailVerificationOtpTokenService.consumeVerificationProof(email, request.emailVerificationToken());
+        }
+
+        AuthProvider authProvider = resolveRegistrationAuthProvider(verifiedGoogle != null, validPassword != null);
+        String googleSub = verifiedGoogle != null ? verifiedGoogle.sub() : null;
+        User user = createUser(
+                request.fullName(),
+                email,
+                request.phoneNumber(),
+                validPassword,
+                UserRole.PROVIDER,
+                authProvider,
+                googleSub
+        );
 
         ProviderProfile profile = new ProviderProfile();
         profile.setUser(user);
@@ -205,9 +234,28 @@ public class AuthService {
             throw new ConflictException("An account with this email already exists.");
         }
 
+        VerifiedGoogleUser verifiedGoogle = verifyRegistrationGoogleToken(request.googleIdToken(), email);
+        String validPassword = validateRegistrationPassword(request.password(), verifiedGoogle != null);
+        if (verifiedGoogle != null && userRepository.findByGoogleSub(verifiedGoogle.sub()).isPresent()) {
+            throw new ConflictException("This Google account is already registered on Pagirvu.");
+        }
+
         District district = districtService.resolveDistrictReference(request.districtId(), request.districtName());
         CoordinateUtils.validatePair(request.latitude(), request.longitude());
-        User user = createUser(request.fullName(), email, request.phoneNumber(), request.password(), UserRole.NGO);
+        if (verifiedGoogle == null && requireEmailVerificationOnRegister) {
+            emailVerificationOtpTokenService.consumeVerificationProof(email, request.emailVerificationToken());
+        }
+        AuthProvider authProvider = resolveRegistrationAuthProvider(verifiedGoogle != null, validPassword != null);
+        String googleSub = verifiedGoogle != null ? verifiedGoogle.sub() : null;
+        User user = createUser(
+                request.fullName(),
+                email,
+                request.phoneNumber(),
+                validPassword,
+                UserRole.NGO,
+                authProvider,
+                googleSub
+        );
 
         NgoProfile ngo = new NgoProfile();
         ngo.setUser(user);
@@ -258,24 +306,51 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         String email = normalizeEmail(request.email());
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(email, request.password())
-        );
-        AuthenticatedUser principal = (AuthenticatedUser) authentication.getPrincipal();
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UnauthorizedException("Invalid email or password."));
 
-        if (principal.getAccountStatus() != AccountStatus.ACTIVE) {
-            throw new UnauthorizedException("Account is currently " + principal.getAccountStatus().name() + ".");
+        if (!StringUtils.hasText(user.getPasswordHash())) {
+            throw new UnauthorizedException("This account uses Google Sign-In. Please click 'Sign in with Google' to sign in.");
+        }
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            throw new UnauthorizedException("Invalid email or password.");
+        }
+        if (user.getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new UnauthorizedException("Account is currently " + user.getAccountStatus().name() + ".");
         }
 
-        User userRef = userRepository.getReferenceById(principal.getId());
-        return issueTokens(
-                userRef,
-                principal.getId(),
-                principal.getEmail(),
-                principal.getRole(),
-                principal.toUserSummary(),
-                null
-        );
+        return issueTokens(user, null);
+    }
+
+    @Transactional
+    public GoogleAuthResponse authenticateWithGoogle(GoogleLoginRequest request) {
+        VerifiedGoogleUser verified = googleTokenVerifier.verifyIdToken(request.idToken());
+        String email = normalizeEmail(verified.email());
+
+        User user = userRepository.findByGoogleSub(verified.sub()).orElse(null);
+        if (user == null) {
+            user = userRepository.findByEmail(email).orElse(null);
+            if (user == null) {
+                return GoogleAuthResponse.registrationRequired(email, verified.fullName(), verified.pictureUrl());
+            }
+            if (StringUtils.hasText(user.getGoogleSub()) && !user.getGoogleSub().equals(verified.sub())) {
+                throw new ConflictException("This email is already linked to a different Google account.");
+            }
+            if (user.getAccountStatus() != AccountStatus.ACTIVE) {
+                throw new UnauthorizedException("Account is currently " + user.getAccountStatus().name() + ".");
+            }
+            user.setGoogleSub(verified.sub());
+            user.setAuthProvider(StringUtils.hasText(user.getPasswordHash())
+                    ? AuthProvider.HYBRID
+                    : AuthProvider.GOOGLE);
+            user = userRepository.save(user);
+            auditLogService.logAction(user, "GOOGLE_ACCOUNT_LINKED", "USER",
+                    user.getId().toString(), "Linked Google account to existing Pagirvu user.");
+        } else if (user.getAccountStatus() != AccountStatus.ACTIVE) {
+            throw new UnauthorizedException("Account is currently " + user.getAccountStatus().name() + ".");
+        }
+
+        return GoogleAuthResponse.loggedIn(issueTokens(user, null));
     }
 
     @Transactional
@@ -325,25 +400,75 @@ public class AuthService {
     public void changePassword(UUID userId, ChangePasswordRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found."));
+        if (!StringUtils.hasText(user.getPasswordHash())) {
+            throw new BadRequestException("This account uses Google Sign-In and does not have a local password configured yet.");
+        }
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new BadRequestException("Current password is incorrect.");
         }
+        PasswordPolicyValidator.validateStrongPassword(request.newPassword(), "New password");
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        if (StringUtils.hasText(user.getGoogleSub())) {
+            user.setAuthProvider(AuthProvider.HYBRID);
+        }
         userRepository.save(user);
         refreshTokenRepository.revokeAllByUserId(user.getId());
         auditLogService.logAction(user, "USER_PASSWORD_CHANGED", "USER",
                 user.getId().toString(), "User updated account password.");
     }
 
-    private User createUser(String fullName, String email, String phone, String rawPassword, UserRole role) {
+    private User createUser(
+            String fullName,
+            String email,
+            String phone,
+            String rawPassword,
+            UserRole role,
+            AuthProvider authProvider,
+            String googleSub
+    ) {
         User user = new User();
         user.setFullName(fullName.trim());
         user.setEmail(email);
         user.setPhoneNumber(phone.trim());
-        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        user.setPasswordHash(rawPassword != null ? passwordEncoder.encode(rawPassword) : null);
+        user.setAuthProvider(authProvider);
+        user.setGoogleSub(googleSub);
+        user.setEmailVerified(true);
         user.setRole(role);
         user.setAccountStatus(AccountStatus.ACTIVE);
         return userRepository.save(user);
+    }
+
+    private VerifiedGoogleUser verifyRegistrationGoogleToken(String googleIdToken, String normalizedEmail) {
+        if (!StringUtils.hasText(googleIdToken)) {
+            return null;
+        }
+        VerifiedGoogleUser verified = googleTokenVerifier.verifyIdToken(googleIdToken);
+        if (!normalizeEmail(verified.email()).equals(normalizedEmail)) {
+            throw new BadRequestException("Registration login email must match the verified Google account email.");
+        }
+        return verified;
+    }
+
+    private String validateRegistrationPassword(String rawPassword, boolean hasVerifiedGoogleAccount) {
+        if (rawPassword == null || rawPassword.isEmpty()) {
+            if (!hasVerifiedGoogleAccount) {
+                throw new BadRequestException("Password is required when registering without Google Sign-In.");
+            }
+            return null;
+        }
+        PasswordPolicyValidator.validateStrongPassword(rawPassword, "Password");
+        return rawPassword;
+    }
+
+    private AuthProvider resolveRegistrationAuthProvider(boolean hasGoogleAccount, boolean hasPassword) {
+        if (hasGoogleAccount && hasPassword) {
+            return AuthProvider.HYBRID;
+        }
+        if (hasGoogleAccount) {
+            return AuthProvider.GOOGLE;
+        }
+        return AuthProvider.LOCAL;
     }
 
     private AuthResponse issueTokens(User user, String notice) {
@@ -414,6 +539,6 @@ public class AuthService {
     }
 
     private String normalizeEmail(String email) {
-        return email.trim().toLowerCase();
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

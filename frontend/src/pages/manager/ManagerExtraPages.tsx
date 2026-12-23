@@ -5,6 +5,7 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
+import { validatePasswordStrength } from '../../utils/validation';
 
 export const ManagerReportsPage: React.FC = () => {
   const { tr } = useLanguage();
@@ -50,13 +51,10 @@ export const ManagerSettingsPage: React.FC = () => {
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
-    if (newPassword.length < 8) {
-      const msg = tr(
-        'New password must be at least 8 characters long.',
-        'புதிய Password குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.',
-      );
-      setPasswordError(msg);
-      addToast({ type: 'error', title: tr('Password too short', 'Password சிறியது'), description: msg });
+    const pwdErr = validatePasswordStrength(newPassword, 'New Password');
+    if (pwdErr) {
+      setPasswordError(pwdErr);
+      addToast({ type: 'error', title: tr('Invalid Password', 'Password விதி'), description: pwdErr });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -132,6 +130,12 @@ export const ManagerSettingsPage: React.FC = () => {
               }}
               className="pg-input mt-1"
             />
+            <p className="mt-1 text-[11px] text-[#64716D]">
+              {tr(
+                'At least 8 chars, 1 uppercase (A-Z) & 1 special character (@, #, $, !).',
+                'குறைந்தது 8 எழுத்துகள், 1 பெரிய எழுத்து (A-Z) மற்றும் 1 சிறப்புக் குறியீடு (@, #, $, !).',
+              )}
+            </p>
           </div>
           <div>
             <label className="block text-[12px] font-medium text-[#182329]">Confirm New Password</label>

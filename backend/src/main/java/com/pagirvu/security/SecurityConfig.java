@@ -59,9 +59,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
+                                "/api/v1/auth/register/send-email-otp",
+                                "/api/v1/auth/register/verify-email-otp",
                                 "/api/v1/auth/register/provider",
                                 "/api/v1/auth/register/ngo",
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/google",
+                                "/api/v1/auth/forgot-password",
+                                "/api/v1/auth/reset-password",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout"
                         ).permitAll()

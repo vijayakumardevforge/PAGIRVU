@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, CheckCircle2, FileText, FileUp, ShieldCheck, Trash2, Upload, Users } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Building2, CheckCircle2, Eye, EyeOff, FileText, FileUp, KeyRound, Lock, Mail, ShieldCheck, Trash2, Upload, Users } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { TamilNaduDistrictSelect } from '../../components/common/TamilNaduDistrictSelect';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { trText, useLanguage } from '../../context/LanguageContext';
@@ -9,6 +10,7 @@ import {
   LocationPickerMap,
 } from '../../components/maps/PagirvuMapComponents';
 import {
+  GoogleAuthResult,
   pagirvuApiService,
   PartialRegistrationUploadError,
 } from '../../services/api/pagirvuApiService';
@@ -16,6 +18,7 @@ import {
   DocumentType,
   OrganisationType,
   ProviderClassification,
+  UserRole,
 } from '../../types';
 import { getDocumentTypeLabel } from '../../utils/format';
 import {
@@ -140,12 +143,28 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
 };
 
 export const RegisterPage: React.FC = () => {
-  const { runAsyncAction } = useDemoApp();
+  const { runAsyncAction, refreshWorkspace } = useDemoApp();
   const { tr, language } = useLanguage();
   const navigate = useNavigate();
+  const location = useLocation();
+  const initialGooglePrefill =
+    (
+      location.state as {
+        googlePrefill?: { email: string; fullName: string; idToken: string };
+      } | null
+    )?.googlePrefill ?? null;
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [organisationType, setOrganisationType] = useState<OrganisationType>('PROVIDER');
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(() => (initialGooglePrefill ? 1 : 0));
+  const [organisationType, setOrganisationType] = useState<OrganisationType>(() =>
+    new URLSearchParams(location.search).get('type') === 'NGO' ? 'NGO' : 'PROVIDER',
+  );
+  const [googleAccount, setGoogleAccount] = useState<{
+    email: string;
+    fullName: string;
+    idToken: string;
+  } | null>(initialGooglePrefill);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showSignupConfirmPassword, setShowSignupConfirmPassword] = useState(false);
   const [orgName, setOrgName] = useState('');
   const [registrationNumber, setRegistrationNumber] = useState('');
   const [address, setAddress] = useState('');
@@ -156,9 +175,39 @@ export const RegisterPage: React.FC = () => {
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
 
-  const [fullName, setFullName] = useState('');
-  const [loginEmail, setLoginEmail] = useState('');
+  const [fullName, setFullName] = useState(() => initialGooglePrefill?.fullName || '');
+  const [loginEmail, setLoginEmail] = useState(() => initialGooglePrefill?.email || '');
+  const [emailVerification, setEmailVerification] = useState<{
+    email: string;
+    token: string;
+  } | null>(null);
+  const [otpSentEmail, setOtpSentEmail] = useState('');
+  const [otpCodeInput, setOtpCodeInput] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [otpInfo, setOtpInfo] = useState('');
   const [userPhone, setUserPhone] = useState('');
+
+  const updateLoginEmail = (nextEmail: string) => {
+    setLoginEmail(nextEmail);
+    const normalized = nextEmail.trim().toLowerCase();
+    if (emailVerification && emailVerification.email !== normalized) {
+      setEmailVerification(null);
+    }
+    if (otpSentEmail && otpSentEmail !== normalized) {
+      setOtpSentEmail('');
+      setOtpCodeInput('');
+      setOtpInfo('');
+    }
+    if (otpError) {
+      setOtpError('');
+    }
+  };
+
+  const normalizedLoginEmail = loginEmail.trim().toLowerCase();
+  const isEmailOtpVerified = Boolean(
+    emailVerification && emailVerification.email === normalizedLoginEmail,
+  );
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -382,23 +431,221 @@ export const RegisterPage: React.FC = () => {
         return false;
       }
     }
-    const pwdErr = validatePasswordStrength(password, 'Password');
-    if (pwdErr) {
-      setError(pwdErr);
+    const normalizedLogin = loginEmail.trim().toLowerCase();
+    const emailOtpVerified = Boolean(emailVerification && emailVerification.email === normalizedLogin);
+    if (!googleAccount && !emailOtpVerified) {
+      const msg = trText(
+        'Please verify your Login Email with the 6-digit email verification code before continuing (or use Sign up with Google).',
+        'தொடர்வதற்கு முன் உங்கள் Login Email-க்கு அனுப்பப்பட்ட 6-இலக்க குறியீட்டைப் பயன்படுத்தி சரிபார்க்கவும் (அல்லது Google மூலம் பதிவு செய்யலாம்).',
+      );
+      setError(msg);
+      setOtpError(msg);
       scrollToFirstInvalidField();
       return false;
     }
+
+    const hasCustomPassword = Boolean(password || confirmPassword);
+    if (!googleAccount || hasCustomPassword) {
+      const pwdErr = validatePasswordStrength(password, 'Password');
+      if (pwdErr) {
+        setError(pwdErr);
+        scrollToFirstInvalidField();
+        return false;
+      }
+      if (password !== confirmPassword) {
+        setError(
+          trText(
+            'Password and Confirm Password do not match.',
+            'Password மற்றும் Confirm Password பொருந்தவில்லை.',
+          ),
+        );
+        scrollToFirstInvalidField();
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleSendEmailOtp = async () => {
+    setError('');
+    setOtpError('');
+    setOtpInfo('');
+    const emailErr = validateEmailFormat(loginEmail, 'Login Email');
+    if (emailErr) {
+      setOtpError(emailErr);
+      return;
+    }
+    const pwdErr = validatePasswordStrength(password, 'Password');
+    if (pwdErr) {
+      setOtpError(pwdErr);
+      return;
+    }
     if (password !== confirmPassword) {
-      setError(
+      setOtpError(
         trText(
           'Password and Confirm Password do not match.',
           'Password மற்றும் Confirm Password பொருந்தவில்லை.',
         ),
       );
-      scrollToFirstInvalidField();
-      return false;
+      return;
     }
-    return true;
+
+    const targetEmail = loginEmail.trim().toLowerCase();
+    setOtpBusy(true);
+    const ok = await runAsyncAction(
+      async () => {
+        try {
+          return await pagirvuApiService.sendRegistrationEmailOtp(targetEmail);
+        } catch (err) {
+          setOtpError(
+            err instanceof Error && err.message
+              ? err.message
+              : tr(
+                  'Unable to send verification code right now.',
+                  'இப்போது சரிபார்ப்புக் குறியீட்டை அனுப்ப முடியவில்லை.',
+                ),
+          );
+          throw err;
+        }
+      },
+      { skipSync: true },
+    );
+    setOtpBusy(false);
+
+    if (ok) {
+      setOtpSentEmail(targetEmail);
+      setOtpCodeInput('');
+      setOtpInfo(
+        tr(
+          `6-digit verification code sent to ${targetEmail}. Enter it below to verify your email and continue.`,
+          `${targetEmail} முகவரிக்கு 6-இலக்க சரிபார்ப்புக் குறியீடு அனுப்பப்பட்டது. தொடர கீழே உள்ளிடவும்.`,
+        ),
+      );
+    }
+  };
+
+  const handleVerifyEmailOtp = async () => {
+    setError('');
+    setOtpError('');
+    const pwdErr = validatePasswordStrength(password, 'Password');
+    if (pwdErr) {
+      setOtpError(pwdErr);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setOtpError(
+        trText(
+          'Password and Confirm Password do not match.',
+          'Password மற்றும் Confirm Password பொருந்தவில்லை.',
+        ),
+      );
+      return;
+    }
+    const cleanCode = otpCodeInput.trim();
+    if (!/^[0-9]{6}$/.test(cleanCode)) {
+      setOtpError(
+        tr('Please enter the 6-digit numeric verification code.', '6-இலக்க எண் குறியீட்டை உள்ளிடவும்.'),
+      );
+      return;
+    }
+
+    const targetEmail = loginEmail.trim().toLowerCase();
+    setOtpBusy(true);
+    let verifiedOk = false;
+    const ok = await runAsyncAction(
+      async () => {
+        try {
+          const res = await pagirvuApiService.verifyRegistrationEmailOtp(targetEmail, cleanCode);
+          setEmailVerification({
+            email: res.verifiedEmail.trim().toLowerCase(),
+            token: res.verificationToken,
+          });
+          setOtpCodeInput('');
+          setOtpInfo('');
+          verifiedOk = true;
+          return tr('Email verified! Continue setting up your organisation.', 'Email சரிபார்க்கப்பட்டது! உங்கள் நிறுவன விவரங்களைப் பூர்த்தி செய்க.');
+        } catch (err) {
+          setOtpError(
+            err instanceof Error && err.message
+              ? err.message
+              : tr('Invalid or expired verification code.', 'சரிபார்ப்புக் குறியீடு தவறானது அல்லது காலாவதியானது.'),
+          );
+          throw err;
+        }
+      },
+      { skipSync: true },
+    );
+    setOtpBusy(false);
+    if (ok && verifiedOk) {
+      setStep(1);
+    }
+  };
+
+  const handleGoogleSignupCredential = async (idToken: string) => {
+    setError('');
+    setOtpError('');
+    setSubmitting(true);
+    let existingUserRole: UserRole | null = null;
+    let proceededWithGoogle = false;
+    const ok = await runAsyncAction(
+      async () => {
+        try {
+          const res: GoogleAuthResult = await pagirvuApiService.loginWithGoogle(idToken);
+          if (res.authenticated && res.auth) {
+            existingUserRole = res.auth.user.role as UserRole;
+            return tr(
+              `Welcome back, ${res.auth.user.fullName}`,
+              `நல்வரவு, ${res.auth.user.fullName}`,
+            );
+          }
+          if (res.googlePrefill) {
+            const nextPrefill = {
+              email: res.googlePrefill.email,
+              fullName: res.googlePrefill.fullName,
+              idToken,
+            };
+            setGoogleAccount(nextPrefill);
+            setEmailVerification(null);
+            setOtpSentEmail('');
+            setOtpCodeInput('');
+            setPassword('');
+            setConfirmPassword('');
+            setLoginEmail(res.googlePrefill.email);
+            setFullName((prev) => (prev.trim() ? prev : res.googlePrefill!.fullName));
+            proceededWithGoogle = true;
+          }
+          return tr(
+            'Google account verified! Complete organisation details to finish registering.',
+            'Google கணக்கு சரிபார்க்கப்பட்டது! நிறுவன விவரங்களை பூர்த்தி செய்து பதிவை முடிக்கவும்.',
+          );
+        } catch (err) {
+          setError(
+            err instanceof Error && err.message
+              ? err.message
+              : tr(
+                  'Unable to verify Google account. Please use Email & Password registration.',
+                  'Google கணக்கை சரிபார்க்க முடியவில்லை. Email & Password மூலம் பதிவு செய்யலாம்.',
+                ),
+          );
+          throw err;
+        }
+      },
+      { skipSync: true },
+    );
+
+    setSubmitting(false);
+    if (ok && existingUserRole) {
+      await refreshWorkspace();
+      const roleHome: Record<UserRole, string> = {
+        MANAGER_OWNER: '/manager',
+        ADMIN: '/admin',
+        PROVIDER: '/provider',
+        NGO: '/ngo',
+      };
+      navigate(roleHome[existingUserRole] ?? '/', { replace: true });
+    } else if (ok && proceededWithGoogle) {
+      setStep(1);
+    }
   };
 
   const handleFinalSubmit = async (e: React.FormEvent) => {
@@ -451,7 +698,11 @@ export const RegisterPage: React.FC = () => {
           fullName,
           loginEmail,
           userPhone,
-          password,
+          ...(password.trim() ? { password } : {}),
+          ...(googleAccount?.idToken ? { googleIdToken: googleAccount.idToken } : {}),
+          ...(!googleAccount && emailVerification?.token
+            ? { emailVerificationToken: emailVerification.token }
+            : {}),
           offersFood,
           offersGoods,
           providerClassification:
@@ -503,11 +754,221 @@ export const RegisterPage: React.FC = () => {
       setLatitude(null);
       setLongitude(null);
       setAddressAutoDetected(false);
+      setGoogleAccount(null);
+      setEmailVerification(null);
+      setOtpSentEmail('');
+      setOtpCodeInput('');
+      setOtpError('');
+      setOtpInfo('');
       navigate(
         partialRedirectPath ?? (organisationType === 'PROVIDER' ? '/provider' : '/ngo'),
       );
     }
   };
+
+  if (step === 0) {
+    const codeSentForCurrentEmail = Boolean(
+      otpSentEmail && otpSentEmail === normalizedLoginEmail,
+    );
+
+    return (
+      <div className="mx-auto max-w-[488px] px-4 py-10 sm:px-6">
+        <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-7 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-forest-800">
+            <KeyRound className="h-3.5 w-3.5" />
+            {tr('Pagirvu Account Sign Up', 'Pagirvu கணக்குப் பதிவு')}
+          </div>
+          <h1 className="mt-2 text-2xl font-bold text-navy-900">
+            {tr('Create Your Account', 'புதிய கணக்கை உருவாக்கவும்')}
+          </h1>
+          <p className="mt-1 text-xs text-[#64716D]">
+            {tr(
+              'Sign up with Google or create your account using Email + Password and confirm with a 6-digit code sent to your Gmail.',
+              'Google மூலம் உடனே பதிவு செய்யலாம் அல்லது Email + Password உள்ளிட்டு Gmail-க்கு வரும் 6-இலக்க குறியீட்டால் சரிபார்க்கலாம்.',
+            )}
+          </p>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (codeSentForCurrentEmail && otpCodeInput.length === 6) {
+                void handleVerifyEmailOtp();
+              } else {
+                void handleSendEmailOtp();
+              }
+            }}
+            className="mt-6 space-y-4"
+          >
+            {(otpError || error) && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                {otpError || error}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="reg-signup-email" className="block text-xs font-medium text-[#46524E]">
+                {tr('Email Address *', 'Email முகவரி *')}
+              </label>
+              <div className="relative mt-1">
+                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7E8985]" />
+                <input
+                  id="reg-signup-email"
+                  name="reg_signup_email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => updateLoginEmail(e.target.value)}
+                  className="w-full rounded-lg border border-[#D8DFDA] py-2.5 pl-9 pr-3.5 text-sm focus:border-forest-700 focus:outline-none"
+                  placeholder="you@gmail.com"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="reg-signup-password" className="block text-xs font-medium text-[#46524E]">
+                {tr('Password (min 8 chars) *', 'Password (குறைந்தது 8 எழுத்துகள்) *')}
+              </label>
+              <div className="relative mt-1">
+                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7E8985]" />
+                <input
+                  id="reg-signup-password"
+                  name="reg_signup_password"
+                  type={showSignupPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-lg border border-[#D8DFDA] py-2.5 pl-9 pr-10 text-sm focus:border-forest-700 focus:outline-none"
+                  placeholder={tr('Create a strong password', 'பாதுகாப்பான Password உருவாக்குக')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowSignupPassword((v) => !v)}
+                  aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-2.5 text-[#7E8985] hover:text-[#64716D]"
+                >
+                  {showSignupPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-[#64716D]">
+                {tr(
+                  'Minimum 8 characters with at least 1 uppercase letter (A-Z) and 1 special character (e.g. @, #, $, !).',
+                  'குறைந்தது 8 எழுத்துகளுடன், 1 பெரிய எழுத்து (A-Z) மற்றும் 1 சிறப்புக் குறியீடு (எ.கா: @, #, $, !) இருக்க வேண்டும்.',
+                )}
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="reg-signup-confirm-password" className="block text-xs font-medium text-[#46524E]">
+                {tr('Confirm Password *', 'Password உறுதிசெய்க *')}
+              </label>
+              <div className="relative mt-1">
+                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7E8985]" />
+                <input
+                  id="reg-signup-confirm-password"
+                  name="reg_signup_confirm_password"
+                  type={showSignupConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="w-full rounded-lg border border-[#D8DFDA] py-2.5 pl-9 pr-10 text-sm focus:border-forest-700 focus:outline-none"
+                  placeholder={tr('Re-enter your password', 'Password-ஐ மீண்டும் உள்ளிடவும்')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowSignupConfirmPassword((v) => !v)}
+                  aria-label={showSignupConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute right-3 top-2.5 text-[#7E8985] hover:text-[#64716D]"
+                >
+                  {showSignupConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {!codeSentForCurrentEmail ? (
+              <button
+                type="submit"
+                disabled={otpBusy || submitting}
+                className="w-full rounded-lg bg-[#126B43] py-2.5 text-sm font-semibold text-white hover:bg-[#0E5837] transition-colors disabled:opacity-60"
+              >
+                {otpBusy
+                  ? tr('Sending Verification Code...', 'சரிபார்ப்புக் குறியீடு அனுப்பப்படுகிறது...')
+                  : tr('Verify & Send Code', 'சரிபார் & Code அனுப்பு')}
+              </button>
+            ) : (
+              <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                {otpInfo && <p className="text-xs text-emerald-950">{otpInfo}</p>}
+                <div>
+                  <label htmlFor="reg-signup-otp" className="block text-xs font-semibold text-navy-900">
+                    {tr('Enter 6-Digit Verification Code *', '6-இலக்க சரிபார்ப்புக் குறியீட்டை உள்ளிடவும் *')}
+                  </label>
+                  <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+                    <input
+                      id="reg-signup-otp"
+                      name="reg_signup_otp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={otpCodeInput}
+                      onChange={(e) => setOtpCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      className="w-full rounded-lg border border-[#D8DFDA] bg-white px-3.5 py-2 text-center font-mono text-base tracking-[0.3em] sm:flex-1"
+                      placeholder="123456"
+                    />
+                    <button
+                      type="button"
+                      disabled={otpBusy || otpCodeInput.length !== 6}
+                      onClick={() => void handleVerifyEmailOtp()}
+                      className="rounded-lg bg-[#126B43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E5837] transition-colors disabled:opacity-50"
+                    >
+                      {otpBusy ? tr('Verifying...', 'சரிபார்க்கிறது...') : tr('Verify & Continue →', 'சரிபார் & தொடர்க →')}
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#46524E]">
+                  <button
+                    type="button"
+                    disabled={otpBusy}
+                    onClick={() => void handleSendEmailOtp()}
+                    className="font-semibold text-[#126B43] hover:underline disabled:opacity-50"
+                  >
+                    {tr('Resend code', 'குறியீட்டை மீண்டும் அனுப்பு')}
+                  </button>
+                  <span>{tr('Check Inbox, Promotions, or Spam', 'Inbox / Promotions / Spam பார்க்கவும்')}</span>
+                </div>
+              </div>
+            )}
+          </form>
+
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#E5E9E6]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64716D]">
+              {tr('or', 'அல்லது')}
+            </span>
+            <div className="h-px flex-1 bg-[#E5E9E6]" />
+          </div>
+
+          <GoogleSignInButton
+            mode="signup"
+            disabled={submitting || otpBusy}
+            onCredential={handleGoogleSignupCredential}
+            onError={(msg) => setError(msg)}
+          />
+
+          <div className="mt-5 border-t border-[#E5E9E6] pt-4 text-center text-xs text-[#64716D]">
+            {tr('Already have a Pagirvu account?', 'ஏற்கனவே Pagirvu கணக்கு உள்ளதா?')}{' '}
+            <Link to="/login" className="font-semibold text-forest-800 hover:underline">
+              {tr('Sign In', 'Login செய்க')}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
@@ -738,20 +1199,29 @@ export const RegisterPage: React.FC = () => {
                           {fnErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{fnErr}</p>}
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-[#46524E]">
-                            Email {tr('Address *', 'முகவரி *')}
-                          </label>
-                          <input
-                            id="reg-event-email"
-                            name="regEventEmail"
-                            type="email"
-                            autoComplete="off"
-                            aria-invalid={Boolean(emErr)}
-                            value={loginEmail}
-                            onChange={(e) => setLoginEmail(e.target.value)}
-                            className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm ${regErrCls(Boolean(emErr))}`}
-                            placeholder="you@example.com"
-                          />
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="block text-xs font-medium text-[#46524E]">
+                              Email {tr('Address *', 'முகவரி *')}
+                            </label>
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                              {googleAccount ? tr('Google Verified', 'Google சரிபார்க்கப்பட்டது') : tr('Verified ✓', 'சரிபார்க்கப்பட்டது ✓')}
+                            </span>
+                          </div>
+                          <div className="relative mt-1">
+                            <input
+                              id="reg-event-email"
+                              name="regEventEmail"
+                              type="email"
+                              autoComplete="off"
+                              readOnly
+                              disabled
+                              aria-invalid={Boolean(emErr)}
+                              value={loginEmail}
+                              className="w-full cursor-not-allowed rounded-lg border border-emerald-300 bg-[#F2FAF5]/80 px-3 py-2 pr-8 text-sm text-[#46524E]"
+                              placeholder="you@example.com"
+                            />
+                            <Lock className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-emerald-700" aria-hidden="true" />
+                          </div>
                           {emErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{emErr}</p>}
                         </div>
                         <div>
@@ -1250,20 +1720,31 @@ export const RegisterPage: React.FC = () => {
                           {pnErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{pnErr}</p>}
                         </div>
                         <div>
-                          <label htmlFor="reg-login-email" className="block text-xs font-medium text-[#46524E]">
-                            Login Email *
-                          </label>
-                          <input
-                            id="reg-login-email"
-                            name="reg_login_email"
-                            type="email"
-                            autoComplete="off"
-                            aria-invalid={Boolean(leErr)}
-                            value={loginEmail}
-                            onChange={(e) => setLoginEmail(e.target.value)}
-                            className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${regErrCls(Boolean(leErr))}`}
-                            placeholder="login@organisation.org"
-                          />
+                          <div className="flex items-center justify-between gap-2">
+                            <label htmlFor="reg-login-email" className="block text-xs font-medium text-[#46524E]">
+                              Login Email *
+                            </label>
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                              {googleAccount
+                                ? tr('Google Verified', 'Google சரிபார்க்கப்பட்டது')
+                                : tr('Email Verified ✓', 'Email சரிபார்க்கப்பட்டது ✓')}
+                            </span>
+                          </div>
+                          <div className="relative mt-1">
+                            <input
+                              id="reg-login-email"
+                              name="reg_login_email"
+                              type="email"
+                              autoComplete="off"
+                              readOnly
+                              disabled
+                              aria-invalid={Boolean(leErr)}
+                              value={loginEmail}
+                              className="w-full cursor-not-allowed rounded-lg border border-emerald-300 bg-[#F2FAF5]/80 px-3 py-2 pr-8 text-sm text-[#46524E]"
+                              placeholder="login@organisation.org"
+                            />
+                            <Lock className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-emerald-700" aria-hidden="true" />
+                          </div>
                           {leErr && <p className="mt-1 text-[11px] font-medium text-rose-700">{leErr}</p>}
                         </div>
                         <div>
@@ -1465,42 +1946,57 @@ export const RegisterPage: React.FC = () => {
               </>
             )}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-xl border border-[#E5E9E6] bg-white p-4">
-              <div>
-                <label htmlFor="reg-account-password" className="block text-xs font-medium text-[#46524E]">
-                  {tr('Account Password (min 8 chars) *', 'கணக்கு Password (குறைந்தது 8 எழுத்துகள்) *')}
-                </label>
-                <input
-                  id="reg-account-password"
-                  name="reg_new_password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder={tr('Create a secure password', 'பாதுகாப்பான Password உருவாக்குக')}
-                />
+            {googleAccount && (
+              <div className="space-y-3 rounded-xl border border-[#E5E9E6] bg-white p-4">
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-[11px] text-emerald-900">
+                  {tr(
+                    'Google Sign-In is connected — you can leave password blank, or optionally set a password below so you can sign in with either Google or Email + Password.',
+                    'Google Sign-In இணைக்கப்பட்டுள்ளது — Password காலியாக விடலாம், அல்லது கீழே விருப்பப்படி Password அமைத்து இரண்டு வழிகளிலும் Login செய்யலாம்.',
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="reg-account-password" className="block text-xs font-medium text-[#46524E]">
+                      {tr('Optional Password (min 8 chars)', 'விருப்ப Password (குறைந்தது 8 எழுத்துகள்)')}
+                    </label>
+                    <input
+                      id="reg-account-password"
+                      name="reg_new_password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={password ? 8 : undefined}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                      placeholder={tr('Optional: e.g., StrongPass@123', 'விருப்பம்: எ.கா. StrongPass@123')}
+                    />
+                    <p className="mt-1 text-[11px] text-[#64716D]">
+                      {tr(
+                        'If setting a password: 8+ chars, 1 uppercase (A-Z) & 1 special character (@, #, $, !).',
+                        'Password சேர்த்தால்: 8+ எழுத்துகள், 1 பெரிய எழுத்து (A-Z) & 1 சிறப்புக் குறியீடு (@, #, $, !).',
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <label htmlFor="reg-confirm-password" className="block text-xs font-medium text-[#46524E]">
+                      {tr('Confirm Optional Password', 'Confirm Optional Password')}
+                    </label>
+                    <input
+                      id="reg-confirm-password"
+                      name="reg_confirm_password"
+                      type="password"
+                      autoComplete="new-password"
+                      required={Boolean(password)}
+                      minLength={password || confirmPassword ? 8 : undefined}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
+                      placeholder={tr('Re-enter password', 'Password-ஐ மீண்டும் உள்ளிடவும்')}
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label htmlFor="reg-confirm-password" className="block text-xs font-medium text-[#46524E]">
-                  Confirm Password *
-                </label>
-                <input
-                  id="reg-confirm-password"
-                  name="reg_confirm_password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                  placeholder={tr('Re-enter password', 'Password-ஐ மீண்டும் உள்ளிடவும்')}
-                />
-              </div>
-            </div>
+            )}
 
             <div className="flex justify-between pt-2">
               <button

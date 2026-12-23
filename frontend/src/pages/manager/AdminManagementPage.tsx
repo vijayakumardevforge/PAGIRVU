@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
 import { User } from '../../types';
 import { formatDateTime } from '../../utils/format';
+import { validatePasswordStrength } from '../../utils/validation';
 
 export const AdminManagementPage: React.FC = () => {
   const { state, currentUser, runAsyncAction } = useDemoApp();
@@ -22,12 +23,14 @@ export const AdminManagementPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [formError, setFormError] = useState('');
 
   const openCreate = () => {
     setFullName('');
     setEmail('');
     setPhone('');
     setPassword('');
+    setFormError('');
     setCreateOpen(true);
   };
 
@@ -39,7 +42,13 @@ export const AdminManagementPage: React.FC = () => {
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser || !fullName.trim() || !email.trim() || !phone.trim() || password.length < 8) {
+    setFormError('');
+    if (!currentUser || !fullName.trim() || !email.trim() || !phone.trim()) {
+      return;
+    }
+    const pwdErr = validatePasswordStrength(password, 'Initial Password');
+    if (pwdErr) {
+      setFormError(pwdErr);
       return;
     }
     const ok = await runAsyncAction(() =>
@@ -175,6 +184,11 @@ export const AdminManagementPage: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
+          {formError && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              {formError}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-[#46524E]">{tr('Full Name *', 'முழுப் பெயர் *')}</label>
             <input
@@ -217,10 +231,19 @@ export const AdminManagementPage: React.FC = () => {
               required
               minLength={8}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (formError) setFormError('');
+              }}
               className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-              placeholder={tr('At least 8 characters', 'குறைந்தது 8 எழுத்துகள்')}
+              placeholder={tr('e.g., AdminOps@2026', 'எ.கா: AdminOps@2026')}
             />
+            <p className="mt-1 text-[11px] text-[#64716D]">
+              {tr(
+                'At least 8 chars, 1 uppercase (A-Z) & 1 special character (@, #, $, !).',
+                'குறைந்தது 8 எழுத்துகள், 1 பெரிய எழுத்து (A-Z) மற்றும் 1 சிறப்புக் குறியீடு (@, #, $, !).',
+              )}
+            </p>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button
