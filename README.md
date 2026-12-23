@@ -1,6 +1,6 @@
 # Pagirvu
 
-[![CI](https://github.com/vijayakumardevforge/PAGIRVU/actions/workflows/ci.yml/badge.svg)](https://github.com/vijayakumardevforge/PAGIRVU/actions/workflows/ci.yml)
+[![CI](https://github.com/vijayakumardevforge/PAGIRVU/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vijayakumardevforge/PAGIRVU/actions/workflows/ci.yml)
 
 **Food and Essential Resource Donation Management Platform**
 
