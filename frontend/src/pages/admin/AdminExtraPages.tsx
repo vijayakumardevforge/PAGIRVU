@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
-import { SharedAuditLogsView, SharedReportsPanel } from '../../components/common/SharedMonitoringViews';
+import {
+  SharedAuditLogsView,
+  SharedInquiriesView,
+  SharedReportsPanel,
+} from '../../components/common/SharedMonitoringViews';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { pagirvuApiService } from '../../services/api/pagirvuApiService';
@@ -34,6 +38,22 @@ export const AdminAuditHistoryPage: React.FC = () => {
         )}
       />
       <SharedAuditLogsView title={tr('Audit History', 'Audit வரலாறு')} />
+    </div>
+  );
+};
+
+export const AdminInquiriesPage: React.FC = () => {
+  const { tr } = useLanguage();
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={tr('Contact & Support Inquiries', 'தொடர்பு & உதவி விசாரணைகள்')}
+        description={tr(
+          'View onboarding questions and support requests submitted by visitors and organisations on the Contact page.',
+          'Contact பக்கத்தில் பார்வையாளர்கள் மற்றும் நிறுவனங்கள் அனுப்பிய கேள்விகள் மற்றும் உதவி கோரிக்கைகளைப் பார்க்கலாம்.',
+        )}
+      />
+      <SharedInquiriesView />
     </div>
   );
 };

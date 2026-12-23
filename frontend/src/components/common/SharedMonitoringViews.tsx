@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Building2, Download, Mail, MessageSquare, Search } from 'lucide-react';
 import { useDemoApp } from '../../context/DemoAppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -342,6 +342,129 @@ export const SharedReportsPanel: React.FC = () => {
         </h3>
         <OrganisationStatusChart data={orgChartData} />
       </div>
+    </div>
+  );
+};
+
+export const SharedInquiriesView: React.FC = () => {
+  const { state } = useDemoApp();
+  const { tr } = useLanguage();
+  const [search, setSearch] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return state.contactSubmissions.filter((item) => {
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.email.toLowerCase().includes(q) ||
+        item.organisationName.toLowerCase().includes(q) ||
+        item.subject.toLowerCase().includes(q) ||
+        item.message.toLowerCase().includes(q)
+      );
+    });
+  }, [state.contactSubmissions, search]);
+
+  const { page, setPage, totalPages, totalItems, paginatedItems } = usePagination(filtered, 8);
+
+  return (
+    <div className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-navy-900">
+            {tr('Submitted Contact Inquiries', 'பெறப்பட்ட தொடர்பு விசாரணைகள்')} ({totalItems})
+          </h2>
+          <p className="text-xs text-[#64716D]">
+            {tr(
+              'Messages sent via the public Contact & Support form, ordered newest first.',
+              'பொது தொடர்பு படிவம் மூலம் அனுப்பப்பட்ட செய்திகள் (புதியவை முதலில்).',
+            )}
+          </p>
+        </div>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#7E8985]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder={tr(
+              'Search name, email, subject...',
+              'பெயர், Email, தலைப்பு தேடுக...',
+            )}
+            className="w-full rounded-lg border border-[#D8DFDA] bg-white py-1.5 pl-8 pr-3 text-sm focus:border-forest-700 focus:outline-none sm:w-64"
+          />
+        </div>
+      </div>
+
+      {paginatedItems.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-[#D8DFDA] bg-[#F7F8F6] px-6 py-10 text-center">
+          <MessageSquare className="mx-auto h-7 w-7 text-[#7E8985]" />
+          <p className="mt-2 text-sm font-medium text-[#182329]">
+            {search.trim()
+              ? tr('No matching inquiries found', 'பொருந்தும் விசாரணைகள் இல்லை')
+              : tr('No contact inquiries yet', 'இதுவரை தொடர்பு விசாரணைகள் எதுவும் இல்லை')}
+          </p>
+          <p className="mt-1 text-xs text-[#64716D]">
+            {search.trim()
+              ? tr('Try clearing or changing your search keyword.', 'தேடல் சொல்லை மாற்றி முயற்சிக்கவும்.')
+              : tr(
+                  'Submissions from the public Contact page will appear here immediately.',
+                  'பொது Contact பக்கத்தில் அனுப்பப்படும் செய்திகள் இங்கே உடனடியாகத் தோன்றும்.',
+                )}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {paginatedItems.map((item) => (
+            <article
+              key={item.id}
+              className="rounded-xl border border-[#E5E9E6] bg-[#FCFDFC] p-4 transition-colors hover:border-[#D0DAD4]"
+            >
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <h3 className="text-[15px] font-semibold text-[#182329]">{item.subject}</h3>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64716D]">
+                    <span className="font-medium text-[#2E3A36]">{item.name}</span>
+                    <a
+                      href={`mailto:${item.email}?subject=${encodeURIComponent(`Re: ${item.subject}`)}`}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] text-[#126B43] hover:underline"
+                    >
+                      <Mail className="h-3 w-3" />
+                      {item.email}
+                    </a>
+                    {item.organisationName && (
+                      <span className="inline-flex items-center gap-1 rounded bg-[#EEF3EF] px-2 py-0.5 text-[11px] font-medium text-[#1F4A37]">
+                        <Building2 className="h-3 w-3" />
+                        {item.organisationName}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end">
+                  <span className="text-[11px] text-[#64716D]">
+                    {formatDateTime(item.submittedAt)}
+                  </span>
+                  <a
+                    href={`mailto:${item.email}?subject=${encodeURIComponent(`Re: ${item.subject}`)}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8DFDA] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#126B43] hover:bg-[#F2FAF5]"
+                  >
+                    <Mail className="h-3 w-3" />
+                    {tr('Reply via Email', 'Email மூலம் பதில் அனுப்பு')}
+                  </a>
+                </div>
+              </div>
+              <p className="mt-3 whitespace-pre-line rounded-lg border border-[#EEF2EE] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#36423E]">
+                {item.message}
+              </p>
+            </article>
+          ))}
+        </div>
+      )}
+
+      <Pagination page={page} totalPages={totalPages} totalItems={totalItems} onPageChange={setPage} />
     </div>
   );
 };

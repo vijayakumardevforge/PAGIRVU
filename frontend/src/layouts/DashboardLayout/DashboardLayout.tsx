@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LogOut,
   LucideIcon,
+  Mail,
   Menu,
   Package,
   PackageCheck,
@@ -292,6 +293,12 @@ export const DashboardLayout: React.FC = () => {
                 to: '/admin/audit-history',
                 icon: History,
               },
+              {
+                label: tr('Inquiries', 'விசாரணைகள்'),
+                to: '/admin/inquiries',
+                icon: Mail,
+                badgeCount: state.contactSubmissions.length || undefined,
+              },
             ],
           },
         ],
@@ -513,6 +520,25 @@ export const DashboardLayout: React.FC = () => {
           });
         }
       });
+
+      if (role === 'ADMIN') {
+        state.contactSubmissions.forEach((c) => {
+          if (
+            c.name.toLowerCase().includes(q) ||
+            c.email.toLowerCase().includes(q) ||
+            c.subject.toLowerCase().includes(q) ||
+            c.organisationName.toLowerCase().includes(q)
+          ) {
+            hits.push({
+              id: `inq-${c.id}`,
+              title: c.subject,
+              subtitle: `${c.name} · ${c.email}`,
+              category: 'Inquiry',
+              to: '/admin/inquiries',
+            });
+          }
+        });
+      }
     } else if (role === 'PROVIDER') {
       const orgId = currentUser?.organisationId;
       state.foodDonations

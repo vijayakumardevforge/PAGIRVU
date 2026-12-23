@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   FileCheck2,
+  Mail,
   ShieldAlert,
 } from 'lucide-react';
 import {
@@ -282,6 +283,50 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               ))}
             </div>
+          </section>
+
+          <section className="rounded-[10px] border border-[#E5E9E6] bg-white p-5 shadow-[0_1px_2px_rgba(24,35,41,0.04)]">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-[#126B43]" />
+                <h2 className="text-[15px] font-semibold text-[#182329]">
+                  {tr('Contact Inquiries', 'தொடர்பு விசாரணைகள்')} ({state.contactSubmissions.length})
+                </h2>
+              </div>
+              <Link
+                to="/admin/inquiries"
+                className="text-[12px] font-semibold text-[#126B43] hover:underline"
+              >
+                {tr('View All →', 'அனைத்தையும் பார் →')}
+              </Link>
+            </div>
+            {state.contactSubmissions.length === 0 ? (
+              <p className="text-[12px] text-[#64716D]">
+                {tr('No contact inquiries submitted yet.', 'இதுவரை தொடர்பு விசாரணைகள் எதுவும் இல்லை.')}
+              </p>
+            ) : (
+              <div className="divide-y divide-[#F1F5F3]">
+                {state.contactSubmissions.slice(0, 3).map((inq) => (
+                  <Link
+                    key={inq.id}
+                    to="/admin/inquiries"
+                    className="block py-2.5 first:pt-0 last:pb-0 hover:opacity-85"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[13px] font-semibold text-[#182329]">
+                        {inq.subject}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-[#64716D]">
+                        {formatDateTime(inq.submittedAt)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[12px] text-[#64716D]">
+                      {inq.name} · {inq.email}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       </div>
