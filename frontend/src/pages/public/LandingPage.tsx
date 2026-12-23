@@ -15,8 +15,9 @@ import { useDemoApp } from '../../context/DemoAppContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const LandingPage: React.FC = () => {
-  const { publicSummary } = useDemoApp();
+  const { publicSummary, currentUser, onboardingInProgress } = useDemoApp();
   const { tr } = useLanguage();
+  const resumeRegistration = !currentUser && onboardingInProgress;
 
   const approvedOrgsCount =
     publicSummary.verifiedProvidersCount + publicSummary.verifiedNgosCount;
@@ -101,14 +102,20 @@ export const LandingPage: React.FC = () => {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link to="/register" className="pg-hero-cta">
-                <span>{tr('Register Organisation', 'நிறுவனம் பதிவு செய்க')}</span>
+                <span>
+                  {resumeRegistration
+                    ? tr('Continue Registration', 'பதிவைத் தொடரவும்')
+                    : tr('Register Organisation', 'நிறுவனம் பதிவு செய்க')}
+                </span>
                 <span className="pg-cta-arrow">
                   <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </Link>
-              <Link to="/login" className="pg-hero-link">
-                {tr('Portal Sign In', 'Portal Login')}
-              </Link>
+              {!resumeRegistration && (
+                <Link to="/login" className="pg-hero-link">
+                  {tr('Portal Sign In', 'Portal Login')}
+                </Link>
+              )}
               <Link
                 to="/how-it-works"
                 className="px-1.5 text-sm font-medium text-[#126B43] hover:text-[#073B35] underline underline-offset-4"

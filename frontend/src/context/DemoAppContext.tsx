@@ -9,10 +9,176 @@ import {
   pagirvuApiService,
   PublicSummaryDto,
 } from '../services/api/pagirvuApiService';
-import { Organisation, PagirvuDemoState, User } from '../types';
+import {
+  DocumentType,
+  Organisation,
+  OrganisationType,
+  PagirvuDemoState,
+  ProviderClassification,
+  User,
+} from '../types';
+import {
+  EMPTY_TRUST_PAYMENT_VALUES,
+  TrustPaymentFormValues,
+} from '../components/common/TrustPaymentFieldsSection';
+import { UploadedPreviewFile } from '../utils/qrUpload';
 import { syncServerTime } from '../utils/serverTime';
 import { trText } from './LanguageContext';
 import { useToast } from './ToastContext';
+
+export interface RegistrationOnboardingDraft {
+  step: 1 | 2 | 3;
+  organisationType: OrganisationType;
+  googleAccount: { email: string; fullName: string; idToken: string } | null;
+  emailVerification: { email: string; token: string } | null;
+  password: string;
+  confirmPassword: string;
+  orgName: string;
+  registrationNumber: string;
+  address: string;
+  city: string;
+  latitude: number | null;
+  longitude: number | null;
+  addressAutoDetected: boolean;
+  contactEmail: string;
+  contactPhone: string;
+  fullName: string;
+  loginEmail: string;
+  userPhone: string;
+  offersFood: boolean;
+  offersGoods: boolean;
+  providerClassification: ProviderClassification | '';
+  eventName: string;
+  eventDate: string;
+  eventLocation: string;
+  aadhaarDoc: UploadedPreviewFile | null;
+  panDoc: UploadedPreviewFile | null;
+  photoDoc: UploadedPreviewFile | null;
+  identityDeclarationAccepted: boolean;
+  docType: DocumentType;
+  customDocLabel: string;
+  selectedFile: {
+    fileName: string;
+    contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
+    fileSizeBytes: number;
+    rawFile?: File;
+  } | null;
+  submitImmediately: boolean;
+  acceptsMoneyDonations: boolean;
+  trustPayment: TrustPaymentFormValues;
+}
+
+const REG_DRAFT_STORAGE_KEY = 'pagirvu_onboarding_draft_v1';
+
+function loadStoredRegistrationDraft(): RegistrationOnboardingDraft | null {
+  if (typeof window === 'undefined') return null;
+  if (getAuthSession()) {
+    try {
+      window.sessionStorage.removeItem(REG_DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore storage access issues
+    }
+    return null;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(REG_DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<RegistrationOnboardingDraft>;
+    if (!parsed || (parsed.step !== 1 && parsed.step !== 2 && parsed.step !== 3)) {
+      return null;
+    }
+    const hasGoogle = Boolean(parsed.googleAccount?.idToken && parsed.googleAccount?.email);
+    const hasEmailOtp = Boolean(parsed.emailVerification?.token && parsed.emailVerification?.email);
+    if (!hasGoogle && !hasEmailOtp) {
+      return null;
+    }
+    return {
+      step: parsed.step,
+      organisationType: parsed.organisationType === 'NGO' ? 'NGO' : 'PROVIDER',
+      googleAccount: parsed.googleAccount ?? null,
+      emailVerification: parsed.emailVerification ?? null,
+      password: '',
+      confirmPassword: '',
+      orgName: typeof parsed.orgName === 'string' ? parsed.orgName : '',
+      registrationNumber: typeof parsed.registrationNumber === 'string' ? parsed.registrationNumber : '',
+      address: typeof parsed.address === 'string' ? parsed.address : '',
+      city: typeof parsed.city === 'string' && parsed.city ? parsed.city : 'Chennai',
+      latitude: typeof parsed.latitude === 'number' ? parsed.latitude : null,
+      longitude: typeof parsed.longitude === 'number' ? parsed.longitude : null,
+      addressAutoDetected: Boolean(parsed.addressAutoDetected),
+      contactEmail: typeof parsed.contactEmail === 'string' ? parsed.contactEmail : '',
+      contactPhone: typeof parsed.contactPhone === 'string' ? parsed.contactPhone : '',
+      fullName: typeof parsed.fullName === 'string' ? parsed.fullName : '',
+      loginEmail: typeof parsed.loginEmail === 'string' ? parsed.loginEmail : '',
+      userPhone: typeof parsed.userPhone === 'string' ? parsed.userPhone : '',
+      offersFood: parsed.offersFood !== false,
+      offersGoods: Boolean(parsed.offersGoods),
+      providerClassification:
+        parsed.providerClassification === 'REGULAR' ||
+        parsed.providerClassification === 'EVENT_BASED' ||
+        parsed.providerClassification === 'GOODS_ONLY' ||
+        parsed.providerClassification === 'BOTH' ||
+        parsed.providerClassification === ''
+          ? parsed.providerClassification
+          : 'REGULAR',
+      eventName: typeof parsed.eventName === 'string' ? parsed.eventName : '',
+      eventDate: typeof parsed.eventDate === 'string' ? parsed.eventDate : '',
+      eventLocation: typeof parsed.eventLocation === 'string' ? parsed.eventLocation : '',
+      aadhaarDoc: null,
+      panDoc: null,
+      photoDoc: null,
+      identityDeclarationAccepted: Boolean(parsed.identityDeclarationAccepted),
+      docType:
+        parsed.docType === 'TRUST_NGO_REGISTRATION' ||
+        parsed.docType === 'FSSAI_LICENSE' ||
+        parsed.docType === 'OTHER' ||
+        parsed.docType === 'ORG_REGISTRATION'
+          ? parsed.docType
+          : 'ORG_REGISTRATION',
+      customDocLabel: typeof parsed.customDocLabel === 'string' ? parsed.customDocLabel : '',
+      selectedFile: null,
+      submitImmediately: parsed.submitImmediately !== false,
+      acceptsMoneyDonations: Boolean(parsed.acceptsMoneyDonations),
+      trustPayment: parsed.trustPayment
+        ? {
+            ...EMPTY_TRUST_PAYMENT_VALUES,
+            ...parsed.trustPayment,
+            upiQrCodeDataUrl: '',
+            upiQrFile: null,
+          }
+        : EMPTY_TRUST_PAYMENT_VALUES,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function persistRegistrationDraft(draft: RegistrationOnboardingDraft | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!draft) {
+      window.sessionStorage.removeItem(REG_DRAFT_STORAGE_KEY);
+      return;
+    }
+    const sanitized: Partial<RegistrationOnboardingDraft> = {
+      ...draft,
+      password: '',
+      confirmPassword: '',
+      aadhaarDoc: null,
+      panDoc: null,
+      photoDoc: null,
+      selectedFile: null,
+      trustPayment: {
+        ...draft.trustPayment,
+        upiQrCodeDataUrl: '',
+        upiQrFile: null,
+      },
+    };
+    window.sessionStorage.setItem(REG_DRAFT_STORAGE_KEY, JSON.stringify(sanitized));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
 
 export interface ServiceResult {
   ok: boolean;
@@ -29,7 +195,9 @@ interface DemoAppContextValue {
   isSyncing: boolean;
   sessionError: string | null;
   onboardingInProgress: boolean;
-  setOnboardingInProgress: (active: boolean) => void;
+  registrationDraft: RegistrationOnboardingDraft | null;
+  setRegistrationDraft: React.Dispatch<React.SetStateAction<RegistrationOnboardingDraft | null>>;
+  clearRegistrationDraft: () => void;
   runAction: (fn: (s: PagirvuDemoState) => ServiceResult) => boolean;
   runAsyncAction: (fn: () => Promise<string>, options?: { skipSync?: boolean }) => Promise<boolean>;
   refreshWorkspace: () => Promise<PagirvuDemoState | null>;
@@ -54,8 +222,19 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isInitializing, setIsInitializing] = useState<boolean>(() => Boolean(getAuthSession()));
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
-  const [onboardingInProgress, setOnboardingInProgress] = useState<boolean>(false);
+  const [registrationDraft, setRegistrationDraft] = useState<RegistrationOnboardingDraft | null>(
+    () => loadStoredRegistrationDraft(),
+  );
   const { addToast } = useToast();
+
+  useEffect(() => {
+    persistRegistrationDraft(registrationDraft);
+  }, [registrationDraft]);
+
+  const clearRegistrationDraft = useCallback(() => {
+    setRegistrationDraft(null);
+    persistRegistrationDraft(null);
+  }, []);
 
   const refreshPublicSummary = useCallback(async () => {
     try {
@@ -89,6 +268,7 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const nextState = await pagirvuApiService.fetchWorkspaceState();
       setState(nextState);
       setSessionError(null);
+      clearRegistrationDraft();
       return nextState;
     } catch (err) {
       const isAuthRejected =
@@ -193,6 +373,7 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await pagirvuApiService.logout();
     setState(EMPTY_LIVE_STATE);
     setSessionError(null);
+    clearRegistrationDraft();
     setIsInitializing(false);
     await refreshPublicSummary();
     addToast({ type: 'info', title: trText('Signed out cleanly', 'வெற்றிகரமாக Logout செய்யப்பட்டது') });
@@ -236,8 +417,12 @@ export const DemoAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isInitializing,
         isSyncing,
         sessionError,
-        onboardingInProgress,
-        setOnboardingInProgress,
+        onboardingInProgress: Boolean(
+          !currentUser && registrationDraft && registrationDraft.step > 0,
+        ),
+        registrationDraft,
+        setRegistrationDraft,
+        clearRegistrationDraft,
         runAction,
         runAsyncAction,
         refreshWorkspace,

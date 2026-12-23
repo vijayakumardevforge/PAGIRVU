@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Building2, CheckCircle2, Eye, EyeOff, FileText, FileUp, KeyRound, Lock, Mail, ShieldCheck, Trash2, Upload, Users } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
@@ -143,7 +143,13 @@ const IdentityDocUploadSlot: React.FC<IdentityDocUploadSlotProps> = ({
 };
 
 export const RegisterPage: React.FC = () => {
-  const { runAsyncAction, refreshWorkspace, setOnboardingInProgress } = useDemoApp();
+  const {
+    runAsyncAction,
+    refreshWorkspace,
+    registrationDraft,
+    setRegistrationDraft,
+    clearRegistrationDraft,
+  } = useDemoApp();
   const { tr, language } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -154,44 +160,56 @@ export const RegisterPage: React.FC = () => {
       } | null
     )?.googlePrefill ?? null;
 
-  const [step, setStep] = useState<0 | 1 | 2 | 3>(() => (initialGooglePrefill ? 1 : 0));
+  const activeDraft =
+    !initialGooglePrefill && registrationDraft && registrationDraft.step > 0
+      ? registrationDraft
+      : null;
 
-  useEffect(() => {
-    setOnboardingInProgress(step > 0);
-    return () => setOnboardingInProgress(false);
-  }, [step, setOnboardingInProgress]);
+  const draftCompletedRef = useRef(false);
+  const [step, setStep] = useState<0 | 1 | 2 | 3>(() =>
+    initialGooglePrefill ? 1 : activeDraft?.step ?? 0,
+  );
   const [organisationType, setOrganisationType] = useState<OrganisationType>(() =>
-    new URLSearchParams(location.search).get('type') === 'NGO' ? 'NGO' : 'PROVIDER',
+    activeDraft?.organisationType ??
+    (new URLSearchParams(location.search).get('type') === 'NGO' ? 'NGO' : 'PROVIDER'),
   );
   const [googleAccount, setGoogleAccount] = useState<{
     email: string;
     fullName: string;
     idToken: string;
-  } | null>(initialGooglePrefill);
+  } | null>(() => initialGooglePrefill ?? activeDraft?.googleAccount ?? null);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showSignupConfirmPassword, setShowSignupConfirmPassword] = useState(false);
-  const [orgName, setOrgName] = useState('');
-  const [registrationNumber, setRegistrationNumber] = useState('');
-  const [address, setAddress] = useState('');
-  const [city, setCity] = useState('Chennai');
-  const [latitude, setLatitude] = useState<number | null>(null);
-  const [longitude, setLongitude] = useState<number | null>(null);
-  const [addressAutoDetected, setAddressAutoDetected] = useState(false);
-  const [contactEmail, setContactEmail] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
+  const [orgName, setOrgName] = useState(() => activeDraft?.orgName ?? '');
+  const [registrationNumber, setRegistrationNumber] = useState(
+    () => activeDraft?.registrationNumber ?? '',
+  );
+  const [address, setAddress] = useState(() => activeDraft?.address ?? '');
+  const [city, setCity] = useState(() => activeDraft?.city ?? 'Chennai');
+  const [latitude, setLatitude] = useState<number | null>(() => activeDraft?.latitude ?? null);
+  const [longitude, setLongitude] = useState<number | null>(() => activeDraft?.longitude ?? null);
+  const [addressAutoDetected, setAddressAutoDetected] = useState(
+    () => activeDraft?.addressAutoDetected ?? false,
+  );
+  const [contactEmail, setContactEmail] = useState(() => activeDraft?.contactEmail ?? '');
+  const [contactPhone, setContactPhone] = useState(() => activeDraft?.contactPhone ?? '');
 
-  const [fullName, setFullName] = useState(() => initialGooglePrefill?.fullName || '');
-  const [loginEmail, setLoginEmail] = useState(() => initialGooglePrefill?.email || '');
+  const [fullName, setFullName] = useState(
+    () => initialGooglePrefill?.fullName ?? activeDraft?.fullName ?? '',
+  );
+  const [loginEmail, setLoginEmail] = useState(
+    () => initialGooglePrefill?.email ?? activeDraft?.loginEmail ?? '',
+  );
   const [emailVerification, setEmailVerification] = useState<{
     email: string;
     token: string;
-  } | null>(null);
+  } | null>(() => activeDraft?.emailVerification ?? null);
   const [otpSentEmail, setOtpSentEmail] = useState('');
   const [otpCodeInput, setOtpCodeInput] = useState('');
   const [otpBusy, setOtpBusy] = useState(false);
   const [otpError, setOtpError] = useState('');
   const [otpInfo, setOtpInfo] = useState('');
-  const [userPhone, setUserPhone] = useState('');
+  const [userPhone, setUserPhone] = useState(() => activeDraft?.userPhone ?? '');
 
   const updateLoginEmail = (nextEmail: string) => {
     setLoginEmail(nextEmail);
@@ -213,43 +231,136 @@ export const RegisterPage: React.FC = () => {
   const isEmailOtpVerified = Boolean(
     emailVerification && emailVerification.email === normalizedLoginEmail,
   );
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [password, setPassword] = useState(() => activeDraft?.password ?? '');
+  const [confirmPassword, setConfirmPassword] = useState(() => activeDraft?.confirmPassword ?? '');
   const [submitting, setSubmitting] = useState(false);
 
-  const [offersFood, setOffersFood] = useState(true);
-  const [offersGoods, setOffersGoods] = useState(false);
+  const [offersFood, setOffersFood] = useState(() => activeDraft?.offersFood ?? true);
+  const [offersGoods, setOffersGoods] = useState(() => activeDraft?.offersGoods ?? false);
   const [providerClassification, setProviderClassification] =
-    useState<ProviderClassification | ''>('REGULAR');
+    useState<ProviderClassification | ''>(() => activeDraft?.providerClassification ?? 'REGULAR');
 
   // Event-Based individual organiser fields (only active when PROVIDER + EVENT_BASED)
-  const [eventName, setEventName] = useState('');
-  const [eventDate, setEventDate] = useState('');
-  const [eventLocation, setEventLocation] = useState('');
-  const [aadhaarDoc, setAadhaarDoc] = useState<UploadedPreviewFile | null>(null);
-  const [panDoc, setPanDoc] = useState<UploadedPreviewFile | null>(null);
-  const [photoDoc, setPhotoDoc] = useState<UploadedPreviewFile | null>(null);
-  const [identityDeclarationAccepted, setIdentityDeclarationAccepted] = useState(false);
+  const [eventName, setEventName] = useState(() => activeDraft?.eventName ?? '');
+  const [eventDate, setEventDate] = useState(() => activeDraft?.eventDate ?? '');
+  const [eventLocation, setEventLocation] = useState(() => activeDraft?.eventLocation ?? '');
+  const [aadhaarDoc, setAadhaarDoc] = useState<UploadedPreviewFile | null>(
+    () => activeDraft?.aadhaarDoc ?? null,
+  );
+  const [panDoc, setPanDoc] = useState<UploadedPreviewFile | null>(
+    () => activeDraft?.panDoc ?? null,
+  );
+  const [photoDoc, setPhotoDoc] = useState<UploadedPreviewFile | null>(
+    () => activeDraft?.photoDoc ?? null,
+  );
+  const [identityDeclarationAccepted, setIdentityDeclarationAccepted] = useState(
+    () => activeDraft?.identityDeclarationAccepted ?? false,
+  );
 
   const isEventIndividual =
     organisationType === 'PROVIDER' && providerClassification === 'EVENT_BASED';
 
-  const [docType, setDocType] = useState<DocumentType>('ORG_REGISTRATION');
-  const [customDocLabel, setCustomDocLabel] = useState('');
+  const [docType, setDocType] = useState<DocumentType>(
+    () => activeDraft?.docType ?? 'ORG_REGISTRATION',
+  );
+  const [customDocLabel, setCustomDocLabel] = useState(() => activeDraft?.customDocLabel ?? '');
   const [selectedFile, setSelectedFile] = useState<{
     fileName: string;
     contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
     fileSizeBytes: number;
     rawFile?: File;
-  } | null>(null);
-  const [submitImmediately, setSubmitImmediately] = useState(true);
-  const [acceptsMoneyDonations, setAcceptsMoneyDonations] = useState(false);
+  } | null>(() => activeDraft?.selectedFile ?? null);
+  const [submitImmediately, setSubmitImmediately] = useState(
+    () => activeDraft?.submitImmediately ?? true,
+  );
+  const [acceptsMoneyDonations, setAcceptsMoneyDonations] = useState(
+    () => activeDraft?.acceptsMoneyDonations ?? false,
+  );
   const [trustPayment, setTrustPayment] = useState<TrustPaymentFormValues>(
-    EMPTY_TRUST_PAYMENT_VALUES,
+    () => activeDraft?.trustPayment ?? EMPTY_TRUST_PAYMENT_VALUES,
   );
   const [showStep1Errors, setShowStep1Errors] = useState(false);
   const [showStep2Errors, setShowStep2Errors] = useState(false);
   const [error, setError] = useState('');
+
+  // Keep verified onboarding draft intact when navigating between Home / public pages and back to /register
+  useEffect(() => {
+    if (draftCompletedRef.current) return;
+    if (step === 0) return;
+    if (!googleAccount && !emailVerification) return;
+    setRegistrationDraft({
+      step: step as 1 | 2 | 3,
+      organisationType,
+      googleAccount,
+      emailVerification,
+      password,
+      confirmPassword,
+      orgName,
+      registrationNumber,
+      address,
+      city,
+      latitude,
+      longitude,
+      addressAutoDetected,
+      contactEmail,
+      contactPhone,
+      fullName,
+      loginEmail,
+      userPhone,
+      offersFood,
+      offersGoods,
+      providerClassification,
+      eventName,
+      eventDate,
+      eventLocation,
+      aadhaarDoc,
+      panDoc,
+      photoDoc,
+      identityDeclarationAccepted,
+      docType,
+      customDocLabel,
+      selectedFile,
+      submitImmediately,
+      acceptsMoneyDonations,
+      trustPayment,
+    });
+  }, [
+    step,
+    organisationType,
+    googleAccount,
+    emailVerification,
+    password,
+    confirmPassword,
+    orgName,
+    registrationNumber,
+    address,
+    city,
+    latitude,
+    longitude,
+    addressAutoDetected,
+    contactEmail,
+    contactPhone,
+    fullName,
+    loginEmail,
+    userPhone,
+    offersFood,
+    offersGoods,
+    providerClassification,
+    eventName,
+    eventDate,
+    eventLocation,
+    aadhaarDoc,
+    panDoc,
+    photoDoc,
+    identityDeclarationAccepted,
+    docType,
+    customDocLabel,
+    selectedFile,
+    submitImmediately,
+    acceptsMoneyDonations,
+    trustPayment,
+    setRegistrationDraft,
+  ]);
 
   const showFieldErr = (err: string | null, val: string, attempted: boolean): string | null =>
     err && (attempted || val.trim().length > 0) ? err : null;
@@ -746,6 +857,8 @@ export const RegisterPage: React.FC = () => {
     });
     setSubmitting(false);
     if (ok || partialRedirectPath) {
+      draftCompletedRef.current = true;
+      clearRegistrationDraft();
       setFullName('');
       setLoginEmail('');
       setUserPhone('');
@@ -1951,48 +2064,63 @@ export const RegisterPage: React.FC = () => {
               </>
             )}
 
-            {googleAccount && (
+            {(googleAccount || !password) && (
               <div className="space-y-3 rounded-xl border border-[#E5E9E6] bg-white p-4">
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-[11px] text-emerald-900">
-                  {tr(
-                    'Google Sign-In is connected — you can leave password blank, or optionally set a password below so you can sign in with either Google or Email + Password.',
-                    'Google Sign-In இணைக்கப்பட்டுள்ளது — Password காலியாக விடலாம், அல்லது கீழே விருப்பப்படி Password அமைத்து இரண்டு வழிகளிலும் Login செய்யலாம்.',
-                  )}
+                  {googleAccount
+                    ? tr(
+                        'Google Sign-In is connected — you can leave password blank, or optionally set a password below so you can sign in with either Google or Email + Password.',
+                        'Google Sign-In இணைக்கப்பட்டுள்ளது — Password காலியாக விடலாம், அல்லது கீழே விருப்பப்படி Password அமைத்து இரண்டு வழிகளிலும் Login செய்யலாம்.',
+                      )
+                    : tr(
+                        'Your email is verified. Enter your account password below before completing registration.',
+                        'உங்கள் Email சரிபார்க்கப்பட்டது. பதிவை முடிப்பதற்கு முன் கீழே உங்கள் கணக்கு Password-ஐ உள்ளிடவும்.',
+                      )}
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="reg-account-password" className="block text-xs font-medium text-[#46524E]">
-                      {tr('Optional Password (min 8 chars)', 'விருப்ப Password (குறைந்தது 8 எழுத்துகள்)')}
+                      {googleAccount
+                        ? tr('Optional Password (min 8 chars)', 'விருப்ப Password (குறைந்தது 8 எழுத்துகள்)')
+                        : tr('Account Password *', 'கணக்கு Password *')}
                     </label>
                     <input
                       id="reg-account-password"
                       name="reg_new_password"
                       type="password"
                       autoComplete="new-password"
-                      minLength={password ? 8 : undefined}
+                      required={!googleAccount}
+                      minLength={googleAccount && !password ? undefined : 8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"
-                      placeholder={tr('Optional: e.g., StrongPass@123', 'விருப்பம்: எ.கா. StrongPass@123')}
+                      placeholder={googleAccount ? tr('Optional: e.g., StrongPass@123', 'விருப்பம்: எ.கா. StrongPass@123') : tr('e.g., StrongPass@123', 'எ.கா. StrongPass@123')}
                     />
                     <p className="mt-1 text-[11px] text-[#64716D]">
-                      {tr(
-                        'If setting a password: 8+ chars, 1 uppercase (A-Z) & 1 special character (@, #, $, !).',
-                        'Password சேர்த்தால்: 8+ எழுத்துகள், 1 பெரிய எழுத்து (A-Z) & 1 சிறப்புக் குறியீடு (@, #, $, !).',
-                      )}
+                      {googleAccount
+                        ? tr(
+                            'If setting a password: 8+ chars, 1 uppercase (A-Z) & 1 special character (@, #, $, !).',
+                            'Password சேர்த்தால்: 8+ எழுத்துகள், 1 பெரிய எழுத்து (A-Z) & 1 சிறப்புக் குறியீடு (@, #, $, !).',
+                          )
+                        : tr(
+                            '8–128 chars, with at least 1 uppercase letter (A-Z) and 1 special character (@, #, $, !).',
+                            '8–128 எழுத்துகள், குறைந்தது 1 பெரிய எழுத்து (A-Z) மற்றும் 1 சிறப்புக் குறியீடு (@, #, $, !).',
+                          )}
                     </p>
                   </div>
                   <div>
                     <label htmlFor="reg-confirm-password" className="block text-xs font-medium text-[#46524E]">
-                      {tr('Confirm Optional Password', 'Confirm Optional Password')}
+                      {googleAccount
+                        ? tr('Confirm Optional Password', 'Confirm Optional Password')
+                        : tr('Confirm Password *', 'Confirm Password *')}
                     </label>
                     <input
                       id="reg-confirm-password"
                       name="reg_confirm_password"
                       type="password"
                       autoComplete="new-password"
-                      required={Boolean(password)}
-                      minLength={password || confirmPassword ? 8 : undefined}
+                      required={!googleAccount || Boolean(password)}
+                      minLength={googleAccount && !password && !confirmPassword ? undefined : 8}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-[#D8DFDA] px-3 py-2 text-sm"

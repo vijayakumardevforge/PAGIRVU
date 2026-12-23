@@ -27,8 +27,9 @@ export const PublicLayout: React.FC = () => {
   const { currentUser, onboardingInProgress } = useDemoApp();
   const { tr } = useLanguage();
   const location = useLocation();
-  const hideOnboardingHeaderAuth =
-    !currentUser && onboardingInProgress && location.pathname === '/register';
+  const isOnRegisterRoute = location.pathname === '/register';
+  const resumeRegistrationActive = !currentUser && onboardingInProgress;
+  const hideHeaderAuthActions = resumeRegistrationActive && isOnRegisterRoute;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -77,7 +78,14 @@ export const PublicLayout: React.FC = () => {
               >
                 {tr('Open Dashboard', 'Dashboard திறக்க')}
               </Link>
-            ) : hideOnboardingHeaderAuth ? null : (
+            ) : hideHeaderAuthActions ? null : resumeRegistrationActive ? (
+              <Link
+                to="/register"
+                className="rounded-lg bg-[#126B43] px-4 py-2 text-sm font-medium text-white shadow-[0_1px_2px_rgba(24,35,41,0.04)] hover:bg-[#0E5837] transition-colors"
+              >
+                {tr('Continue Registration', 'பதிவைத் தொடரவும்')}
+              </Link>
+            ) : (
               <>
                 <Link
                   to="/login"
@@ -136,7 +144,7 @@ export const PublicLayout: React.FC = () => {
                     {tr(link.label, link.labelTa)}
                   </NavLink>
                 ))}
-                {(currentUser || !hideOnboardingHeaderAuth) && (
+                {(currentUser || !hideHeaderAuthActions) && (
                   <div className="mt-2 flex flex-col gap-2 border-t border-[#F1F5F3] pt-3">
                     {currentUser ? (
                       <Link
@@ -146,6 +154,15 @@ export const PublicLayout: React.FC = () => {
                         className="rounded-lg bg-[#126B43] px-4 py-2.5 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
                       >
                         {tr('Open Dashboard', 'Dashboard திறக்க')}
+                      </Link>
+                    ) : resumeRegistrationActive ? (
+                      <Link
+                        to="/register"
+                        tabIndex={mobileOpen ? 0 : -1}
+                        onClick={() => setMobileOpen(false)}
+                        className="rounded-lg bg-[#126B43] px-4 py-2.5 text-center text-sm font-medium text-white active:scale-[0.99] transition-transform"
+                      >
+                        {tr('Continue Registration', 'பதிவைத் தொடரவும்')}
                       </Link>
                     ) : (
                       <>
@@ -229,14 +246,18 @@ export const PublicLayout: React.FC = () => {
                 {tr('Organisation Access', 'நிறுவன அணுகல்')}
               </h4>
               <ul className="mt-3 space-y-2 text-sm">
-                <li>
-                  <Link to="/login" className="hover:text-white">
-                    {tr('Portal Login', 'Portal Login')}
-                  </Link>
-                </li>
+                {!resumeRegistrationActive && (
+                  <li>
+                    <Link to="/login" className="hover:text-white">
+                      {tr('Portal Login', 'Portal Login')}
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link to="/register" className="hover:text-white">
-                    {tr('Register Provider / NGO', 'Provider / NGO பதிவு செய்க')}
+                    {resumeRegistrationActive
+                      ? tr('Continue Registration', 'பதிவைத் தொடரவும்')
+                      : tr('Register Provider / NGO', 'Provider / NGO பதிவு செய்க')}
                   </Link>
                 </li>
                 <li>
