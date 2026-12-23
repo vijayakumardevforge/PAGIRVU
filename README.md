@@ -13,12 +13,12 @@ Pagirvu connects verified food and essential-goods donors with approved charitab
 ## Core Capabilities
 
 - **Dual Authentication & Account Security:** Supports standard Email + Password registration (protected by a 6-digit Brevo email OTP check) as well as one-click **Google Sign-In / Sign-Up** (`OAuth2` + Google Identity Services ID-token verification). Includes single-use Forgot Password links (capped at 2 requests per IST day per account) and strict password complexity rules (8–128 characters, at least 1 uppercase letter and 1 special character).
-- **Document Verification & Onboarding:** Supports Regular Providers (corporate kitchens, caterers, hotels), Goods-Only Providers, Event-Based Individual Organisers (Aadhaar, optional PAN, and profile photo stored privately), and Charitable Trusts / NGOs across all 38 districts of Tamil Nadu. New organisations start in `PENDING` status pending manual Administrator review (`PENDING`, `UNDER_REVIEW`, `VERIFIED`, `REJECTED`).
+- **Document Verification & Onboarding:** Supports Regular Providers (corporate kitchens, caterers, hotels), Goods-Only Providers, Event-Based Individual Organisers (Aadhaar, optional PAN, and profile photo stored privately), and Charitable Trusts / NGOs across all 38 districts of Tamil Nadu. Verified onboarding sessions preserve entered progress across public navigation until final submission, and new organisations start in `PENDING` status pending manual Administrator review (`PENDING`, `UNDER_REVIEW`, `VERIFIED`, `REJECTED`).
 - **Food Donation Coordination & Mapping:** Captures meal category, packaging details, serving arrangement, portion count, preparation and best-before windows (IST), interactive OpenStreetMap/Leaflet coordinate selection, OSRM road-route geometry with Haversine fallback, direct Google Maps navigation deep links, and optional cross-district transport radius rules.
 - **Essential Goods & Requirement Matching:** Covers clothes, blankets, books, stationery, toys, and household essentials coordinated strictly within district scope, complete with request negotiation, dispatch batches, and recipient condition confirmation.
 - **External Trust Money Instructions (Zero In-App Payment Processing):** Verified NGOs may optionally enable monetary support and publish AES-256-GCM encrypted bank instructions, UPI IDs, and QR codes. Financial transfers happen externally; donors record transfer details and trusts independently confirm or dispute receipts.
 - **Bilingual Experience (English & Tamil):** Instant language toggle across public pages, onboarding flows, alerts, and operational dashboards.
-- **Oversight, Analytics & Audit Logs:** Dedicated Administrator and Manager/Owner dashboards monitor verification queues, donation volumes, visitor metrics, and immutable action audit trails while restricting private identity document access strictly to authorized reviewers.
+- **Oversight, Analytics & Support Inquiries:** Dedicated Administrator and Manager/Owner dashboards monitor verification queues, donation volumes, visitor metrics, submitted Contact page inquiries, and immutable action audit trails while restricting private identity document access strictly to authorized reviewers.
 
 ---
 
@@ -27,7 +27,7 @@ Pagirvu connects verified food and essential-goods donors with approved charitab
 | Role | Scope & Responsibilities |
 | :--- | :--- |
 | **Manager / Owner (`MANAGER_OWNER`)** | Provisions and manages Administrator accounts, monitors platform verification health, donation analytics, reports, and audit trails (restricted from viewing private KYC documents). |
-| **Admin (`ADMIN`)** | Reviews submitted verification documents, approves or rejects organisations with recorded reasons, manages account active/suspended states, monitors all Food/Goods/Money flows, and audits system logs. |
+| **Admin (`ADMIN`)** | Reviews submitted verification documents, approves or rejects organisations with recorded reasons, manages account active/suspended states, monitors all Food/Goods/Money flows, handles public Contact & Support inquiries, and audits system logs. |
 | **Donor / Provider (`PROVIDER`)** | Publishes Food surplus or Essential Goods offers, fulfills Trust/NGO requirements, negotiates/accepts requests, records dispatches, logs external financial contributions, and tracks full handover history. |
 | **Trust / NGO (`NGO`)** | Discovers district-eligible offers, posts Food/Goods needs, manages incoming batches, confirms handover condition, publishes optional official bank/UPI details, confirms money logs, and records beneficiary distributions. |
 
