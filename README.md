@@ -7,7 +7,6 @@ Pagirvu ("sharing" in Tamil) is a full-stack organisation-to-NGO coordination pl
 Pagirvu connects verified food and essential-goods donors with approved charitable trusts and NGOs across all 38 districts of Tamil Nadu using auditable verification workflows, geospatial route visualization, direct handover tracking, and bilingual English/Tamil support.
 
 - **Production Web App:** https://pagirvu.onrender.com
-- **Production API Base:** https://pagirvu-backend.onrender.com/api/v1
 
 ---
 
